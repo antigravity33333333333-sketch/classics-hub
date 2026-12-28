@@ -1544,11 +1544,31 @@ kbd {
     gap: 6px;
   }
 
+  .table-center {
+    padding: 8px 12px;
+    gap: 6px;
+    border-radius: 14px;
+  }
+
+  .piles-row {
+    gap: 18px;
+  }
+
+  .pile {
+    gap: 4px;
+  }
+
+  .pile-label {
+    font-size: 0.7rem;
+  }
+
   .pile-card {
-    width: 72px;
-    height: 104px;
-    font-size: 1.55rem;
+    width: clamp(46px, 14vw, 60px);
+    height: auto;
+    aspect-ratio: 0.69;
+    font-size: clamp(1.1rem, 3.6vw, 1.45rem);
     padding: 4px;
+    border-radius: 9px;
   }
 
   .opponent-card,
