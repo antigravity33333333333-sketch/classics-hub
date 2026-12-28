@@ -831,6 +831,7 @@ button.pile.is-selectable:hover .pile-card {
   width: 100%;
   font-size: clamp(1.45rem, 3.1vw, 2.05rem);
   padding: 5px;
+  transform: scaleX(0.876) scaleY(0.915);
 }
 
 .board-mini .card {
