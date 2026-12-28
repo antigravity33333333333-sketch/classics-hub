@@ -182,6 +182,7 @@ const dom = {
   drawPileCount: el("draw-pile-count"),
   drawnSlot: el("drawn-slot"),
   drawnCardVisual: el("drawn-card-visual"),
+  drawnSlotLabel: el("drawn-slot-label"),
   discardPileBtn: /** @type {HTMLButtonElement} */ (el("discard-pile-btn")),
   discardCardVisual: el("discard-card-visual"),
   promptText: el("prompt-text"),
@@ -1659,9 +1660,9 @@ function createOutlinedValueSvg(value) {
   if (isSixNine) {
     const lineHalo = document.createElementNS(ns, "line");
     lineHalo.setAttribute("x1", "31");
-    lineHalo.setAttribute("y1", "85");
+    lineHalo.setAttribute("y1", "86");
     lineHalo.setAttribute("x2", "69");
-    lineHalo.setAttribute("y2", "85");
+    lineHalo.setAttribute("y2", "86");
     lineHalo.setAttribute("stroke", "#ffffff");
     lineHalo.setAttribute("stroke-width", "8");
     lineHalo.setAttribute("stroke-linecap", "round");
@@ -1669,13 +1670,14 @@ function createOutlinedValueSvg(value) {
   }
 
   const textEl = document.createElementNS(ns, "text");
-  textEl.setAttribute("x", isTwoChar ? "49" : "50");
-  textEl.setAttribute("y", isSixNine ? "50" : "53");
+  textEl.setAttribute("x", "50");
+  textEl.setAttribute("y", isSixNine ? "49" : "52");
   textEl.setAttribute("text-anchor", "middle");
   textEl.setAttribute("dominant-baseline", "central");
   textEl.setAttribute("font-size", isTwoChar ? "68" : "80");
   textEl.setAttribute("font-weight", "800");
-  textEl.setAttribute("font-family", 'Georgia, "Palatino Linotype", "Book Antiqua", serif');
+  textEl.setAttribute("font-family", '"Cambria", "Times New Roman", "Liberation Serif", serif');
+  textEl.setAttribute("style", "font-variant-numeric: lining-nums tabular-nums;");
   textEl.setAttribute("letter-spacing", isTwoChar ? "-4" : "0");
   textEl.setAttribute("fill", "#1c1826");
   textEl.setAttribute("stroke", "#ffffff");
@@ -1689,9 +1691,9 @@ function createOutlinedValueSvg(value) {
   if (isSixNine) {
     const line = document.createElementNS(ns, "line");
     line.setAttribute("x1", "32");
-    line.setAttribute("y1", "85");
+    line.setAttribute("y1", "86");
     line.setAttribute("x2", "68");
-    line.setAttribute("y2", "85");
+    line.setAttribute("y2", "86");
     line.setAttribute("stroke", "#1c1826");
     line.setAttribute("stroke-width", "6");
     line.setAttribute("stroke-linecap", "round");
@@ -2076,6 +2078,15 @@ function renderPilesAndBanner(obs) {
   );
   if (showDrawn) {
     updateFaceCardElement(dom.drawnCardVisual, obs.pendingDrawnCard);
+    if (dom.drawnSlotLabel) {
+      if (!humanTurn) {
+        dom.drawnSlotLabel.textContent = "Gezogene Karte";
+      } else if (canDiscardReveal && appState.resolveMode === "discard") {
+        dom.drawnSlotLabel.textContent = "Karte abwerfen";
+      } else {
+        dom.drawnSlotLabel.textContent = "Austauschen";
+      }
+    }
   }
 
   // Steuerungsbuttons für RESOLVE_DRAWN
