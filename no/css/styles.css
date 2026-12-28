@@ -1629,9 +1629,9 @@ kbd {
     transition: none;
   }
 }
-.board-self .card {
+.board-self .card:not(.card-back) {
   width: 100%;
   height: auto;
   aspect-ratio: 0.661;
-  padding: 1px;
+  padding: 5px;
 }
