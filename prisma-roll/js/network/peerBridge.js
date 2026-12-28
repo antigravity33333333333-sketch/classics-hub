@@ -1,5 +1,6 @@
 import { PrismaGame } from '../engine/gameState.js';
 import { PHASES } from '../engine/constants.js';
+import { chooseBotWhiteAction, chooseBotColorAction } from '../engine/botAi.js';
 
 const PEER_PREFIX = 'PRISMA-HUB-';
 const SESSION_KEY = 'prisma_roll_session_v1';
@@ -62,6 +63,7 @@ export class PrismaPeerNetwork {
     this.game = null;
     this.guestConns = new Map(); // playerId -> DataConnection
     this.connToPlayer = new Map(); // DataConnection -> playerId
+    this.botTimer = null;
 
     // Guest-only state
     this.hostConn = null;
@@ -210,11 +212,101 @@ export class PrismaPeerNetwork {
     });
   }
 
+  /**
+   * Start an offline Solo game against 1-4 bots (zero network needed).
+   */
+  async createSoloGame(playerName, botCount = 2) {
+    this.disconnect();
+    const count = Math.max(1, Math.min(4, Number(botCount) || 2));
+    const game = new PrismaGame('SOLO');
+    const human = game.addPlayer(playerName);
+    for (let i = 0; i < count; i++) {
+      game.addBot();
+    }
+
+    this.mode = 'solo';
+    this.roomCode = 'SOLO';
+    this.game = game;
+    this.myPlayerId = human.id;
+    this.myToken = human.token;
+    this.onConnectionChange(true);
+
+    game.startGame(human.id);
+    this._broadcastState();
+    return { roomCode: 'SOLO', playerId: human.id, token: human.token };
+  }
+
+  _clearBotTimer() {
+    if (this.botTimer) {
+      clearTimeout(this.botTimer);
+      this.botTimer = null;
+    }
+  }
+
+  _scheduleBotActions() {
+    this._clearBotTimer();
+    if ((this.mode !== 'host' && this.mode !== 'solo') || !this.game) return;
+
+    const g = this.game;
+    if (g.phase === PHASES.ROLL) {
+      const active = g.getActivePlayer();
+      if (active && active.isBot) {
+        this.botTimer = setTimeout(() => {
+          if (!this.game || this.game.phase !== PHASES.ROLL) return;
+          this.game.roll(active.id);
+          this._broadcastState();
+        }, 700);
+      }
+    } else if (g.phase === PHASES.ACTION_WHITE) {
+      const pendingBot = g.players.find((p) => p.isBot && !g.whiteDecisions.has(p.id));
+      if (pendingBot) {
+        this.botTimer = setTimeout(() => {
+          if (!this.game || this.game.phase !== PHASES.ACTION_WHITE) return;
+          if (this.game.whiteDecisions.has(pendingBot.id)) return;
+          const decision = chooseBotWhiteAction(
+            pendingBot.sheet,
+            this.game.dice,
+            this.game.lockedRows
+          );
+          this.game.submitWhiteAction(pendingBot.id, decision);
+          this._broadcastState();
+        }, 420);
+      }
+    } else if (g.phase === PHASES.ACTION_COLOR) {
+      const active = g.getActivePlayer();
+      if (active && active.isBot) {
+        this.botTimer = setTimeout(() => {
+          if (!this.game || this.game.phase !== PHASES.ACTION_COLOR) return;
+          const decision = chooseBotColorAction(
+            active.sheet,
+            this.game.dice,
+            this.game.lockedRows,
+            this.game.activePlayerCrossedThisTurn
+          );
+          this.game.submitColorAction(active.id, decision);
+          this._broadcastState();
+        }, 650);
+      }
+    }
+  }
+
   _executeHostAction(playerId, action, payload) {
     switch (action) {
       case 'lobby:ready':
         this.game.setReady(playerId, payload?.ready);
         break;
+      case 'lobby:addBot': {
+        const req = this.game.getPlayer(playerId);
+        if (!req || !req.isHost) throw new Error('Nur der Host kann Bots hinzufügen.');
+        this.game.addBot();
+        break;
+      }
+      case 'lobby:removeBot': {
+        const req = this.game.getPlayer(playerId);
+        if (!req || !req.isHost) throw new Error('Nur der Host kann Bots entfernen.');
+        this.game.removeLastBot();
+        break;
+      }
       case 'lobby:start':
         this.game.startGame(playerId);
         break;
@@ -239,7 +331,7 @@ export class PrismaPeerNetwork {
   }
 
   _broadcastState() {
-    if (this.mode !== 'host' || !this.game) return;
+    if ((this.mode !== 'host' && this.mode !== 'solo') || !this.game) return;
     // Update host's own UI
     this.onState(this.game.getStateForPlayer(this.myPlayerId));
     // Send tailored state to each connected guest
@@ -251,6 +343,7 @@ export class PrismaPeerNetwork {
         });
       }
     }
+    this._scheduleBotActions();
   }
 
   async joinRoom(rawCode, playerName) {
@@ -363,7 +456,7 @@ export class PrismaPeerNetwork {
   }
 
   async dispatch(action, payload) {
-    if (this.mode === 'host') {
+    if (this.mode === 'host' || this.mode === 'solo') {
       this._executeHostAction(this.myPlayerId, action, payload);
       this._broadcastState();
       return { ok: true };
@@ -375,6 +468,7 @@ export class PrismaPeerNetwork {
   }
 
   disconnect() {
+    this._clearBotTimer();
     for (const pending of this.pendingRequests.values()) {
       clearTimeout(pending.timer);
       pending.reject(new Error('Verbindung getrennt.'));

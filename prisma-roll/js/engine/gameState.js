@@ -103,12 +103,59 @@ export class PrismaGame {
       ready: isHost,
       connected: true,
       isHost,
+      isBot: false,
       sheet: createEmptySheet(),
     };
 
     this.players.push(player);
     this.addLog(`${cleanName} ist dem Raum beigetreten.`);
     return player;
+  }
+
+  addBot(customName) {
+    if (this.phase !== PHASES.LOBBY) {
+      throw new Error('Bots können nur in der Lobby hinzugefügt werden.');
+    }
+    if (this.players.length >= MAX_PLAYERS) {
+      throw new Error(`Der Raum ist voll (maximal ${MAX_PLAYERS} Spieler).`);
+    }
+
+    const botNames = ['Nova-Bot', 'Orion-Bot', 'Vega-Bot', 'Lyra-Bot', 'Atlas-Bot'];
+    let name = customName;
+    if (!name) {
+      name = botNames.find(
+        (n) => !this.players.some((p) => p.name.toLowerCase() === n.toLowerCase())
+      ) || `Bot ${this.players.length + 1}`;
+    }
+
+    const bot = {
+      id: randomHex(6),
+      token: randomHex(12),
+      name,
+      ready: true,
+      connected: true,
+      isHost: false,
+      isBot: true,
+      sheet: createEmptySheet(),
+    };
+
+    this.players.push(bot);
+    this.addLog(`${name} (Bot) ist beigetreten.`);
+    return bot;
+  }
+
+  removeLastBot() {
+    if (this.phase !== PHASES.LOBBY) {
+      throw new Error('Bots können nur in der Lobby entfernt werden.');
+    }
+    for (let i = this.players.length - 1; i >= 0; i--) {
+      if (this.players[i].isBot) {
+        const [removed] = this.players.splice(i, 1);
+        this.addLog(`${removed.name} wurde entfernt.`);
+        return removed;
+      }
+    }
+    return null;
   }
 
   removePlayer(playerId) {
@@ -212,7 +259,7 @@ export class PrismaGame {
 
     for (const p of this.players) {
       p.sheet = createEmptySheet();
-      p.ready = p.isHost;
+      p.ready = p.isHost || p.isBot;
     }
 
     this.addLog('Zurück in der Lobby für eine neue Partie!');
@@ -412,6 +459,7 @@ export class PrismaGame {
         ready: p.ready,
         connected: p.connected,
         isHost: p.isHost,
+        isBot: Boolean(p.isBot),
         penalties: p.sheet.penalties,
         hasDecidedWhite: this.whiteDecisions.has(p.id),
         whiteDecisionAction: this.whiteDecisions.has(p.id)

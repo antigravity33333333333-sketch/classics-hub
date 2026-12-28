@@ -12,6 +12,7 @@ import {
   rankPlayers,
 } from '../js/engine/rules.js';
 import { PrismaGame } from '../js/engine/gameState.js';
+import { chooseBotWhiteAction, chooseBotColorAction } from '../js/engine/botAi.js';
 
 function makeFixedRng(values) {
   let i = 0;
@@ -81,5 +82,41 @@ describe('Prisma Roll Engine & Rules', () => {
     assert.equal(ranks[1].rank, 1);
     assert.equal(ranks[0].isWinner, true);
     assert.equal(ranks[1].isWinner, true);
+  });
+
+  it('plays a complete automated bot vs bot game to valid completion', () => {
+    const game = new PrismaGame('BOTS');
+    const host = game.addPlayer('Host');
+    host.isBot = true;
+    game.addBot('Nova-Bot');
+    game.addBot('Orion-Bot');
+    game.startGame(host.id);
+
+    let safety = 0;
+    while (game.phase !== PHASES.FINISHED && safety < 500) {
+      safety += 1;
+      if (game.phase === PHASES.ROLL) {
+        game.roll(game.getActivePlayer().id);
+      } else if (game.phase === PHASES.ACTION_WHITE) {
+        for (const p of game.players) {
+          if (!game.whiteDecisions.has(p.id)) {
+            const move = chooseBotWhiteAction(p.sheet, game.dice, game.lockedRows);
+            game.submitWhiteAction(p.id, move);
+          }
+        }
+      } else if (game.phase === PHASES.ACTION_COLOR) {
+        const active = game.getActivePlayer();
+        const move = chooseBotColorAction(
+          active.sheet,
+          game.dice,
+          game.lockedRows,
+          game.activePlayerCrossedThisTurn
+        );
+        game.submitColorAction(active.id, move);
+      }
+    }
+
+    assert.equal(game.phase, PHASES.FINISHED);
+    assert.ok(game.rankings && game.rankings.length === 3);
   });
 });

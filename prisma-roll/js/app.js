@@ -53,6 +53,12 @@ function init() {
   const nameInput = document.getElementById('input-player-name');
   const codeInput = document.getElementById('input-room-code');
 
+  document.getElementById('btn-solo-bots').addEventListener('click', () => {
+    const name = nameInput.value.trim() || 'Spieler';
+    const botCount = Number(document.getElementById('select-bot-count').value) || 2;
+    runAction(() => net.createSoloGame(name, botCount));
+  });
+
   document.getElementById('btn-create-room').addEventListener('click', () => {
     const name = nameInput.value.trim();
     if (!name) {
@@ -100,6 +106,14 @@ function init() {
     const me = currentState.players.find((p) => p.id === currentState.myPlayerId);
     if (!me) return;
     runAction(() => net.dispatch('lobby:ready', { ready: !me.ready }));
+  });
+
+  document.getElementById('btn-add-bot').addEventListener('click', () => {
+    runAction(() => net.dispatch('lobby:addBot'));
+  });
+
+  document.getElementById('btn-remove-bot').addEventListener('click', () => {
+    runAction(() => net.dispatch('lobby:removeBot'));
   });
 
   document.getElementById('btn-start-game').addEventListener('click', () => {

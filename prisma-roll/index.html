@@ -52,7 +52,19 @@
         </div>
 
         <div class="landing-actions">
-          <button id="btn-create-room" class="btn btn-primary btn-lg">
+          <div class="join-row" style="margin-bottom: 10px;">
+            <select id="select-bot-count" aria-label="Anzahl Bots" style="background:#081511;color:#f2f7f4;border:1px solid rgba(255,255,255,0.18);border-radius:10px;padding:10px 12px;font-weight:600;">
+              <option value="1">1 Bot</option>
+              <option value="2" selected>2 Bots</option>
+              <option value="3">3 Bots</option>
+              <option value="4">4 Bots</option>
+            </select>
+            <button id="btn-solo-bots" class="btn btn-primary" style="flex:1;">
+              Solo gegen Bots spielen
+            </button>
+          </div>
+
+          <button id="btn-create-room" class="btn btn-secondary btn-lg">
             Neuen Online-Raum erstellen
           </button>
 
@@ -101,6 +113,11 @@
         <p class="lobby-hint">Teile den Raumcode mit 1–4 Mitspielern. Sobald alle bereit sind, kann der Host starten.</p>
 
         <div id="lobby-players" class="lobby-players"></div>
+
+        <div id="lobby-bot-controls" class="lobby-footer hidden" style="margin-bottom: 10px;">
+          <button id="btn-add-bot" class="btn btn-ghost btn-sm">+ Bot hinzufügen</button>
+          <button id="btn-remove-bot" class="btn btn-ghost btn-sm">− Bot entfernen</button>
+        </div>
 
         <div class="lobby-footer">
           <button id="btn-toggle-ready" class="btn btn-secondary">Bereit</button>

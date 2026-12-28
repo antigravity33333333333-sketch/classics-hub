@@ -69,6 +69,11 @@ export function renderLobby(state) {
       hostBadge.className = 'badge badge-host';
       hostBadge.textContent = 'Host';
       nameWrap.appendChild(hostBadge);
+    } else if (p.isBot) {
+      const botBadge = document.createElement('span');
+      botBadge.className = 'badge badge-waiting';
+      botBadge.textContent = 'Bot';
+      nameWrap.appendChild(botBadge);
     }
 
     const statusBadge = document.createElement('span');
@@ -87,11 +92,20 @@ export function renderLobby(state) {
   }
 
   const startBtn = $('btn-start-game');
+  const botControls = $('lobby-bot-controls');
   if (me && me.isHost) {
     startBtn.classList.remove('hidden');
     startBtn.disabled = !state.canStart;
+    if (botControls) {
+      botControls.classList.remove('hidden');
+      const addBotBtn = $('btn-add-bot');
+      const remBotBtn = $('btn-remove-bot');
+      if (addBotBtn) addBotBtn.disabled = state.players.length >= 5;
+      if (remBotBtn) remBotBtn.disabled = !state.players.some((p) => p.isBot);
+    }
   } else {
     startBtn.classList.add('hidden');
+    if (botControls) botControls.classList.add('hidden');
   }
 }
 
