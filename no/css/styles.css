@@ -1630,7 +1630,8 @@ kbd {
   }
 }
 .board-self .card {
-  width: 87.6%;
-  height: 91.5%;
-  padding: 5px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 0.661;
+  padding: 1px;
 }
