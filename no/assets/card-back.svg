@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" width="300" height="420">
+  <defs>
+    <!-- Kartenschatten -->
+    <filter id="card-shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+
+    <!-- Weicher, volumetrischer Nebel-Blur (für die breiten Schleier) -->
+    <filter id="aurora-blur-wide" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="14"/>
+    </filter>
+
+    <filter id="aurora-blur-mid" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="5.5"/>
+    </filter>
+
+    <filter id="aurora-blur-core" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1.8"/>
+    </filter>
+
+    <!-- Sternenfunkeln -->
+    <filter id="star-glow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Clip-Path für den inneren Kartenbereich -->
+    <clipPath id="inner-card">
+      <rect x="0" y="0" width="300" height="420" rx="14"/>
+    </clipPath>
+
+    <!-- Tiefer, fast schwarzer Mitternachtshintergrund -->
+    <radialGradient id="bg-deep-space" cx="50%" cy="50%" r="75%">
+      <stop offset="0%" stop-color="#0a112e"/>
+      <stop offset="50%" stop-color="#05081a"/>
+      <stop offset="100%" stop-color="#02030d"/>
+    </radialGradient>
+
+    <!-- Verläufe für die breiten Lichtschleier (auslaufend an beiden Enden) -->
+    <linearGradient id="grad-cyan" x1="15%" y1="95%" x2="85%" y2="5%">
+      <stop offset="0%" stop-color="#00d9ff" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#00e5ff" stop-opacity="0.85"/>
+      <stop offset="52%" stop-color="#b8faff" stop-opacity="1"/>
+      <stop offset="78%" stop-color="#0099cc" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#003366" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="grad-magenta" x1="20%" y1="95%" x2="90%" y2="10%">
+      <stop offset="0%" stop-color="#9d4edd" stop-opacity="0"/>
+      <stop offset="32%" stop-color="#c77dff" stop-opacity="0.85"/>
+      <stop offset="58%" stop-color="#e0aaff" stop-opacity="0.95"/>
+      <stop offset="85%" stop-color="#7209b7" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#240046" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="grad-gold" x1="40%" y1="95%" x2="55%" y2="10%">
+      <stop offset="0%" stop-color="#ff9e00" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#ffca3a" stop-opacity="0.75"/>
+      <stop offset="55%" stop-color="#fff3b0" stop-opacity="0.9"/>
+      <stop offset="85%" stop-color="#d06b00" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#3d1c00" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Eine Hälfte des S-förmigen Polarlicht-Wirbels -->
+    <g id="aurora-swirl-half">
+      <!-- 1. Breite weiche Farbwolken (Volumen) -->
+      <path d="M 150 210 C 102 205, 82 135, 165 42" fill="none" stroke="url(#grad-cyan)" stroke-width="34" stroke-linecap="round" filter="url(#aurora-blur-wide)" opacity="0.75"/>
+      <path d="M 150 210 C 118 195, 135 115, 248 52" fill="none" stroke="url(#grad-magenta)" stroke-width="32" stroke-linecap="round" filter="url(#aurora-blur-wide)" opacity="0.75"/>
+      <path d="M 150 210 C 82 222, 62 152, 112 72" fill="none" stroke="url(#grad-gold)" stroke-width="26" stroke-linecap="round" filter="url(#aurora-blur-wide)" opacity="0.65"/>
+
+      <!-- 2. Mittlere seidige Schleier -->
+      <path d="M 150 210 C 105 202, 88 132, 172 38" fill="none" stroke="url(#grad-cyan)" stroke-width="11" stroke-linecap="round" filter="url(#aurora-blur-mid)" opacity="0.9"/>
+      <path d="M 150 210 C 115 192, 132 112, 245 48" fill="none" stroke="url(#grad-magenta)" stroke-width="10" stroke-linecap="round" filter="url(#aurora-blur-mid)" opacity="0.85"/>
+      <path d="M 150 210 C 84 220, 66 150, 116 68" fill="none" stroke="url(#grad-gold)" stroke-width="8" stroke-linecap="round" filter="url(#aurora-blur-mid)" opacity="0.8"/>
+
+      <!-- 3. Feine, helle Lichtfäden im Kern (wie im Bild) -->
+      <path d="M 150 210 C 106 200, 90 130, 176 35" fill="none" stroke="url(#grad-cyan)" stroke-width="2.2" stroke-linecap="round" filter="url(#aurora-blur-core)"/>
+      <path d="M 150 210 C 112 196, 102 124, 192 40" fill="none" stroke="#ffffff" stroke-width="1" stroke-opacity="0.75" filter="url(#aurora-blur-core)"/>
+      <path d="M 150 210 C 116 190, 134 110, 248 45" fill="none" stroke="url(#grad-magenta)" stroke-width="2" stroke-linecap="round" filter="url(#aurora-blur-core)"/>
+      <path d="M 150 210 C 85 218, 68 148, 118 65" fill="none" stroke="url(#grad-gold)" stroke-width="1.8" stroke-linecap="round" filter="url(#aurora-blur-core)"/>
+
+      <!-- 4. Funkelnde 4-Zack-Sterne & feiner Sternenstaub -->
+      <g filter="url(#star-glow)">
+        <!-- Markanter 4-Zack-Stern -->
+        <path d="M 103 114 Q 103 121 110 121 Q 103 121 103 128 Q 103 121 96 121 Q 103 121 103 114 Z" fill="#fff8d6"/>
+        <path d="M 186 78 Q 186 83 191 83 Q 186 83 186 88 Q 186 83 181 83 Q 186 83 186 78 Z" fill="#d6faff"/>
+      </g>
+
+      <!-- Feiner Staub entlang der Bahnen -->
+      <g fill="#ffffff">
+        <circle cx="115" cy="145" r="1.1" opacity="0.9"/>
+        <circle cx="122" cy="138" r="0.7" opacity="0.7"/>
+        <circle cx="135" cy="122" r="1.2" opacity="0.85"/>
+        <circle cx="152" cy="105" r="0.8" opacity="0.75"/>
+        <circle cx="168" cy="92" r="1.1" opacity="0.9"/>
+        <circle cx="92" cy="158" r="1" opacity="0.8"/>
+        <circle cx="84" cy="142" r="0.7" opacity="0.65"/>
+        <circle cx="96" cy="175" r="0.8" opacity="0.75"/>
+        <circle cx="162" cy="135" r="1" opacity="0.85"/>
+        <circle cx="195" cy="108" r="0.9" opacity="0.8"/>
+        <circle cx="215" cy="85" r="1.1" opacity="0.75"/>
+        <circle cx="138" cy="158" r="0.7" opacity="0.7"/>
+        <circle cx="72" cy="112" r="0.8" opacity="0.6"/>
+        <circle cx="212" cy="145" r="0.9" opacity="0.65"/>
+      </g>
+    </g>
+  </defs>
+
+  <!-- Innerer Kartenbereich -->
+  <g clip-path="url(#inner-card)">
+    <!-- Dunkler Hintergrund -->
+    <rect x="0" y="0" width="300" height="420" fill="url(#bg-deep-space)"/>
+
+    <!-- Lichtschleier im "screen"-Mischmodus (additives Leuchten wie im Bild!) -->
+    <g style="mix-blend-mode: screen;">
+      <use href="#aurora-swirl-half"/>
+      <use href="#aurora-swirl-half" transform="rotate(180 150 210)"/>
+    </g>
+
+    <!-- Dunkler Wirbel-Kern in der Mitte, in dem die Schleier zusammenlaufen -->
+    <circle cx="150" cy="210" r="22" fill="#040717" opacity="0.85" filter="url(#aurora-blur-wide)"/>
+  </g>
+</svg>
