@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>no — Klassiker-Hub</title>
-  <link rel="stylesheet" href="./css/styles.css?v=1.21" />
+  <link rel="stylesheet" href="./css/styles.css?v=1.22" />
   <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 </head>
 
@@ -15,7 +15,7 @@
       <div class="topbar-brand">
         <a class="hub-link" href="../" title="Zurück zum Klassiker-Hub">← Hub</a>
         <h1 class="brand-title">no</h1>
-        <span class="version-tag" title="Version">v1.21</span>
+        <span class="version-tag" title="Version">v1.22</span>
       </div>
 
       <div id="hud-info" class="hud-info" hidden>
@@ -208,7 +208,7 @@
             title="Klicken zum Abwerfen &amp; Aufdecken"
             aria-label="Gezogene Karte abwerfen und verdeckte Karte aufdecken" hidden>
             <div id="drawn-card-visual" class="card pile-card"></div>
-            <span class="pile-label">Gezogene Karte</span>
+            <span id="drawn-slot-label" class="pile-label">Gezogene Karte</span>
           </div>
 
           <button id="discard-pile-btn" type="button" class="pile pile-discard" aria-label="Oberste Ablagekarte nehmen">

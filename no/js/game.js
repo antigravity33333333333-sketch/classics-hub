@@ -182,7 +182,7 @@ const dom = {
   drawPileCount: el("draw-pile-count"),
   drawnSlot: el("drawn-slot"),
   drawnCardVisual: el("drawn-card-visual"),
-  drawnSlotLabel: el("drawn-slot-label"),
+  drawnSlotLabel: document.getElementById("drawn-slot-label"),
   discardPileBtn: /** @type {HTMLButtonElement} */ (el("discard-pile-btn")),
   discardCardVisual: el("discard-card-visual"),
   promptText: el("prompt-text"),
