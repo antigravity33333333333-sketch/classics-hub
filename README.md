@@ -9,6 +9,10 @@ Eigenständiger Hub für digitale Gesellschaftsspiel-Klassiker (komplett getrenn
   - Originalgetreuer Mosaik-Kartenlook (`assets/mosaic.svg`)
   - 3D-Aufdeck- & zweistufige Tausch-Animationen
   - Minimierbare Ergebnistabelle zum Inspizieren des Endstands
+- **`prisma-roll/`** — Prisma Roll (`v1.0`), reines HTML/CSS/Vanilla JS (ES Modules), inklusive:
+  - 2–5 Spieler online geräteübergreifend per Raumcode (PeerJS/WebRTC, kein Server nötig)
+  - Eigenständiges Art-Deco-Smaragd-Design mit vier Edelstein-Reihen (Rubin, Bernstein, Smaragd, Saphir)
+  - 3D-Würfel mit Würfelanimation, gleichzeitige Aktion 1, optionale Aktion 2, Fehlwürfe & automatische Wiederverbindung
 
 ## Auf eigenem GitHub-Account veröffentlichen
 

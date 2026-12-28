@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prisma Roll — Klassiker-Hub</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="hub-link" href="../" title="Zurück zum Klassiker-Hub">← Hub</a>
+        <span class="topbar-brand">◆ PRISMA ROLL</span>
+        <span class="version-tag">v1.0</span>
+      </div>
+      <div class="topbar-right">
+        <span id="game-room-pill" class="pill hidden">Raum <strong id="game-room-code">------</strong></span>
+        <span id="game-round-pill" class="pill hidden">Runde <strong id="game-round">1</strong></span>
+        <span id="connection-badge" class="pill pill-offline hidden">Getrennt</span>
+        <button id="btn-leave-room" class="btn btn-ghost btn-sm hidden">Verlassen</button>
+      </div>
+    </header>
+
+    <!-- LANDING / JOIN VIEW -->
+    <section id="view-landing" class="view view-landing">
+      <div class="landing-card">
+        <div class="brand-header">
+          <div class="brand-gems" aria-hidden="true">
+            <span class="mini-gem gem-red">◆</span>
+            <span class="mini-gem gem-yellow">◆</span>
+            <span class="mini-gem gem-green">◆</span>
+            <span class="mini-gem gem-blue">◆</span>
+          </div>
+          <h1 class="brand-title">PRISMA ROLL</h1>
+          <p class="brand-subtitle">Taktisches Online-Würfelspiel · 2–5 Spieler · Peer-to-Peer</p>
+        </div>
+
+        <div class="form-group">
+          <label for="input-player-name">Dein Spielername</label>
+          <input
+            id="input-player-name"
+            type="text"
+            maxlength="20"
+            placeholder="z. B. Mira"
+            autocomplete="nickname"
+          />
+        </div>
+
+        <div class="landing-actions">
+          <button id="btn-create-room" class="btn btn-primary btn-lg">
+            Neuen Online-Raum erstellen
+          </button>
+
+          <div class="divider"><span>oder per Raumcode beitreten</span></div>
+
+          <div class="join-row">
+            <input
+              id="input-room-code"
+              type="text"
+              maxlength="6"
+              placeholder="RAUMCODE"
+              class="input-code"
+              autocomplete="off"
+            />
+            <button id="btn-join-room" class="btn btn-secondary">Beitreten</button>
+          </div>
+        </div>
+
+        <details class="rules-summary">
+          <summary>Spielregeln anzeigen</summary>
+          <ul>
+            <li><strong>Aktion 1 (Alle Spieler):</strong> Die Summe der beiden Elfenbein-Würfel darf in einer beliebigen Farbreihe markiert werden (freiwillig).</li>
+            <li><strong>Aktion 2 (Aktiver Spieler):</strong> Ein Elfenbein-Würfel + ein Farbwürfel dürfen in der passenden Reihe markiert werden (freiwillig).</li>
+            <li><strong>Richtung:</strong> Immer streng von links nach rechts markieren. Übersprungene Zahlen verfallen.</li>
+            <li><strong>Reihe versiegeln:</strong> Das Schlussfeld (12 bzw. 2) ist erst ab 5 Kreuzen in der Reihe wählbar, bringt ein Bonus-Kreuz und entfernt den Farbwürfel.</li>
+            <li><strong>Fehlwurf:</strong> Markiert der aktive Spieler in seinem Zug nichts, erhält er einen Fehlwurf (−5 Punkte).</li>
+            <li><strong>Spielende:</strong> Sofort bei 2 versiegelten Reihen oder 4 Fehlwürfen eines Spielers.</li>
+          </ul>
+        </details>
+      </div>
+    </section>
+
+    <!-- LOBBY VIEW -->
+    <section id="view-lobby" class="view view-lobby hidden">
+      <div class="lobby-card">
+        <div class="lobby-header">
+          <div>
+            <span class="eyebrow">ONLINE-LOBBY</span>
+            <div class="room-code-display">
+              <span id="lobby-room-code">------</span>
+              <button id="btn-copy-code" class="btn btn-ghost btn-sm" title="Code kopieren">Kopieren</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="lobby-hint">Teile den Raumcode mit 1–4 Mitspielern. Sobald alle bereit sind, kann der Host starten.</p>
+
+        <div id="lobby-players" class="lobby-players"></div>
+
+        <div class="lobby-footer">
+          <button id="btn-toggle-ready" class="btn btn-secondary">Bereit</button>
+          <button id="btn-start-game" class="btn btn-primary hidden" disabled>Partie starten</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME VIEW -->
+    <section id="view-game" class="view view-game hidden">
+      <div id="players-strip" class="players-strip"></div>
+
+      <main class="game-main">
+        <!-- Dice & Action Panel -->
+        <section class="dice-panel">
+          <div class="phase-banner">
+            <div id="phase-title" class="phase-title">Warte auf Spielstart...</div>
+            <div id="phase-subtitle" class="phase-subtitle"></div>
+          </div>
+
+          <div id="dice-tray" class="dice-tray"></div>
+
+          <div id="action-bar" class="action-bar"></div>
+        </section>
+
+        <!-- Central Scoreboard -->
+        <section class="scoresheet-panel">
+          <div class="scoresheet-header">
+            <h2>Dein Prismen-Tableau</h2>
+            <div class="locked-indicator">
+              Versiegelte Reihen: <strong id="locked-count">0</strong> / 2
+            </div>
+          </div>
+
+          <div id="scoresheet-rows" class="scoresheet-rows"></div>
+
+          <div class="scoresheet-bottom">
+            <div class="penalties-box">
+              <div class="penalties-label">Fehlwürfe <span class="muted">(je −5 Punkte)</span></div>
+              <div id="penalties-slots" class="penalties-slots"></div>
+            </div>
+
+            <div class="score-summary" id="score-summary"></div>
+          </div>
+
+          <div class="points-legend" aria-label="Punktetabelle">
+            <span class="legend-title">Wertung:</span>
+            <span>1×=1</span><span>2×=3</span><span>3×=6</span><span>4×=10</span>
+            <span>5×=15</span><span>6×=21</span><span>7×=28</span><span>8×=36</span>
+            <span>9×=45</span><span>10×=55</span><span>11×=66</span><span>12×=78</span>
+          </div>
+        </section>
+
+        <!-- Event Log -->
+        <section class="log-panel">
+          <h3>Spielverlauf</h3>
+          <ul id="game-log" class="game-log"></ul>
+        </section>
+      </main>
+    </section>
+
+    <!-- GAME OVER MODAL -->
+    <div id="modal-gameover" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <span class="eyebrow">ENDWERTUNG</span>
+        <h2 id="gameover-title">Spiel beendet!</h2>
+        <p id="gameover-reason" class="gameover-reason"></p>
+        <div id="gameover-rankings" class="gameover-rankings"></div>
+        <div class="modal-actions">
+          <button id="btn-rematch" class="btn btn-primary hidden">Neue Runde (Lobby)</button>
+          <button id="btn-gameover-leave" class="btn btn-secondary">Raum verlassen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

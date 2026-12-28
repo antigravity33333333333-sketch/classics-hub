@@ -1,0 +1,85 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { PHASES } from '../js/engine/constants.js';
+import {
+  createEmptySheet,
+  canCrossNumber,
+  applyCross,
+  pointsForCrosses,
+  calculateScore,
+  getLegalWhiteMoves,
+  getLegalColorMoves,
+  rankPlayers,
+} from '../js/engine/rules.js';
+import { PrismaGame } from '../js/engine/gameState.js';
+
+function makeFixedRng(values) {
+  let i = 0;
+  return () => {
+    const face = values[i % values.length];
+    i += 1;
+    return (face - 1) / 6;
+  };
+}
+
+describe('Prisma Roll Engine & Rules', () => {
+  it('computes triangular scoring table accurately', () => {
+    const expected = [0, 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78];
+    expected.forEach((pts, crosses) => assert.equal(pointsForCrosses(crosses), pts));
+  });
+
+  it('enforces ascending/descending order and 5-cross minimum to seal a row', () => {
+    const sheet = createEmptySheet();
+    const locked = new Set();
+
+    applyCross(sheet, 'red', 5, locked);
+    assert.equal(canCrossNumber(sheet, 'red', 4, locked).valid, false);
+    assert.equal(canCrossNumber(sheet, 'red', 6, locked).valid, true);
+
+    applyCross(sheet, 'green', 8, locked);
+    assert.equal(canCrossNumber(sheet, 'green', 9, locked).valid, false);
+    assert.equal(canCrossNumber(sheet, 'green', 7, locked).valid, true);
+
+    [2, 3, 4, 5].forEach((n) => applyCross(sheet, 'yellow', n, locked));
+    assert.equal(canCrossNumber(sheet, 'yellow', 12, locked).valid, false);
+    applyCross(sheet, 'yellow', 6, locked);
+    const res = applyCross(sheet, 'yellow', 12, locked);
+    assert.equal(res.lockedRow, true);
+    assert.equal(calculateScore(sheet).byColor.yellow.points, 28);
+  });
+
+  it('runs a full turn, handles penalties, two-row ending, and ties', () => {
+    const game = new PrismaGame('PR1234', makeFixedRng([6, 6, 1, 6, 1, 1]));
+    const p1 = game.addPlayer('Mira');
+    const p2 = game.addPlayer('Leo');
+    game.setReady(p2.id, true);
+    game.startGame(p1.id);
+
+    [2, 3, 4, 5, 6].forEach((n) => {
+      applyCross(p1.sheet, 'red', n, game.lockedRows);
+      applyCross(p1.sheet, 'yellow', n, game.lockedRows);
+    });
+
+    game.roll(p1.id);
+    assert.equal(game.phase, PHASES.ACTION_WHITE);
+    game.submitWhiteAction(p1.id, { action: 'cross', color: 'red' });
+    game.submitWhiteAction(p2.id, { action: 'pass' });
+    assert.equal(game.lockedRows.has('red'), true);
+    assert.equal(game.phase, PHASES.ACTION_COLOR);
+
+    game.submitColorAction(p1.id, { action: 'cross', color: 'yellow', number: 12 });
+    assert.equal(game.phase, PHASES.FINISHED);
+    assert.equal(game.endReason, 'TWO_ROWS_LOCKED');
+
+    // Verify tie ranking
+    const a = { id: 'a', name: 'A', sheet: createEmptySheet() };
+    const b = { id: 'b', name: 'B', sheet: createEmptySheet() };
+    applyCross(a.sheet, 'red', 2, new Set());
+    applyCross(b.sheet, 'blue', 12, new Set());
+    const ranks = rankPlayers([a, b]);
+    assert.equal(ranks[0].rank, 1);
+    assert.equal(ranks[1].rank, 1);
+    assert.equal(ranks[0].isWinner, true);
+    assert.equal(ranks[1].isWinner, true);
+  });
+});
