@@ -933,8 +933,9 @@ button.pile.is-selectable:hover .pile-card {
 .card-inner {
   position: relative;
   flex: 1;
-  width: 100%;
+  width: auto;
   height: 100%;
+  margin -5px;
   border-radius: inherit;
   display: flex;
   align-items: center;
