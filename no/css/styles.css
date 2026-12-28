@@ -1629,9 +1629,7 @@ kbd {
     transition: none;
   }
 }
-.board-self .card:not(.card-back) {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 0.661;
-  padding: 5px;
+.board-self .card:not(.card-back) .card-inner {
+  margin: -5px;
+  border-radius: 10px;
 }
