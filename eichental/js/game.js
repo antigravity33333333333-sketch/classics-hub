@@ -3265,11 +3265,11 @@ function initBrowserApp() {
       return;
     }
 
-    const launchSeason = (clockTowerTarget = null) => {
+    const launchSeason = (clockTowerReactivate = null) => {
       const dispatchSeason = (meadowInstanceIds = undefined) => {
         const action = { type: ActionType.PREPARE_FOR_SEASON, playerId: obs.viewerId };
         if (meadowInstanceIds) action.meadowInstanceIds = meadowInstanceIds;
-        if (clockTowerTarget) action.clockTowerTarget = clockTowerTarget;
+        if (clockTowerReactivate) action.clockTowerReactivate = clockTowerReactivate;
         dispatch(action);
       };
 
@@ -3343,7 +3343,63 @@ function initBrowserApp() {
             for (const t of targets) {
               const b = make("button", "btn btn-primary", `−1 ⭐ → ${t.label}`);
               b.type = "button";
-              b.addEventListener("click", () => launchSeason(t.target));
+              b.addEventListener("click", () => {
+                if (t.target.zone === "forest") {
+                  const fid = t.target.forestCardId;
+                  if (fid === "forest_05_zwei_karten_eine_ressource") {
+                    return openResourcePickModal("Zeitturm → Zusatzort", "Wähle 1 beliebige Ressource:", 1, ALL_RESOURCES, (res) =>
+                      launchSeason({ ...t.target, chosenResources: res }),
+                    );
+                  }
+                  if (fid === "forest_06_zwei_beliebige_ressourcen") {
+                    return openResourcePickModal("Zeitturm → Zusatzort", "Wähle 2 beliebige Ressourcen:", 2, ALL_RESOURCES, (res) =>
+                      launchSeason({ ...t.target, chosenResources: res }),
+                    );
+                  }
+                  if (fid === "forest_04_abwerfen_fuer_ressourcen") {
+                    return openHandDiscardModal({
+                      title: "Zeitturm → Zusatzort",
+                      desc: "Wähle bis zu 3 Handkarten zum Abwerfen und je 1 Ressource:",
+                      hand: self.hand,
+                      minCount: 0,
+                      maxCount: Math.min(3, self.hand.length),
+                      resourcesPerCards: 1,
+                      onConfirm: ({ discardInstanceIds, chosenResources }) =>
+                        launchSeason({ ...t.target, discardInstanceIds, chosenResources }),
+                    });
+                  }
+                  if (fid === "forest_08_abwerfen_und_doppelt_ziehen") {
+                    return openHandDiscardModal({
+                      title: "Zeitturm → Zusatzort",
+                      desc: "Wähle Handkarten zum Abwerfen (ziehst doppelt so viele):",
+                      hand: self.hand,
+                      minCount: 0,
+                      maxCount: self.hand.length,
+                      onConfirm: ({ discardInstanceIds }) =>
+                        launchSeason({ ...t.target, discardInstanceIds }),
+                    });
+                  }
+                  if (fid === "forest_01_kopiere_einfachen_ort") {
+                    return openModal({
+                      title: "Zeitturm → Zusatzort",
+                      desc: "Welchen Standardort kopieren?",
+                      buildBody(c2) {
+                        const s2 = make("select");
+                        for (const bl of BASIC_LOCATIONS) {
+                          const o = make("option", "", bl.name);
+                          o.value = bl.id;
+                          s2.appendChild(o);
+                        }
+                        c2.appendChild(s2);
+                        return () => s2.value;
+                      },
+                      onConfirm: (copyBasicLocationId) =>
+                        launchSeason({ ...t.target, copyBasicLocationId }),
+                    });
+                  }
+                }
+                launchSeason(t.target);
+              });
               list.appendChild(b);
             }
             const skipBtn = make("button", "btn btn-ghost", "Zeitturm nicht nutzen (Marker behalten)");
