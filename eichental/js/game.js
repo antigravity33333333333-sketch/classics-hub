@@ -504,7 +504,7 @@ function initBrowserApp() {
       buildBody(container) {
         const picked = new Set();
         const chosenRes = [];
-        const list = make("div", "choice-list");
+        const grid = make("div", "revealed-cards-grid");
         const resSection = make("div", "choice-list");
         const resHeader = make("div", "muted small");
 
@@ -516,8 +516,8 @@ function initBrowserApp() {
           resSection.replaceChildren();
           if (needed === 0) {
             resHeader.textContent = evenOnly
-              ? "Wähle mindestens 2 Handkarten (oder 0 für keine Ressource)."
-              : "Wähle Handkarten aus, um Ressourcen zu erhalten.";
+              ? "Klicke mindestens 2 Handkarten an (oder 0 für keine Ressource)."
+              : "Klicke Handkarten an, um Ressourcen zu erhalten.";
             return;
           }
           resHeader.textContent = `Wähle ${needed} beliebige Ressource(n):`;
@@ -542,32 +542,25 @@ function initBrowserApp() {
         };
 
         for (const c of hand) {
-          const def = app.catalog.cardsById.get(c.cardId);
-          if (!def) continue;
-          const row = make("label", "choice-option");
-          const cb = make("input");
-          cb.type = "checkbox";
-          cb.addEventListener("change", () => {
-            if (cb.checked) {
+          const cardEl = buildWoodlandCardElement(c, { playable: true });
+          cardEl.addEventListener("click", () => {
+            if (picked.has(c.instanceId)) {
+              picked.delete(c.instanceId);
+              cardEl.classList.remove("is-picked");
+            } else {
               if (picked.size >= maxCount) {
-                cb.checked = false;
                 showToast(`Maximal ${maxCount} Handkarte(n) wählbar.`);
                 return;
               }
               picked.add(c.instanceId);
-            } else {
-              picked.delete(c.instanceId);
+              cardEl.classList.add("is-picked");
             }
             rebuildResPickers();
           });
-          row.append(
-            cb,
-            make("span", "", `${def.name} (${def.points} Pkt. · ${def.card_type.replace("karte", "")})`),
-          );
-          list.appendChild(row);
+          grid.appendChild(cardEl);
         }
 
-        container.appendChild(list);
+        container.appendChild(grid);
         if (resourcesPerCards) {
           rebuildResPickers();
           container.append(resHeader, resSection);
@@ -1151,9 +1144,82 @@ function initBrowserApp() {
       }
 
       case ChoiceType.INN_DISCOUNT_PLAY: {
+        const openInnDiscountStep = (cardInst, def, defaultAlloc) => {
+          openModal({
+            title: `Waldschenke — Rabatt für ${def.name} wählen`,
+            desc: `Wähle bis zu 3 Ressourcen, die du bei ${def.name} (Kosten: ${formatCostShort(def.cost)}) einsparen möchtest:`,
+            cancellable: false,
+            confirmText: "Mit gewähltem Rabatt ausspielen",
+            buildBody(container) {
+              const alloc = { ...defaultAlloc };
+              const list = make("div", "choice-list");
+              const summary = make("div", "muted small");
+
+              const updateSummary = () => {
+                const used = ALL_RESOURCES.reduce((s, r) => s + (alloc[r] ?? 0), 0);
+                const payPool = {};
+                let ok = used <= 3;
+                for (const r of ALL_RESOURCES) {
+                  const p = Math.max(0, (def.cost?.[r] ?? 0) - (alloc[r] ?? 0));
+                  payPool[r] = p;
+                  if (p > (self.resources?.[r] ?? 0)) ok = false;
+                }
+                summary.replaceChildren(
+                  make("span", "", `Eingespart: ${used}/3 · Restkosten: `),
+                  buildResourceIcons(payPool),
+                  make("span", "", ok ? " ✓" : " — nicht genug im Vorrat!"),
+                );
+              };
+
+              for (const r of ALL_RESOURCES) {
+                const baseNeed = def.cost?.[r] ?? 0;
+                if (baseNeed <= 0) continue;
+                const maxSave = Math.min(3, baseNeed);
+                const row = make("div", "choice-option");
+                const sel = make("select");
+                for (let k = 0; k <= maxSave; k += 1) {
+                  const o = make("option", "", `−${k} ${RES_TITLES[r]} sparen`);
+                  o.value = String(k);
+                  if (k === (alloc[r] ?? 0)) o.selected = true;
+                  sel.appendChild(o);
+                }
+                sel.addEventListener("change", () => {
+                  alloc[r] = Number(sel.value);
+                  updateSummary();
+                });
+                row.append(
+                  createIcon(r),
+                  make("span", "", `${RES_TITLES[r]} (Kosten: ${baseNeed}, Vorrat: ${self.resources?.[r] ?? 0})`),
+                  sel,
+                );
+                list.appendChild(row);
+              }
+              updateSummary();
+              container.append(list, summary);
+
+              return () => {
+                const used = ALL_RESOURCES.reduce((s, r) => s + (alloc[r] ?? 0), 0);
+                if (used > 3) {
+                  showToast("Du darfst insgesamt maximal 3 Ressourcen einsparen.");
+                  return null;
+                }
+                for (const r of ALL_RESOURCES) {
+                  const pay = Math.max(0, (def.cost?.[r] ?? 0) - (alloc[r] ?? 0));
+                  if (pay > (self.resources?.[r] ?? 0)) {
+                    showToast(`Nicht genug ${RES_TITLES[r]} für die verbleibenden Kosten.`);
+                    return null;
+                  }
+                }
+                return { instanceId: cardInst.instanceId, discountAllocation: { ...alloc } };
+              };
+            },
+            onConfirm: (data) => dispatch({ ...base, ...data }),
+          });
+        };
+
         openModal({
           title: "Waldschenke — Wiesenkarte mit −3 Rabatt",
-          desc: "Klicke auf eine bezahlbare Wiesenkarte, um sie für 3 Ressourcen weniger auszuspielen:",
+          desc: "Klicke auf eine bezahlbare Wiesenkarte (bei Kosten > 3 wählst du danach genau aus, welche Ressourcen du einsparst):",
           cancellable: false,
           confirmText: null,
           onConfirm: null,
@@ -1165,6 +1231,7 @@ function initBrowserApp() {
               const def = app.catalog.cardsById.get(c.cardId);
               if (!def) continue;
               const { alloc, finalCost, affordable } = computeOptimalDiscount(def.cost, self.resources, 3);
+              const totalCost = ALL_RESOURCES.reduce((s, r) => s + (def.cost?.[r] ?? 0), 0);
               const costLabel = formatCostShort(finalCost);
               const cardEl = buildWoodlandCardElement(c, {
                 playable: affordable,
@@ -1172,13 +1239,17 @@ function initBrowserApp() {
                 extraTags: affordable
                   ? costLabel === "0"
                     ? []
-                    : [`Zahlen: ${costLabel}`]
+                    : [`Ab: ${costLabel}`]
                   : ["Zu teuer"],
               });
               if (affordable) {
-                cardEl.addEventListener("click", () =>
-                  dispatch({ ...base, instanceId: c.instanceId, discountAllocation: alloc }),
-                );
+                cardEl.addEventListener("click", () => {
+                  if (totalCost <= 3) {
+                    dispatch({ ...base, instanceId: c.instanceId, discountAllocation: alloc });
+                  } else {
+                    openInnDiscountStep(c, def, alloc);
+                  }
+                });
               } else {
                 cardEl.disabled = true;
                 cardEl.style.opacity = "0.52";
