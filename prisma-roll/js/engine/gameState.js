@@ -470,6 +470,13 @@ export class PrismaGame {
           acc[c] = p.sheet.rows[c].crossed.length + (p.sheet.rows[c].locked ? 1 : 0);
           return acc;
         }, {}),
+        rows: COLORS.reduce((acc, c) => {
+          acc[c] = {
+            crossed: [...p.sheet.rows[c].crossed],
+            locked: p.sheet.rows[c].locked,
+          };
+          return acc;
+        }, {}),
       })),
       endReason: this.endReason,
       endMessage: this.endMessage,

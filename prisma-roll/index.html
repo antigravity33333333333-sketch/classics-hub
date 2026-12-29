@@ -131,51 +131,56 @@
       <div id="players-strip" class="players-strip"></div>
 
       <main class="game-main">
-        <!-- Dice & Action Panel -->
-        <section class="dice-panel">
-          <div class="phase-banner">
-            <div id="phase-title" class="phase-title">Warte auf Spielstart...</div>
-            <div id="phase-subtitle" class="phase-subtitle"></div>
-          </div>
-
-          <div id="dice-tray" class="dice-tray"></div>
-
-          <div id="action-bar" class="action-bar"></div>
-        </section>
-
-        <!-- Central Scoreboard -->
-        <section class="scoresheet-panel">
-          <div class="scoresheet-header">
-            <h2>Dein Prismen-Tableau</h2>
-            <div class="locked-indicator">
-              Versiegelte Reihen: <strong id="locked-count">0</strong> / 2
-            </div>
-          </div>
-
-          <div id="scoresheet-rows" class="scoresheet-rows"></div>
-
-          <div class="scoresheet-bottom">
-            <div class="penalties-box">
-              <div class="penalties-label">Fehlwürfe <span class="muted">(je −5 Punkte)</span></div>
-              <div id="penalties-slots" class="penalties-slots"></div>
+        <div class="game-left-col">
+          <!-- Dice & Action Panel -->
+          <section class="dice-panel">
+            <div class="phase-banner">
+              <div id="phase-title" class="phase-title">Warte auf Spielstart...</div>
+              <div id="phase-subtitle" class="phase-subtitle"></div>
             </div>
 
-            <div class="score-summary" id="score-summary"></div>
-          </div>
+            <div id="dice-tray" class="dice-tray"></div>
 
-          <div class="points-legend" aria-label="Punktetabelle">
-            <span class="legend-title">Wertung:</span>
-            <span>1×=1</span><span>2×=3</span><span>3×=6</span><span>4×=10</span>
-            <span>5×=15</span><span>6×=21</span><span>7×=28</span><span>8×=36</span>
-            <span>9×=45</span><span>10×=55</span><span>11×=66</span><span>12×=78</span>
-          </div>
-        </section>
+            <div id="action-bar" class="action-bar"></div>
+          </section>
 
-        <!-- Event Log -->
-        <section class="log-panel">
-          <h3>Spielverlauf</h3>
-          <ul id="game-log" class="game-log"></ul>
-        </section>
+          <!-- Central Scoreboard -->
+          <section class="scoresheet-panel">
+            <div class="scoresheet-header">
+              <h2>Dein Prismen-Tableau</h2>
+              <div class="locked-indicator">
+                Versiegelte Reihen: <strong id="locked-count">0</strong> / 2
+              </div>
+            </div>
+
+            <div id="scoresheet-rows" class="scoresheet-rows"></div>
+
+            <div class="scoresheet-bottom">
+              <div class="penalties-box">
+                <div class="penalties-label">Fehlwürfe <span class="muted">(je −5 Punkte)</span></div>
+                <div id="penalties-slots" class="penalties-slots"></div>
+              </div>
+
+              <div class="score-summary" id="score-summary"></div>
+            </div>
+
+            <div class="points-legend" aria-label="Punktetabelle">
+              <span class="legend-title">Wertung:</span>
+              <span>1×=1</span><span>2×=3</span><span>3×=6</span><span>4×=10</span>
+              <span>5×=15</span><span>6×=21</span><span>7×=28</span><span>8×=36</span>
+              <span>9×=45</span><span>10×=55</span><span>11×=66</span><span>12×=78</span>
+            </div>
+          </section>
+
+          <!-- Event Log -->
+          <section class="log-panel">
+            <h3>Spielverlauf</h3>
+            <ul id="game-log" class="game-log"></ul>
+          </section>
+        </div>
+
+        <!-- Opponents / Bots Mini-Tableaus on the right -->
+        <aside id="opponents-sidebar" class="opponents-sidebar" aria-label="Reihenübersicht der Mitspieler"></aside>
       </main>
     </section>
 

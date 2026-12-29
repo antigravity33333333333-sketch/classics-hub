@@ -315,6 +315,7 @@ export function renderGame(state, handlers) {
   }
 
   renderScoresheet(state, handlers);
+  renderOpponentsSidebar(state);
 
   const logEl = $('game-log');
   logEl.innerHTML = '';
@@ -437,6 +438,70 @@ function renderScoresheet(state, handlers) {
     totChip.className = 'score-chip total';
     totChip.textContent = `Gesamt: ${state.myScore.total}`;
     summary.appendChild(totChip);
+  }
+}
+
+function renderOpponentsSidebar(state) {
+  const sidebar = $('opponents-sidebar');
+  if (!sidebar) return;
+  sidebar.innerHTML = '';
+
+  const opponents = state.players.filter((p) => p.id !== state.myPlayerId);
+  if (opponents.length === 0) return;
+
+  for (const p of opponents) {
+    const card = document.createElement('div');
+    card.className = 'opponent-board-card';
+    if (p.id === state.activePlayerId) card.classList.add('is-active');
+
+    const header = document.createElement('div');
+    header.className = 'opponent-board-header';
+
+    const title = document.createElement('span');
+    title.textContent = p.name + (p.isBot ? ' 🤖' : '');
+
+    const pen = document.createElement('span');
+    pen.className = 'muted';
+    pen.textContent = `Fehlw.: ${p.penalties}/4`;
+
+    header.appendChild(title);
+    header.appendChild(pen);
+    card.appendChild(header);
+
+    const rowsWrap = document.createElement('div');
+    rowsWrap.className = 'opponent-mini-rows';
+
+    for (const color of ['red', 'yellow', 'green', 'blue']) {
+      const rowEl = document.createElement('div');
+      rowEl.className = `mini-score-row row-${color}`;
+
+      const rowData = (p.rows && p.rows[color]) || { crossed: [], locked: false };
+      const crossedSet = new Set(rowData.crossed);
+      const lastIdx =
+        rowData.crossed.length > 0 ? rowData.crossed[rowData.crossed.length - 1] : -1;
+
+      ROW_NUMBERS[color].forEach((num, idx) => {
+        const cell = document.createElement('span');
+        cell.className = 'mini-cell';
+        cell.textContent = String(num);
+        if (crossedSet.has(idx)) {
+          cell.classList.add('crossed');
+        } else if (idx < lastIdx) {
+          cell.classList.add('skipped');
+        }
+        rowEl.appendChild(cell);
+      });
+
+      const lockEl = document.createElement('span');
+      lockEl.className = `mini-lock${rowData.locked ? ' earned' : ''}`;
+      lockEl.textContent = rowData.locked ? '◆' : '◇';
+      rowEl.appendChild(lockEl);
+
+      rowsWrap.appendChild(rowEl);
+    }
+
+    card.appendChild(rowsWrap);
+    sidebar.appendChild(card);
   }
 }
 

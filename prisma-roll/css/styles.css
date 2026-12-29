@@ -450,7 +450,7 @@ input[type='text']:focus {
   flex: 1;
   display: flex;
   flex-direction: column;
-  max-width: 1120px;
+  max-width: 1320px;
   width: 100%;
   margin: 0 auto;
   padding: 14px 16px 28px;
@@ -533,11 +533,109 @@ input[type='text']:focus {
 .row-dot.green { background: var(--smaragd-accent); color: #031f14; }
 .row-dot.blue { background: var(--saphir-accent); }
 
-/* Dice Panel */
+/* Dice Panel & Two-Column Layout */
 .game-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  align-items: start;
+}
+
+.game-left-col {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
+}
+
+.opponents-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.opponent-board-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+}
+
+.opponent-board-card.is-active {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold), 0 10px 24px rgba(242, 201, 107, 0.14);
+}
+
+.opponent-board-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.opponent-mini-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mini-score-row {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr)) 18px;
+  gap: 2px;
+  padding: 3px 4px;
+  border-radius: 6px;
+  align-items: center;
+}
+
+.mini-score-row.row-red { background: var(--rubin-bg); }
+.mini-score-row.row-yellow { background: var(--bernstein-bg); }
+.mini-score-row.row-green { background: var(--smaragd-bg); }
+.mini-score-row.row-blue { background: var(--saphir-bg); }
+
+.mini-cell {
+  height: 18px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.62rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini-cell.crossed {
+  background: var(--gold);
+  color: #161106;
+  font-weight: 900;
+}
+
+.mini-cell.skipped {
+  opacity: 0.25;
+}
+
+.mini-lock {
+  height: 18px;
+  font-size: 0.65rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.mini-lock.earned {
+  color: var(--gold);
+}
+
+@media (max-width: 980px) {
+  .game-main {
+    grid-template-columns: 1fr;
+  }
 }
 
 .dice-panel {
