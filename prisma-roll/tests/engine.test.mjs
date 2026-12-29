@@ -119,4 +119,30 @@ describe('Prisma Roll Engine & Rules', () => {
     assert.equal(game.phase, PHASES.FINISHED);
     assert.ok(game.rankings && game.rankings.length === 3);
   });
+
+  it('allows active player to use color combo BEFORE white sum in the same row', () => {
+    // white1=4, white2=4 (sum=8), red=1 -> red combo = 5 (before 8!)
+    const game = new PrismaGame('ORDER1', makeFixedRng([4, 4, 1, 2, 2, 2]));
+    const p1 = game.addPlayer('Mira');
+    const p2 = game.addPlayer('Leo');
+    game.setReady(p2.id, true);
+    game.startGame(p1.id);
+
+    game.roll(p1.id);
+    assert.equal(game.phase, PHASES.ACTION_WHITE);
+
+    // Active player crosses red 5 (color combo) FIRST
+    game.submitColorAction(p1.id, { action: 'cross', color: 'red', number: 5 });
+    assert.equal(game.activeUsedColor, true);
+    assert.equal(game.phase, PHASES.ACTION_WHITE);
+
+    // Then active player crosses red 8 (white sum) AFTER red 5
+    game.submitWhiteAction(p1.id, { action: 'cross', color: 'red' });
+    game.submitWhiteAction(p2.id, { action: 'pass' });
+
+    // Both 5 (idx 3) and 8 (idx 6) crossed, and turn advances directly to p2!
+    assert.deepEqual(p1.sheet.rows.red.crossed, [3, 6]);
+    assert.equal(game.phase, PHASES.ROLL);
+    assert.equal(game.getActivePlayer().id, p2.id);
+  });
 });

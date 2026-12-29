@@ -44,6 +44,7 @@ export class PrismaGame {
     this.whiteDecisions = new Map();
     this.pendingLocks = new Set();
     this.activePlayerCrossedThisTurn = false;
+    this.activeUsedColor = false;
 
     this.endReason = null;
     this.endMessage = null;
@@ -230,6 +231,7 @@ export class PrismaGame {
     this.whiteDecisions.clear();
     this.pendingLocks.clear();
     this.activePlayerCrossedThisTurn = false;
+    this.activeUsedColor = false;
     this.endReason = null;
     this.endMessage = null;
     this.rankings = null;
@@ -253,6 +255,7 @@ export class PrismaGame {
     this.whiteDecisions.clear();
     this.pendingLocks.clear();
     this.activePlayerCrossedThisTurn = false;
+    this.activeUsedColor = false;
     this.endReason = null;
     this.endMessage = null;
     this.rankings = null;
@@ -279,6 +282,7 @@ export class PrismaGame {
     this.whiteDecisions.clear();
     this.pendingLocks.clear();
     this.activePlayerCrossedThisTurn = false;
+    this.activeUsedColor = false;
     this.phase = PHASES.ACTION_WHITE;
 
     const whiteSum = this.dice.white1 + this.dice.white2;
@@ -349,21 +353,43 @@ export class PrismaGame {
       return;
     }
 
+    // If active player already used their color action before white, turn is complete
+    if (this.activeUsedColor) {
+      this._advanceTurn();
+      return;
+    }
+
     this.phase = PHASES.ACTION_COLOR;
   }
 
+  _advanceTurn() {
+    this.activePlayerIndex = (this.activePlayerIndex + 1) % this.players.length;
+    if (this.activePlayerIndex === 0) {
+      this.round += 1;
+    }
+    this.phase = PHASES.ROLL;
+  }
+
   submitColorAction(playerId, payload) {
-    if (this.phase !== PHASES.ACTION_COLOR) {
+    if (this.phase !== PHASES.ACTION_COLOR && this.phase !== PHASES.ACTION_WHITE) {
       throw new Error('Aktion 2 ist aktuell nicht aktiv.');
     }
     const active = this.getActivePlayer();
     if (!active || active.id !== playerId) {
       throw new Error('Nur der aktive Spieler darf Aktion 2 ausführen.');
     }
+    if (this.activeUsedColor) {
+      throw new Error('Du hast die Farbkombination in diesem Zug bereits genutzt.');
+    }
 
     const action = payload && payload.action;
     if (action !== 'cross' && action !== 'pass') {
       throw new Error('Ungültige Aktion.');
+    }
+
+    // Passing Action 2 is only allowed in ACTION_COLOR
+    if (action === 'pass' && this.phase === PHASES.ACTION_WHITE) {
+      throw new Error('Bitte entscheide zuerst über die weißen Würfel.');
     }
 
     if (action === 'cross') {
@@ -376,16 +402,26 @@ export class PrismaGame {
 
       const result = applyCross(active.sheet, color, number, this.lockedRows);
       this.activePlayerCrossedThisTurn = true;
+      this.activeUsedColor = true;
       const label = COLOR_LABELS[color] || color;
 
       if (result.lockedRow) {
-        this.lockedRows.add(color);
-        if (this.dice) {
-          this.dice[color] = null;
+        if (this.phase === PHASES.ACTION_WHITE) {
+          this.pendingLocks.add(color);
+        } else {
+          this.lockedRows.add(color);
+          if (this.dice) {
+            this.dice[color] = null;
+          }
         }
         this.addLog(`${active.name} markiert ${number} (${label}) und versiegelt die Reihe!`);
       } else {
         this.addLog(`${active.name} markiert ${number} (${label}).`);
+      }
+
+      // If done during ACTION_WHITE, stay in ACTION_WHITE so player can still use white sum
+      if (this.phase === PHASES.ACTION_WHITE) {
+        return;
       }
     } else {
       if (!this.activePlayerCrossedThisTurn) {
@@ -402,11 +438,7 @@ export class PrismaGame {
       return;
     }
 
-    this.activePlayerIndex = (this.activePlayerIndex + 1) % this.players.length;
-    if (this.activePlayerIndex === 0) {
-      this.round += 1;
-    }
-    this.phase = PHASES.ROLL;
+    this._advanceTurn();
   }
 
   _finishGame(endCheck) {
@@ -432,6 +464,9 @@ export class PrismaGame {
         if (!myWhiteDecision) {
           legalWhiteMoves = getLegalWhiteMoves(me.sheet, this.dice, this.lockedRows);
         }
+        if (activePlayer && activePlayer.id === me.id && !this.activeUsedColor) {
+          legalColorMoves = getLegalColorMoves(me.sheet, this.dice, this.lockedRows);
+        }
       } else if (this.phase === PHASES.ACTION_COLOR && activePlayer && activePlayer.id === me.id) {
         legalColorMoves = getLegalColorMoves(me.sheet, this.dice, this.lockedRows);
       }
@@ -444,6 +479,7 @@ export class PrismaGame {
       rollId: this.rollId,
       activePlayerId: activePlayer ? activePlayer.id : null,
       activePlayerCrossedThisTurn: this.activePlayerCrossedThisTurn,
+      activeUsedColor: this.activeUsedColor,
       dice: this.dice ? { ...this.dice } : null,
       lockedRows: lockedArray,
       canStart: this.canStart(),

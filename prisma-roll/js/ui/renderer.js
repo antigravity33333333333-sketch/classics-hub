@@ -284,10 +284,23 @@ export function renderGame(state, handlers) {
     sumPill.textContent = `Elfenbein: ${dice.white1} + ${dice.white2} = ${dice.white1 + dice.white2}`;
     actionBar.appendChild(sumPill);
 
+    if (isMyTurn && !state.activeUsedColor && state.legalColorMoves.length > 0) {
+      for (const move of state.legalColorMoves) {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-secondary btn-sm';
+        btn.textContent = `${COLOR_LABELS[move.color]} ${move.number}${move.willLock ? ' ◆' : ''}`;
+        btn.title = 'Farbkombination zuerst nutzen';
+        btn.addEventListener('click', () =>
+          handlers.onColorAction({ action: 'cross', color: move.color, number: move.number })
+        );
+        actionBar.appendChild(btn);
+      }
+    }
+
     if (!state.myWhiteDecision) {
       const passBtn = document.createElement('button');
       passBtn.className = 'btn btn-secondary';
-      passBtn.textContent = 'Überspringen (Aktion 1)';
+      passBtn.textContent = 'Elfenbein überspringen';
       passBtn.addEventListener('click', () => handlers.onWhiteAction({ action: 'pass' }));
       actionBar.appendChild(passBtn);
     }
@@ -340,9 +353,16 @@ function renderScoresheet(state, handlers) {
   const lockedSet = new Set(state.lockedRows);
   const legalMap = new Map();
 
-  if (state.phase === 'ACTION_WHITE' && !state.myWhiteDecision) {
-    for (const m of state.legalWhiteMoves) {
-      legalMap.set(`${m.color}:${m.number}`, { phase: 'WHITE', move: m });
+  if (state.phase === 'ACTION_WHITE') {
+    if (state.activePlayerId === state.myPlayerId && !state.activeUsedColor) {
+      for (const m of state.legalColorMoves) {
+        legalMap.set(`${m.color}:${m.number}`, { phase: 'COLOR', move: m });
+      }
+    }
+    if (!state.myWhiteDecision) {
+      for (const m of state.legalWhiteMoves) {
+        legalMap.set(`${m.color}:${m.number}`, { phase: 'WHITE', move: m });
+      }
     }
   } else if (state.phase === 'ACTION_COLOR' && state.activePlayerId === state.myPlayerId) {
     for (const m of state.legalColorMoves) {
