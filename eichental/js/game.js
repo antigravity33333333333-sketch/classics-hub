@@ -3079,7 +3079,7 @@ function initBrowserApp() {
       const i = app.seats.length;
       app.seats.push({
         name: DEFAULT_NAMES[i] ?? `Spieler ${i + 1}`,
-        controller: i === 0 ? "human" : "heuristic",
+        controller: i === 0 ? "human" : i === 1 ? "learning" : "heuristic",
       });
     }
     app.seats.length = count;
@@ -3572,7 +3572,7 @@ function initBrowserApp() {
         };
         addStat("Trainierte Episoden", model.gamesTrained);
         addStat("Partien gegen dich", stats.humanMatches);
-        addStat("Siege KI : Du", `${stats.aiWinsVsHuman} : ${stats.humanWinsVsAi}`);
+        addStat("KI : Remis : Du", `${stats.aiWinsVsHuman} : ${stats.tiesVsHuman ?? 0} : ${stats.humanWinsVsAi}`);
         addStat("Merkmale", model.featureCount);
         container.appendChild(statBar);
 

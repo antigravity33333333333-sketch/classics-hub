@@ -29,6 +29,7 @@ export function createBrowserAiManager() {
     humanMatches: 0,
     aiWinsVsHuman: 0,
     humanWinsVsAi: 0,
+    tiesVsHuman: 0,
     lastChanges: /** @type {Array<{ feature: string, delta: number }>} */ ([]),
   };
 
@@ -68,6 +69,7 @@ export function createBrowserAiManager() {
             stats.humanMatches = Number(parsed.stats.humanMatches) || 0;
             stats.aiWinsVsHuman = Number(parsed.stats.aiWinsVsHuman) || 0;
             stats.humanWinsVsAi = Number(parsed.stats.humanWinsVsAi) || 0;
+            stats.tiesVsHuman = Number(parsed.stats.tiesVsHuman) || 0;
             stats.lastChanges = Array.isArray(parsed.stats.lastChanges) ? parsed.stats.lastChanges : [];
           }
         }
@@ -177,8 +179,11 @@ export function createBrowserAiManager() {
       stats.humanMatches += 1;
       const humanSeats = new Set(humanTrajectories.map((h) => h.seat));
       const aiSeats = new Set(aiTrajectories.map((a) => a.seat));
-      if (winners.some((w) => aiSeats.has(w))) stats.aiWinsVsHuman += 1;
-      if (winners.some((w) => humanSeats.has(w))) stats.humanWinsVsAi += 1;
+      const aiWon = winners.some((w) => aiSeats.has(w));
+      const humanWon = winners.some((w) => humanSeats.has(w));
+      if (aiWon && humanWon) stats.tiesVsHuman += 1;
+      else if (aiWon) stats.aiWinsVsHuman += 1;
+      else if (humanWon) stats.humanWinsVsAi += 1;
     }
 
     // Top-Änderungen dieser Partie für den KI-Monitor berechnen
@@ -190,7 +195,9 @@ export function createBrowserAiManager() {
       }
     }
     diffs.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
-    stats.lastChanges = diffs.slice(0, 6);
+    if (diffs.length > 0) {
+      stats.lastChanges = diffs.slice(0, 6);
+    }
 
     saveToStorage();
     return { gamesTrained: master.gamesTrained, lastChanges: stats.lastChanges };
@@ -251,6 +258,7 @@ export function createBrowserAiManager() {
     stats.humanMatches = 0;
     stats.aiWinsVsHuman = 0;
     stats.humanWinsVsAi = 0;
+    stats.tiesVsHuman = 0;
     stats.lastChanges = [];
     saveToStorage();
   }
