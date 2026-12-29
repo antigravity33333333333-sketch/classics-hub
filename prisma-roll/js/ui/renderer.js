@@ -73,7 +73,7 @@ export function renderLobby(state) {
     } else if (p.isBot) {
       const botBadge = document.createElement('span');
       botBadge.className = 'badge badge-waiting';
-      botBadge.textContent = 'Bot';
+      botBadge.textContent = p.botStyleLabel || 'Bot';
       nameWrap.appendChild(botBadge);
     }
 
@@ -486,7 +486,9 @@ function renderOpponentsSidebar(state) {
     header.className = 'opponent-board-header';
 
     const title = document.createElement('span');
-    title.textContent = p.name + (p.isBot ? ' 🤖' : '');
+    title.textContent = p.isBot
+      ? `${p.name}${p.botStyleLabel ? ` · ${p.botStyleLabel}` : ''}`
+      : p.name;
 
     const pen = document.createElement('span');
     pen.className = 'muted';

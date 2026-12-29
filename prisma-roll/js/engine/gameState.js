@@ -15,6 +15,7 @@ import {
   rankPlayers,
   rollDice,
 } from './rules.js';
+import { BOT_PROFILES } from './botAi.js';
 
 function randomHex(bytes = 8) {
   if (typeof globalThis.crypto?.getRandomValues === 'function') {
@@ -113,7 +114,7 @@ export class PrismaGame {
     return player;
   }
 
-  addBot(customName) {
+  addBot(customName, customProfileId) {
     if (this.phase !== PHASES.LOBBY) {
       throw new Error('Bots können nur in der Lobby hinzugefügt werden.');
     }
@@ -121,12 +122,15 @@ export class PrismaGame {
       throw new Error(`Der Raum ist voll (maximal ${MAX_PLAYERS} Spieler).`);
     }
 
-    const botNames = ['Nova-Bot', 'Orion-Bot', 'Vega-Bot', 'Lyra-Bot', 'Atlas-Bot'];
-    let name = customName;
-    if (!name) {
-      name = botNames.find(
-        (n) => !this.players.some((p) => p.name.toLowerCase() === n.toLowerCase())
-      ) || `Bot ${this.players.length + 1}`;
+    const usedProfiles = new Set(this.players.filter((p) => p.isBot).map((p) => p.botProfile));
+    const profile =
+      (customProfileId && BOT_PROFILES.find((p) => p.id === customProfileId)) ||
+      BOT_PROFILES.find((p) => !usedProfiles.has(p.id)) ||
+      BOT_PROFILES[this.players.length % BOT_PROFILES.length];
+
+    let name = customName || profile.name;
+    if (this.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) {
+      name = `${profile.name} ${this.players.length + 1}`;
     }
 
     const bot = {
@@ -137,11 +141,13 @@ export class PrismaGame {
       connected: true,
       isHost: false,
       isBot: true,
+      botProfile: profile.id,
+      botStyleLabel: profile.label,
       sheet: createEmptySheet(),
     };
 
     this.players.push(bot);
-    this.addLog(`${name} (Bot) ist beigetreten.`);
+    this.addLog(`${name} (${profile.label}) ist beigetreten.`);
     return bot;
   }
 
@@ -514,6 +520,7 @@ export class PrismaGame {
         connected: p.connected,
         isHost: p.isHost,
         isBot: Boolean(p.isBot),
+        botStyleLabel: p.botStyleLabel || null,
         penalties: p.sheet.penalties,
         hasDecidedWhite: this.whiteDecisions.has(p.id),
         whiteDecisionAction: this.whiteDecisions.has(p.id)

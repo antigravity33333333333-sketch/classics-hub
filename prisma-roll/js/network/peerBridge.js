@@ -266,7 +266,8 @@ export class PrismaPeerNetwork {
           const decision = chooseBotWhiteAction(
             pendingBot.sheet,
             this.game.dice,
-            this.game.lockedRows
+            this.game.lockedRows,
+            pendingBot.botProfile
           );
           this.game.submitWhiteAction(pendingBot.id, decision);
           this._broadcastState();
@@ -281,7 +282,8 @@ export class PrismaPeerNetwork {
             active.sheet,
             this.game.dice,
             this.game.lockedRows,
-            this.game.activePlayerCrossedThisTurn
+            this.game.activePlayerCrossedThisTurn,
+            active.botProfile
           );
           this.game.submitColorAction(active.id, decision);
           this._broadcastState();

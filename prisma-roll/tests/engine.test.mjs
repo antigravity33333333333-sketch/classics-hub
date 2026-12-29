@@ -145,4 +145,18 @@ describe('Prisma Roll Engine & Rules', () => {
     assert.equal(game.phase, PHASES.ROLL);
     assert.equal(game.getActivePlayer().id, p2.id);
   });
+
+  it('distinguishes cautious vs aggressive bot gap tolerance', () => {
+    const sheet = createEmptySheet();
+    // White sum = 6 -> index 4 in red/yellow (skips 4 numbers: 2,3,4,5)
+    // and index 6 in green/blue (skips 6 numbers)
+    const dice = { white1: 3, white2: 3, red: 1, yellow: 1, green: 1, blue: 1 };
+    const locked = new Set();
+
+    const cautiousMove = chooseBotWhiteAction(sheet, dice, locked, 'cautious');
+    const aggressiveMove = chooseBotWhiteAction(sheet, dice, locked, 'aggressive');
+
+    assert.equal(cautiousMove.action, 'pass');
+    assert.equal(aggressiveMove.action, 'cross');
+  });
 });
