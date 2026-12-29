@@ -717,14 +717,6 @@ input[type='text']:focus {
 
 .die .pip.on { opacity: 1; }
 
-.die.die-highlight {
-  transform: translateY(-4px) scale(1.06);
-  box-shadow:
-    0 0 0 3px var(--gold),
-    0 0 22px var(--gold-glow),
-    0 12px 24px rgba(0, 0, 0, 0.55);
-}
-
 .die.die-locked {
   opacity: 0.28;
   filter: grayscale(0.7);

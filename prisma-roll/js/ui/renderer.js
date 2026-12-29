@@ -259,12 +259,9 @@ export function renderGame(state, handlers) {
     const isColor = d.type !== 'white';
     const isLocked = isColor && lockedSet.has(d.type);
     const val = dice ? dice[d.key] : null;
-    const highlight =
-      (state.phase === 'ACTION_WHITE' && d.type === 'white') ||
-      (state.phase === 'ACTION_COLOR' && isMyTurn && !isLocked);
 
     diceTray.appendChild(
-      buildDieElement(d.type, val, highlight, isLocked, isNewRoll && !isLocked)
+      buildDieElement(d.type, val, false, isLocked, isNewRoll && !isLocked)
     );
   }
 
