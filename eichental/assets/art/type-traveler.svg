@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#78350f"/>
+      <stop offset="55%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#451a03"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="260" fill="url(#sky)"/>
+  <path d="M0 165 Q160 128 400 172 L400 260 L0 260 Z" fill="#573114"/>
+  <!-- Geschwungener Wanderpfad -->
+  <path d="M150 260 C175 215 245 205 220 160 C205 135 165 132 185 112 C210 130 262 145 268 182 C272 215 235 235 230 260 Z" fill="#fde68a" opacity="0.72"/>
+  <!-- Wegweiser -->
+  <rect x="112" y="96" width="10" height="108" fill="#451a03"/>
+  <polygon points="82,108 156,104 166,115 156,126 82,122" fill="#fef3c7" stroke="#78350f" stroke-width="2"/>
+  <polygon points="150,136 74,132 64,143 74,154 150,150" fill="#fde68a" stroke="#78350f" stroke-width="2"/>
+  <!-- Steinbogen -->
+  <path d="M275 186 A38 38 0 0 1 351 186" fill="none" stroke="#d6d3d1" stroke-width="14"/>
+</svg>

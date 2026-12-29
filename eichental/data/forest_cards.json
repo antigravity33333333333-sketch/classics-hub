@@ -1,0 +1,474 @@
+{
+  "meta": {
+    "schema_version": "1.0.0",
+    "dataset": "forest_cards",
+    "expansion": "Grundspiel",
+    "distinct_count": 11,
+    "physical_count_expected": 11,
+    "physical_count_documented": 11
+  },
+  "cards": [
+    {
+      "id": "forest_01_kopiere_einfachen_ort",
+      "name": "Kopiere die Aktion eines Standardortes und ziehe 1 Karte.",
+      "category": "forest",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Führe den Effekt eines beliebigen Standardortes aus und ziehe zusätzlich 1 Karte.",
+      "effect_timing": [
+        "worker_placement"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "base": 1,
+          "four_plus_players": 2,
+          "max_per_player": 1
+        },
+        "effects": [
+          {
+            "timing": "worker_placement",
+            "steps": [
+              {
+                "action": "copy_location",
+                "target": "any_basic_location"
+              },
+              {
+                "action": "draw_cards",
+                "amount": 1,
+                "source": "deck",
+                "respect_hand_limit": true
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "forest_02_wiese_zwei_karten_rabatt",
+      "name": "Nimm dir 2 Karten von der Wiese und spiele 1 davon für 1 beliebige Ressource weniger aus. Nimm die andere auf die Hand.",
+      "category": "forest",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Wähle 2 Karten von der Wiese. Eine davon darfst du sofort mit 1 Ressource Rabatt ausspielen (Ausspiel-Vorteil); nicht ausgespielte Karten gehen bis zum Handlimit auf die Hand.",
+      "effect_timing": [
+        "worker_placement"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "base": 1,
+          "four_plus_players": 2,
+          "max_per_player": 1
+        },
+        "effects": [
+          {
+            "timing": "worker_placement",
+            "steps": [
+              {
+                "action": "take_cards",
+                "amount": 2,
+                "source": "meadow"
+              },
+              {
+                "action": "optional_play_one_taken_card",
+                "discount": {
+                  "any_resource": 1
+                },
+                "counts_as_card_playing_ability": true,
+                "other_card_destination": "hand"
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "forest_03_drei_beeren",
+      "name": "Nimm dir 3 Beeren.",
+      "category": "forest",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Erhalte 3 Beeren.",
+      "effect_timing": [
+        "worker_placement"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "base": 1,
+          "four_plus_players": 2,
+          "max_per_player": 1
+        },
+        "effects": [
+          {
+            "timing": "worker_placement",
+            "steps": [
+              {
+                "action": "gain_resources",
+                "resources": {
+                  "beeren": 3
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "forest_04_abwerfen_fuer_ressourcen",
+      "name": "Wirf bis zu 3 Handkarten ab. Nimm dir 1 beliebige Ressource für jede so abgeworfene Karte.",
+      "category": "forest",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Wirf bis zu 3 Handkarten ab und erhalte für jede abgeworfene Karte 1 beliebige Ressource.",
+      "effect_timing": [
+        "worker_placement"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "base": 1,
+          "four_plus_players": 2,
+          "max_per_player": 1
+        },
+        "effects": [
+          {
+            "timing": "worker_placement",
+            "steps": [
+              {
+                "action": "discard_cards",
+                "source": "hand",
+                "min_amount": 0,
+                "max_amount": 3
+              },
+              {
+                "action": "gain_resources_per_discarded",
+                "per_card": {
+                  "any_resource": 1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "forest_05_zwei_karten_eine_ressource",
+      "name": "Ziehe 2 Karten und nimm dir 1 beliebige Ressource.",
+      "category": "forest",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Ziehe 2 Karten und erhalte 1 beliebige Ressource.",
+      "effect_timing": [
+        "worker_placement"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "base": 1,
+          "four_plus_players": 2,
+          "max_per_player": 1
+        },
+        "effects": [
+          {
+            "timing": "worker_placement",
+            "steps": [
+              {
+                "action": "draw_cards",
+                "amount": 2,
+                "source": "deck",
+                "respect_hand_limit": true
+              },
+              {
+                "action": "gain_resources",
+                "resources": {
+                  "any_resource": 1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "forest_06_zwei_beliebige_ressourcen",
+      "name": "Nimm dir 2 beliebige Ressourcen.",
+      "category": "forest",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Erhalte 2 beliebige Ressourcen.",
+      "effect_timing": [
+        "worker_placement"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "base": 1,
+          "four_plus_players": 2,
+          "max_per_player": 1
+        },
+        "effects": [
+          {
+            "timing": "worker_placement",
+            "steps": [
+              {
+                "action": "gain_resources",
+                "resources": {
+                  "any_resource": 2
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "forest_07_zwei_beeren_eine_karte",
+      "name": "Nimm dir 2 Beeren und ziehe 1 Karte.",
+      "category": "forest",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Erhalte 2 Beeren und ziehe 1 Karte.",
+      "effect_timing": [
+        "worker_placement"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "base": 1,
+          "four_plus_players": 2,
+          "max_per_player": 1
+        },
+        "effects": [
+          {
+            "timing": "worker_placement",
+            "steps": [
+              {
+                "action": "gain_resources",
+                "resources": {
+                  "beeren": 2
+                }
+              },
+              {
+                "action": "draw_cards",
+                "amount": 1,
+                "source": "deck",
+                "respect_hand_limit": true
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "forest_08_abwerfen_und_doppelt_ziehen",
+      "name": "Wirf beliebig viele Handkarten ab. Ziehe dann 2 Karten für jede so abgeworfene Karte.",
+      "category": "forest",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Wirf beliebig viele Handkarten ab und ziehe doppelt so viele neue Karten (Handlimit beachten).",
+      "effect_timing": [
+        "worker_placement"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "base": 1,
+          "four_plus_players": 2,
+          "max_per_player": 1
+        },
+        "effects": [
+          {
+            "timing": "worker_placement",
+            "steps": [
+              {
+                "action": "discard_cards",
+                "source": "hand",
+                "min_amount": 0,
+                "max_amount": "any"
+              },
+              {
+                "action": "draw_cards_per_discarded",
+                "per_card": 2,
+                "source": "deck",
+                "respect_hand_limit": true
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "forest_09_zweig_harz_beere",
+      "name": "Nimm dir 1 Zweig, 1 Harz und 1 Beere.",
+      "category": "forest",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Erhalte 1 Zweig, 1 Harz und 1 Beere.",
+      "effect_timing": [
+        "worker_placement"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "base": 1,
+          "four_plus_players": 2,
+          "max_per_player": 1
+        },
+        "effects": [
+          {
+            "timing": "worker_placement",
+            "steps": [
+              {
+                "action": "gain_resources",
+                "resources": {
+                  "zweige": 1,
+                  "harz": 1,
+                  "beeren": 1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "forest_10_zwei_harz_ein_zweig",
+      "name": "Nimm dir 2 Harz und 1 Zweig.",
+      "category": "forest",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Erhalte 2 Harz und 1 Zweig.",
+      "effect_timing": [
+        "worker_placement"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "base": 1,
+          "four_plus_players": 2,
+          "max_per_player": 1
+        },
+        "effects": [
+          {
+            "timing": "worker_placement",
+            "steps": [
+              {
+                "action": "gain_resources",
+                "resources": {
+                  "harz": 2,
+                  "zweige": 1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "forest_11_drei_karten_ein_kiesel",
+      "name": "Ziehe 3 Karten und nimm dir 1 Kiesel.",
+      "category": "forest",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Ziehe 3 Karten und erhalte 1 Kiesel.",
+      "effect_timing": [
+        "worker_placement"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "base": 1,
+          "four_plus_players": 2,
+          "max_per_player": 1
+        },
+        "effects": [
+          {
+            "timing": "worker_placement",
+            "steps": [
+              {
+                "action": "draw_cards",
+                "amount": 3,
+                "source": "deck",
+                "respect_hand_limit": true
+              },
+              {
+                "action": "gain_resources",
+                "resources": {
+                  "kiesel": 1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    }
+  ]
+}

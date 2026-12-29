@@ -1,0 +1,1854 @@
+{
+  "meta": {
+    "schema_version": "1.0.0",
+    "dataset": "main_deck_cards",
+    "expansion": "Grundspiel",
+    "distinct_count": 48,
+    "distinct_critters": 24,
+    "distinct_constructions": 24,
+    "physical_count_expected": 128,
+    "physical_count_documented": 128
+  },
+  "cards": [
+    {
+      "id": "critter_architekt",
+      "name": "Baumeister",
+      "category": "critter",
+      "card_type": "Wohlstandskarte",
+      "points": 2,
+      "cost": {
+        "beeren": 4
+      },
+      "paired_with": "construction_kran",
+      "effect_description": "Endwertung: +1 Bonuspunkt pro unverbrauchtem Harz und Kiesel in deinem Vorrat (maximal 6 Bonuspunkte).",
+      "effect_timing": [
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "end_game_scoring",
+            "action": "score_per_remaining_resources",
+            "resources": [
+              "harz",
+              "kiesel"
+            ],
+            "points_per_unit": 1,
+            "max_points": 6
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_barde",
+      "name": "Spielmann",
+      "category": "critter",
+      "card_type": "Bewegungskarte",
+      "points": 0,
+      "cost": {
+        "beeren": 3
+      },
+      "paired_with": "construction_theater",
+      "effect_description": "Sofort: Wirf bis zu 5 Handkarten ab und erhalte für jede abgeworfene Karte 1 Siegpunkt-Marker.",
+      "effect_timing": [
+        "immediate"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "immediate",
+            "steps": [
+              {
+                "action": "discard_cards",
+                "source": "hand",
+                "min_amount": 0,
+                "max_amount": 5
+              },
+              {
+                "action": "gain_point_tokens_per_discarded",
+                "points_per_card": 1
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_bootskroete",
+      "name": "Fährkröte",
+      "category": "critter",
+      "card_type": "Produktionskarte",
+      "points": 1,
+      "cost": {
+        "beeren": 2
+      },
+      "paired_with": "construction_boot_aus_zweigen",
+      "effect_description": "Produktion (Ausspielen, Frühling, Herbst): Erhalte 2 Zweige für jedes Gehöft in deiner Stadt.",
+      "effect_timing": [
+        "production"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "production",
+            "action": "gain_resources_per_city_card",
+            "target_card": "construction_farm",
+            "resources_per_card": {
+              "zweige": 2
+            }
+          }
+        ]
+      },
+      "unique": false,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_brieftaube",
+      "name": "Posttaube",
+      "category": "critter",
+      "card_type": "Bewegungskarte",
+      "points": 0,
+      "cost": {
+        "beeren": 2
+      },
+      "paired_with": "construction_post",
+      "effect_description": "Sofort: Decke 2 Karten vom Nachziehstapel auf. Spiele 1 davon (mit höchstens 3 aufgedruckten Punkten) kostenlos aus und wirf die andere ab.",
+      "effect_timing": [
+        "immediate"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "immediate",
+            "steps": [
+              {
+                "action": "draw_and_reveal_cards",
+                "amount": 2,
+                "source": "deck"
+              },
+              {
+                "action": "play_one_revealed_card_free",
+                "max_printed_points": 3,
+                "discard_remaining": true
+              }
+            ]
+          }
+        ]
+      },
+      "unique": false,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_doktor",
+      "name": "Heiler",
+      "category": "critter",
+      "card_type": "Produktionskarte",
+      "points": 4,
+      "cost": {
+        "beeren": 4
+      },
+      "paired_with": "construction_universitaet",
+      "effect_description": "Produktion (Ausspielen, Frühling, Herbst): Gib bis zu 3 Beeren ab und erhalte dafür je 1 Siegpunkt-Marker.",
+      "effect_timing": [
+        "production"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "production",
+            "steps": [
+              {
+                "action": "pay_resources",
+                "resource": "beeren",
+                "min_amount": 0,
+                "max_amount": 3
+              },
+              {
+                "action": "gain_point_tokens_per_paid",
+                "points_per_unit": 1
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_ehefrau",
+      "name": "Bäuerin",
+      "category": "critter",
+      "card_type": "Wohlstandskarte",
+      "points": 2,
+      "cost": {
+        "beeren": 2
+      },
+      "paired_with": "construction_farm",
+      "effect_description": "Endwertung: +3 Bonuspunkte, wenn sie sich einen Stadtplatz mit einem Bauern teilt. Ein Paar aus Bäuerin und Bauer benötigt zusammen nur 1 Platz.",
+      "effect_timing": [
+        "passive",
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "passive",
+            "action": "share_city_space_with",
+            "partner_card": "critter_ehemann"
+          },
+          {
+            "timing": "end_game_scoring",
+            "condition": {
+              "type": "shares_space_with",
+              "partner_card": "critter_ehemann"
+            },
+            "action": "score_flat_points",
+            "points": 3
+          }
+        ]
+      },
+      "unique": false,
+      "copies": 4,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_ehemann",
+      "name": "Bauer",
+      "category": "critter",
+      "card_type": "Produktionskarte",
+      "points": 2,
+      "cost": {
+        "beeren": 3
+      },
+      "paired_with": "construction_farm",
+      "effect_description": "Produktion (Ausspielen, Frühling, Herbst): Erhalte 1 beliebige Ressource, sofern er sich den Platz mit einer Bäuerin teilt und mindestens 1 Gehöft in deiner Stadt liegt.",
+      "effect_timing": [
+        "passive",
+        "production"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "passive",
+            "action": "share_city_space_with",
+            "partner_card": "critter_ehefrau"
+          },
+          {
+            "timing": "production",
+            "condition": {
+              "type": "all",
+              "conditions": [
+                {
+                  "type": "shares_space_with",
+                  "partner_card": "critter_ehefrau"
+                },
+                {
+                  "type": "has_card_in_city",
+                  "card": "construction_farm",
+                  "min_count": 1
+                }
+              ]
+            },
+            "action": "gain_resources",
+            "resources": {
+              "any_resource": 1
+            }
+          }
+        ]
+      },
+      "unique": false,
+      "copies": 4,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_fegehoernchen",
+      "name": "Fegerhörnchen",
+      "category": "critter",
+      "card_type": "Produktionskarte",
+      "points": 2,
+      "cost": {
+        "beeren": 3
+      },
+      "paired_with": "construction_harzraffinerie",
+      "effect_description": "Produktion (Ausspielen, Frühling, Herbst): Löse den Effekt einer anderen Produktionskarte in deiner eigenen Stadt erneut aus.",
+      "effect_timing": [
+        "production"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "production",
+            "action": "activate_other_production_card_in_own_city",
+            "count": 1,
+            "can_repeat_same_target_across_seasons": true
+          }
+        ]
+      },
+      "unique": false,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_gastwirt",
+      "name": "Schankwirt",
+      "category": "critter",
+      "card_type": "Verwaltungskarte",
+      "points": 1,
+      "cost": {
+        "beeren": 1
+      },
+      "paired_with": "construction_gasthaus",
+      "effect_description": "Ausspiel-Vorteil (nicht kombinierbar): Wirf den Schankwirt aus deiner Stadt ab, um beim Ausspielen eines Wesens 3 beliebige Ressourcen weniger zu zahlen.",
+      "effect_timing": [
+        "on_action"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "on_action",
+            "trigger": "before_playing_critter",
+            "counts_as_card_playing_ability": true,
+            "steps": [
+              {
+                "action": "discard_self_from_city"
+              },
+              {
+                "action": "reduce_card_cost",
+                "discount": {
+                  "any_resource": 3
+                },
+                "no_change_returned": true
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_hausierer",
+      "name": "Wanderhändler",
+      "category": "critter",
+      "card_type": "Produktionskarte",
+      "points": 1,
+      "cost": {
+        "beeren": 2
+      },
+      "paired_with": "construction_ruine",
+      "effect_description": "Produktion (Ausspielen, Frühling, Herbst): Tausche bis zu 2 beliebige eigene Ressourcen im Verhältnis 1:1 gegen beliebige andere Ressourcen.",
+      "effect_timing": [
+        "production"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "production",
+            "action": "exchange_resources",
+            "min_amount": 0,
+            "max_amount": 2,
+            "ratio": "1:1",
+            "from": "any_resource",
+            "to": "any_resource"
+          }
+        ]
+      },
+      "unique": false,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_hirtin",
+      "name": "Schäferin",
+      "category": "critter",
+      "card_type": "Bewegungskarte",
+      "points": 1,
+      "cost": {
+        "beeren": 3
+      },
+      "paired_with": "construction_kapelle",
+      "effect_description": "Sofort: Erhalte 3 Beeren sowie 1 Siegpunkt-Marker pro Marker auf deiner Waldkapelle. Bezahlst du sie mit Ressourcen, gehen diese an einen Mitspieler statt in den Vorrat.",
+      "effect_timing": [
+        "on_action",
+        "immediate"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "on_action",
+            "trigger": "when_paying_for_self",
+            "action": "give_paid_resources_to_opponent"
+          },
+          {
+            "timing": "immediate",
+            "steps": [
+              {
+                "action": "gain_resources",
+                "resources": {
+                  "beeren": 3
+                }
+              },
+              {
+                "action": "gain_point_tokens_per_point_token_on_card",
+                "card": "construction_kapelle",
+                "points_per_token": 1,
+                "destination": "player_supply"
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_historiker",
+      "name": "Chronist",
+      "category": "critter",
+      "card_type": "Verwaltungskarte",
+      "points": 1,
+      "cost": {
+        "beeren": 2
+      },
+      "paired_with": "construction_uhrenturm",
+      "effect_description": "Dauerhaft: Ziehe nach jedem Ausspielen einer weiteren Karte (Wesen oder Bauwerk) 1 Karte vom Stapel (Handlimit beachten).",
+      "effect_timing": [
+        "on_action"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "on_action",
+            "trigger": "after_playing_any_card",
+            "excludes_self": true,
+            "action": "draw_cards",
+            "amount": 1,
+            "source": "deck",
+            "respect_hand_limit": true
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_holzschnitzer",
+      "name": "Schnitzer",
+      "category": "critter",
+      "card_type": "Produktionskarte",
+      "points": 2,
+      "cost": {
+        "beeren": 2
+      },
+      "paired_with": "construction_lager",
+      "effect_description": "Produktion (Ausspielen, Frühling, Herbst): Gib bis zu 3 Zweige ab und erhalte dafür je 1 Siegpunkt-Marker.",
+      "effect_timing": [
+        "production"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "production",
+            "steps": [
+              {
+                "action": "pay_resources",
+                "resource": "zweige",
+                "min_amount": 0,
+                "max_amount": 3
+              },
+              {
+                "action": "gain_point_tokens_per_paid",
+                "points_per_unit": 1
+              }
+            ]
+          }
+        ]
+      },
+      "unique": false,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_koenig",
+      "name": "Waldkönig",
+      "category": "critter",
+      "card_type": "Wohlstandskarte",
+      "points": 4,
+      "cost": {
+        "beeren": 6
+      },
+      "paired_with": "construction_schloss",
+      "effect_description": "Endwertung: +1 Bonuspunkt für jedes erledigte Spektakel und +2 Bonuspunkte für jede erledigte Bonuskarte.",
+      "effect_timing": [
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "end_game_scoring",
+            "action": "score_per_achieved_event",
+            "points_per_basic_event": 1,
+            "points_per_special_event": 2
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_koenigin",
+      "name": "Waldkönigin",
+      "category": "critter",
+      "card_type": "Zielkarte",
+      "points": 4,
+      "cost": {
+        "beeren": 5
+      },
+      "paired_with": "construction_palast",
+      "effect_description": "Arbeitsort: Setze 1 Arbeiter ein, um sofort 1 Karte mit maximal 3 aufgedruckten Punkten kostenlos von Hand oder Wiese auszuspielen.",
+      "effect_timing": [
+        "worker_placement"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "count": 1,
+          "open_to_opponents": false
+        },
+        "effects": [
+          {
+            "timing": "worker_placement",
+            "action": "play_card_free",
+            "sources": [
+              "hand",
+              "meadow"
+            ],
+            "max_printed_points": 3
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_ladeninhaber",
+      "name": "Krämer",
+      "category": "critter",
+      "card_type": "Verwaltungskarte",
+      "points": 1,
+      "cost": {
+        "beeren": 2
+      },
+      "paired_with": "construction_gemischtwarenladen",
+      "effect_description": "Dauerhaft: Erhalte immer 1 Beere, nachdem du ein weiteres Wesen in deine Stadt ausgespielt hast.",
+      "effect_timing": [
+        "on_action"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "on_action",
+            "trigger": "after_playing_critter",
+            "excludes_self": true,
+            "action": "gain_resources",
+            "resources": {
+              "beeren": 1
+            }
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_lehrer",
+      "name": "Schulmeister",
+      "category": "critter",
+      "card_type": "Produktionskarte",
+      "points": 2,
+      "cost": {
+        "beeren": 2
+      },
+      "paired_with": "construction_schule",
+      "effect_description": "Produktion (Ausspielen, Frühling, Herbst): Ziehe 2 Karten, behalte 1 (Handlimit beachten) und übergib die andere einem Mitspieler mit freiem Handplatz (sonst abwerfen).",
+      "effect_timing": [
+        "production"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "production",
+            "steps": [
+              {
+                "action": "draw_cards",
+                "amount": 2,
+                "source": "deck",
+                "respect_hand_limit": true
+              },
+              {
+                "action": "keep_one_give_one_to_opponent",
+                "fallback_if_all_opponents_at_hand_limit": "discard"
+              }
+            ]
+          }
+        ]
+      },
+      "unique": false,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_minenmaulwurf",
+      "name": "Stollenmaulwurf",
+      "category": "critter",
+      "card_type": "Produktionskarte",
+      "points": 1,
+      "cost": {
+        "beeren": 3
+      },
+      "paired_with": "construction_mine",
+      "effect_description": "Produktion (Ausspielen, Frühling, Herbst): Kopiere eine Produktionskarte aus einer fremden Stadt (kein Vorratshaus). Kopierst du einen fremden Stollenmaulwurf, aktiviere stattdessen 1 eigene Produktionskarte.",
+      "effect_timing": [
+        "production"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "production",
+            "action": "copy_production_card_in_opponent_city",
+            "excluded_targets": [
+              "construction_lager"
+            ],
+            "opponent_city_context_applies": true,
+            "copying_opponent_miner_mole_allows_own_production_including_lager": true
+          }
+        ]
+      },
+      "unique": false,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_moench",
+      "name": "Ordensbruder",
+      "category": "critter",
+      "card_type": "Produktionskarte",
+      "points": 0,
+      "cost": {
+        "beeren": 1
+      },
+      "paired_with": "construction_kloster",
+      "effect_description": "Produktion (Ausspielen, Frühling, Herbst): Übergib bis zu 2 Beeren an einen Mitspieler und erhalte je 2 Siegpunkt-Marker. Schaltet zudem den zweiten Platz der Abtei frei.",
+      "effect_timing": [
+        "production",
+        "passive"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "production",
+            "steps": [
+              {
+                "action": "give_resources_to_opponent",
+                "resource": "beeren",
+                "min_amount": 0,
+                "max_amount": 2
+              },
+              {
+                "action": "gain_point_tokens_per_given",
+                "points_per_unit": 2
+              }
+            ]
+          },
+          {
+            "timing": "passive",
+            "action": "unlock_second_worker_slot",
+            "target_card": "construction_kloster"
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_narr",
+      "name": "Hofnarr",
+      "category": "critter",
+      "card_type": "Bewegungskarte",
+      "points": -2,
+      "cost": {
+        "beeren": 3
+      },
+      "paired_with": "construction_festplatz",
+      "effect_description": "Sofort: Wird auf einen freien Stadtplatz eines Mitspielers gelegt (zählt dort −2 Punkte und löst keine eigenen Stadt-Effekte aus).",
+      "effect_timing": [
+        "immediate"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "immediate",
+            "action": "place_self_in_opponent_city",
+            "requires_free_space": true,
+            "allowed_if_opponent_passed": true,
+            "triggers_own_city_effects": false
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_richterin",
+      "name": "Schöffin",
+      "category": "critter",
+      "card_type": "Verwaltungskarte",
+      "points": 2,
+      "cost": {
+        "beeren": 3
+      },
+      "paired_with": "construction_gericht",
+      "effect_description": "Ausspiel-Vorteil (nicht kombinierbar): Ersetze beim Ausspielen einer beliebigen Karte 1 geforderte Ressource durch 1 andere Ressource deiner Wahl.",
+      "effect_timing": [
+        "on_action"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "on_action",
+            "trigger": "before_playing_any_card",
+            "counts_as_card_playing_ability": true,
+            "action": "substitute_card_cost_resource",
+            "amount": 1
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_totengraeberin",
+      "name": "Grabwächterin",
+      "category": "critter",
+      "card_type": "Bewegungskarte",
+      "points": 1,
+      "cost": {
+        "beeren": 2
+      },
+      "paired_with": "construction_friedhof",
+      "effect_description": "Sofort: Entferne 3 Karten von der Wiese, fülle die Wiese auf und nimm 1 Wiesenkarte auf die Hand. Schaltet zudem den zweiten Platz im Gedenkgarten frei.",
+      "effect_timing": [
+        "immediate",
+        "passive"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "immediate",
+            "steps": [
+              {
+                "action": "discard_cards",
+                "source": "meadow",
+                "amount": 3
+              },
+              {
+                "action": "refill_meadow"
+              },
+              {
+                "action": "take_cards",
+                "source": "meadow",
+                "amount": 1,
+                "destination": "hand",
+                "respect_hand_limit": true
+              }
+            ]
+          },
+          {
+            "timing": "passive",
+            "action": "unlock_second_worker_slot",
+            "target_card": "construction_friedhof"
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_waldlaeufer",
+      "name": "Forsthüter",
+      "category": "critter",
+      "card_type": "Bewegungskarte",
+      "points": 1,
+      "cost": {
+        "beeren": 2
+      },
+      "paired_with": "construction_verlies",
+      "effect_description": "Sofort: Versetze 1 eigenen, nicht-permanenten Arbeiter auf einen anderen freien Ort und führe dessen Aktion aus. Schaltet zudem eine zweite Zelle im Kerker frei.",
+      "effect_timing": [
+        "immediate",
+        "passive"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "immediate",
+            "action": "relocate_deployed_worker_and_activate",
+            "excludes_permanent_workers": true
+          },
+          {
+            "timing": "passive",
+            "action": "unlock_second_prisoner_slot",
+            "target_card": "construction_verlies",
+            "cannot_imprison_self": true
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "critter_wanderin",
+      "name": "Pfadfinderin",
+      "category": "critter",
+      "card_type": "Bewegungskarte",
+      "points": 1,
+      "cost": {
+        "beeren": 2
+      },
+      "paired_with": "construction_ausguck",
+      "effect_description": "Sofort: Ziehe 3 Karten (Handlimit beachten). Die Pfadfinderin benötigt keinen eigenen Stadtplatz.",
+      "effect_timing": [
+        "immediate",
+        "passive"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "immediate",
+            "action": "draw_cards",
+            "amount": 3,
+            "source": "deck",
+            "respect_hand_limit": true
+          },
+          {
+            "timing": "passive",
+            "action": "occupies_no_city_space"
+          }
+        ]
+      },
+      "unique": false,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_ausguck",
+      "name": "Wachturm",
+      "category": "construction",
+      "card_type": "Zielkarte",
+      "points": 2,
+      "cost": {
+        "zweige": 1,
+        "harz": 1,
+        "kiesel": 1
+      },
+      "paired_with": "critter_wanderin",
+      "effect_description": "Arbeitsort: Setze 1 Arbeiter ein, um den Effekt eines beliebigen Standardortes oder ausliegenden Zusatzortes auszuführen (auch wenn dieser belegt ist).",
+      "effect_timing": [
+        "worker_placement"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "count": 1,
+          "open_to_opponents": false
+        },
+        "effects": [
+          {
+            "timing": "worker_placement",
+            "action": "copy_location",
+            "targets": [
+              "any_basic_location",
+              "any_forest_location"
+            ],
+            "ignore_occupancy": true
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_boot_aus_zweigen",
+      "name": "Zweigkahn",
+      "category": "construction",
+      "card_type": "Produktionskarte",
+      "points": 1,
+      "cost": {
+        "zweige": 1,
+        "kiesel": 1
+      },
+      "paired_with": "critter_bootskroete",
+      "effect_description": "Produktion (Ausspielen, Frühling, Herbst): Erhalte 2 Zweige.",
+      "effect_timing": [
+        "production"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "production",
+            "action": "gain_resources",
+            "resources": {
+              "zweige": 2
+            }
+          }
+        ]
+      },
+      "unique": false,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_farm",
+      "name": "Gehöft",
+      "category": "construction",
+      "card_type": "Produktionskarte",
+      "points": 1,
+      "cost": {
+        "zweige": 2,
+        "harz": 1
+      },
+      "paired_with": "critter_ehemann",
+      "effect_description": "Produktion (Ausspielen, Frühling, Herbst): Erhalte 1 Beere.",
+      "effect_timing": [
+        "production"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "production",
+            "action": "gain_resources",
+            "resources": {
+              "beeren": 1
+            }
+          }
+        ]
+      },
+      "unique": false,
+      "copies": 8,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_festplatz",
+      "name": "Jahrmarkt",
+      "category": "construction",
+      "card_type": "Produktionskarte",
+      "points": 3,
+      "cost": {
+        "zweige": 1,
+        "harz": 2,
+        "kiesel": 1
+      },
+      "paired_with": "critter_narr",
+      "effect_description": "Produktion (Ausspielen, Frühling, Herbst): Ziehe 2 Karten (Handlimit beachten).",
+      "effect_timing": [
+        "production"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "production",
+            "action": "draw_cards",
+            "amount": 2,
+            "source": "deck",
+            "respect_hand_limit": true
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_friedhof",
+      "name": "Gedenkgarten",
+      "category": "construction",
+      "card_type": "Zielkarte",
+      "points": 0,
+      "cost": {
+        "kiesel": 2
+      },
+      "paired_with": "critter_totengraeberin",
+      "effect_description": "Arbeitsort (Arbeiter bleibt dauerhaft): Decke 4 Karten vom Nachzieh- oder Ablagestapel auf, spiele 1 kostenlos aus und wirf die übrigen ab. 2. Platz erfordert die Grabwächterin.",
+      "effect_timing": [
+        "worker_placement"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "count": 2,
+          "second_slot_requires_card": "critter_totengraeberin",
+          "workers_stay_permanently": true,
+          "open_to_opponents": false
+        },
+        "effects": [
+          {
+            "timing": "worker_placement",
+            "steps": [
+              {
+                "action": "reveal_top_cards",
+                "amount": 4,
+                "source_choice": [
+                  "deck",
+                  "discard_pile"
+                ]
+              },
+              {
+                "action": "play_one_revealed_card_free",
+                "discard_remaining": true
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_gasthaus",
+      "name": "Waldschenke",
+      "category": "construction",
+      "card_type": "Zielkarte",
+      "points": 2,
+      "cost": {
+        "zweige": 2,
+        "harz": 1
+      },
+      "paired_with": "critter_gastwirt",
+      "effect_description": "Offener Arbeitsort (+1 Siegpunkt bei Besuch durch Mitspieler): Spiele 1 Wiesenkarte für 3 beliebige Ressourcen weniger aus (zählt als Ausspiel-Vorteil).",
+      "effect_timing": [
+        "worker_placement",
+        "on_action"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "count": 1,
+          "open_to_opponents": true,
+          "owner_reward_when_opponent_visits": {
+            "point_tokens": 1
+          }
+        },
+        "effects": [
+          {
+            "timing": "worker_placement",
+            "counts_as_card_playing_ability": true,
+            "action": "play_card_from_meadow_with_discount",
+            "discount": {
+              "any_resource": 3
+            },
+            "no_change_returned": true
+          },
+          {
+            "timing": "on_action",
+            "trigger": "opponent_places_worker_here",
+            "action": "owner_gains_point_tokens",
+            "amount": 1
+          }
+        ]
+      },
+      "unique": false,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_gemischtwarenladen",
+      "name": "Krämerladen",
+      "category": "construction",
+      "card_type": "Produktionskarte",
+      "points": 1,
+      "cost": {
+        "harz": 1,
+        "kiesel": 1
+      },
+      "paired_with": "critter_ladeninhaber",
+      "effect_description": "Produktion (Ausspielen, Frühling, Herbst): Erhalte 1 Beere — liegt mindestens 1 Gehöft in deiner Stadt, erhalte 1 zusätzliche Beere.",
+      "effect_timing": [
+        "production"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "production",
+            "steps": [
+              {
+                "action": "gain_resources",
+                "resources": {
+                  "beeren": 1
+                }
+              },
+              {
+                "condition": {
+                  "type": "has_card_in_city",
+                  "card": "construction_farm",
+                  "min_count": 1
+                },
+                "action": "gain_resources",
+                "resources": {
+                  "beeren": 1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "unique": false,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_gericht",
+      "name": "Ratshaus",
+      "category": "construction",
+      "card_type": "Verwaltungskarte",
+      "points": 2,
+      "cost": {
+        "zweige": 1,
+        "harz": 1,
+        "kiesel": 2
+      },
+      "paired_with": "critter_richterin",
+      "effect_description": "Dauerhaft: Erhalte nach jedem Ausspielen eines weiteren Bauwerks wahlweise 1 Zweig, 1 Harz oder 1 Kiesel.",
+      "effect_timing": [
+        "on_action"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "on_action",
+            "trigger": "after_playing_construction",
+            "excludes_self": true,
+            "action": "gain_one_of_resources",
+            "choices": [
+              "zweige",
+              "harz",
+              "kiesel"
+            ],
+            "amount": 1
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_harzraffinerie",
+      "name": "Harzsiederei",
+      "category": "construction",
+      "card_type": "Produktionskarte",
+      "points": 1,
+      "cost": {
+        "harz": 1,
+        "kiesel": 1
+      },
+      "paired_with": "critter_fegehoernchen",
+      "effect_description": "Produktion (Ausspielen, Frühling, Herbst): Erhalte 1 Harz.",
+      "effect_timing": [
+        "production"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "production",
+            "action": "gain_resources",
+            "resources": {
+              "harz": 1
+            }
+          }
+        ]
+      },
+      "unique": false,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_immerbaum",
+      "name": "Weltenbaum",
+      "category": "construction",
+      "card_type": "Wohlstandskarte",
+      "points": 5,
+      "cost": {
+        "zweige": 3,
+        "harz": 3,
+        "kiesel": 3
+      },
+      "paired_with": "any_critter",
+      "effect_description": "Endwertung: +1 Bonuspunkt pro Wohlstandskarte in deiner Stadt. Schaltet per Besetzt-Marker ein beliebiges Wesen kostenlos frei.",
+      "effect_timing": [
+        "passive",
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "passive",
+            "action": "allow_free_play_any_critter_once_via_occupied_token"
+          },
+          {
+            "timing": "end_game_scoring",
+            "action": "score_per_city_card_type",
+            "card_type": "Wohlstandskarte",
+            "points_per_card": 1,
+            "includes_self": true
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_kapelle",
+      "name": "Waldkapelle",
+      "category": "construction",
+      "card_type": "Zielkarte",
+      "points": 2,
+      "cost": {
+        "zweige": 2,
+        "harz": 1,
+        "kiesel": 1
+      },
+      "paired_with": "critter_hirtin",
+      "effect_description": "Arbeitsort: Lege 1 Siegpunkt-Marker auf die Waldkapelle und ziehe anschließend 2 Karten pro Marker, der nun darauf liegt (Handlimit beachten).",
+      "effect_timing": [
+        "worker_placement"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "count": 1,
+          "open_to_opponents": false
+        },
+        "effects": [
+          {
+            "timing": "worker_placement",
+            "steps": [
+              {
+                "action": "place_point_tokens_on_self",
+                "amount": 1
+              },
+              {
+                "action": "draw_cards_per_point_token_on_self",
+                "cards_per_token": 2,
+                "source": "deck",
+                "respect_hand_limit": true
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_kloster",
+      "name": "Abtei",
+      "category": "construction",
+      "card_type": "Zielkarte",
+      "points": 1,
+      "cost": {
+        "zweige": 1,
+        "harz": 1,
+        "kiesel": 1
+      },
+      "paired_with": "critter_moench",
+      "effect_description": "Arbeitsort (Arbeiter bleibt dauerhaft): Übergib 2 beliebige eigene Ressourcen an einen Mitspieler und erhalte 4 Siegpunkt-Marker. 2. Platz erfordert den Ordensbruder.",
+      "effect_timing": [
+        "worker_placement"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "count": 2,
+          "second_slot_requires_card": "critter_moench",
+          "workers_stay_permanently": true,
+          "open_to_opponents": false
+        },
+        "effects": [
+          {
+            "timing": "worker_placement",
+            "steps": [
+              {
+                "action": "give_resources_to_opponent",
+                "resource": "any_resource",
+                "amount": 2
+              },
+              {
+                "action": "gain_point_tokens",
+                "amount": 4
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_kran",
+      "name": "Holzkran",
+      "category": "construction",
+      "card_type": "Verwaltungskarte",
+      "points": 1,
+      "cost": {
+        "kiesel": 1
+      },
+      "paired_with": "critter_architekt",
+      "effect_description": "Ausspiel-Vorteil (nicht kombinierbar): Wirf den Holzkran aus deiner Stadt ab, um beim Ausspielen eines Bauwerks 3 beliebige Ressourcen weniger zu zahlen.",
+      "effect_timing": [
+        "on_action"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "on_action",
+            "trigger": "before_playing_construction",
+            "counts_as_card_playing_ability": true,
+            "steps": [
+              {
+                "action": "discard_self_from_city"
+              },
+              {
+                "action": "reduce_card_cost",
+                "discount": {
+                  "any_resource": 3
+                },
+                "no_change_returned": true
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_lager",
+      "name": "Vorratshaus",
+      "category": "construction",
+      "card_type": "Produktionskarte",
+      "points": 2,
+      "cost": {
+        "zweige": 1,
+        "harz": 1,
+        "kiesel": 1
+      },
+      "paired_with": "critter_holzschnitzer",
+      "effect_description": "Produktion (Ausspielen, Frühling, Herbst): Lagere 3 Zweige, 2 Harz, 1 Kiesel oder 2 Beeren auf dieser Karte. Arbeitsort: Setze 1 Arbeiter ein, um alle gelagerten Ressourcen zu nehmen.",
+      "effect_timing": [
+        "production",
+        "worker_placement"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "count": 1,
+          "open_to_opponents": false
+        },
+        "effects": [
+          {
+            "timing": "production",
+            "action": "place_chosen_resources_on_self",
+            "choices": [
+              {
+                "zweige": 3
+              },
+              {
+                "harz": 2
+              },
+              {
+                "kiesel": 1
+              },
+              {
+                "beeren": 2
+              }
+            ]
+          },
+          {
+            "timing": "worker_placement",
+            "action": "take_all_resources_from_self"
+          }
+        ]
+      },
+      "unique": false,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_mine",
+      "name": "Kieselstollen",
+      "category": "construction",
+      "card_type": "Produktionskarte",
+      "points": 2,
+      "cost": {
+        "zweige": 1,
+        "harz": 1,
+        "kiesel": 1
+      },
+      "paired_with": "critter_minenmaulwurf",
+      "effect_description": "Produktion (Ausspielen, Frühling, Herbst): Erhalte 1 Kiesel.",
+      "effect_timing": [
+        "production"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "production",
+            "action": "gain_resources",
+            "resources": {
+              "kiesel": 1
+            }
+          }
+        ]
+      },
+      "unique": false,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_palast",
+      "name": "Fürstenhof",
+      "category": "construction",
+      "card_type": "Wohlstandskarte",
+      "points": 4,
+      "cost": {
+        "zweige": 2,
+        "harz": 3,
+        "kiesel": 3
+      },
+      "paired_with": "critter_koenigin",
+      "effect_description": "Endwertung: +1 Bonuspunkt pro einzigartigem Bauwerk in deiner Stadt (einschließlich des Fürstenhofs).",
+      "effect_timing": [
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "end_game_scoring",
+            "action": "score_per_matching_city_cards",
+            "filter": {
+              "category": "construction",
+              "unique": true
+            },
+            "points_per_card": 1,
+            "includes_self": true
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_post",
+      "name": "Botenamt",
+      "category": "construction",
+      "card_type": "Zielkarte",
+      "points": 2,
+      "cost": {
+        "zweige": 1,
+        "harz": 2
+      },
+      "paired_with": "critter_brieftaube",
+      "effect_description": "Offener Arbeitsort (+1 Siegpunkt bei Besuch durch Mitspieler): Übergib 2 Handkarten an einen Mitspieler, wirf beliebig viele weitere ab und fülle deine Hand bis zum Limit auf.",
+      "effect_timing": [
+        "worker_placement",
+        "on_action"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "count": 1,
+          "open_to_opponents": true,
+          "owner_reward_when_opponent_visits": {
+            "point_tokens": 1
+          }
+        },
+        "effects": [
+          {
+            "timing": "worker_placement",
+            "steps": [
+              {
+                "action": "give_cards_to_opponent",
+                "amount": 2,
+                "source": "hand"
+              },
+              {
+                "action": "discard_cards",
+                "source": "hand",
+                "min_amount": 0,
+                "max_amount": "any"
+              },
+              {
+                "action": "draw_up_to_hand_limit",
+                "source": "deck"
+              }
+            ]
+          },
+          {
+            "timing": "on_action",
+            "trigger": "opponent_places_worker_here",
+            "action": "owner_gains_point_tokens",
+            "amount": 1
+          }
+        ]
+      },
+      "unique": false,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_ruine",
+      "name": "Altes Gemäuer",
+      "category": "construction",
+      "card_type": "Bewegungskarte",
+      "points": 0,
+      "cost": {},
+      "paired_with": "critter_hausierer",
+      "effect_description": "Sofort: Entferne 1 anderes Bauwerk aus deiner Stadt, erhalte dessen aufgedruckte Ressourcenkosten zurück und ziehe 2 Karten.",
+      "effect_timing": [
+        "immediate"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "play_condition": {
+          "type": "has_other_construction_in_city"
+        },
+        "effects": [
+          {
+            "timing": "immediate",
+            "steps": [
+              {
+                "action": "discard_other_construction_from_city_and_replace_space"
+              },
+              {
+                "action": "refund_printed_cost_of_discarded_card"
+              },
+              {
+                "action": "draw_cards",
+                "amount": 2,
+                "source": "deck",
+                "respect_hand_limit": true
+              }
+            ]
+          }
+        ]
+      },
+      "unique": false,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_schloss",
+      "name": "Waldburg",
+      "category": "construction",
+      "card_type": "Wohlstandskarte",
+      "points": 4,
+      "cost": {
+        "zweige": 2,
+        "harz": 3,
+        "kiesel": 2
+      },
+      "paired_with": "critter_koenig",
+      "effect_description": "Endwertung: +1 Bonuspunkt pro gewöhnlichem Bauwerk in deiner Stadt.",
+      "effect_timing": [
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "end_game_scoring",
+            "action": "score_per_matching_city_cards",
+            "filter": {
+              "category": "construction",
+              "unique": false
+            },
+            "points_per_card": 1
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_schule",
+      "name": "Dorfschule",
+      "category": "construction",
+      "card_type": "Wohlstandskarte",
+      "points": 2,
+      "cost": {
+        "zweige": 2,
+        "harz": 2
+      },
+      "paired_with": "critter_lehrer",
+      "effect_description": "Endwertung: +1 Bonuspunkt pro gewöhnlichem Wesen in deiner Stadt.",
+      "effect_timing": [
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "end_game_scoring",
+            "action": "score_per_matching_city_cards",
+            "filter": {
+              "category": "critter",
+              "unique": false
+            },
+            "points_per_card": 1
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_theater",
+      "name": "Waldbühne",
+      "category": "construction",
+      "card_type": "Wohlstandskarte",
+      "points": 3,
+      "cost": {
+        "zweige": 3,
+        "harz": 1,
+        "kiesel": 1
+      },
+      "paired_with": "critter_barde",
+      "effect_description": "Endwertung: +1 Bonuspunkt pro einzigartigem Wesen in deiner Stadt.",
+      "effect_timing": [
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "end_game_scoring",
+            "action": "score_per_matching_city_cards",
+            "filter": {
+              "category": "critter",
+              "unique": true
+            },
+            "points_per_card": 1
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_uhrenturm",
+      "name": "Zeitturm",
+      "category": "construction",
+      "card_type": "Verwaltungskarte",
+      "points": 0,
+      "cost": {
+        "zweige": 3,
+        "kiesel": 1
+      },
+      "paired_with": "critter_historiker",
+      "effect_description": "Beim Ausspielen: Lege 3 Siegpunkt-Marker auf den Zeitturm. Vor jedem Jahreszeitenwechsel darfst du 1 Marker abgeben, um einen deiner besetzten Standard- oder Zusatzorte erneut zu nutzen. Übrige Marker zählen am Spielende.",
+      "effect_timing": [
+        "immediate",
+        "on_action",
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "immediate",
+            "action": "place_point_tokens_on_self",
+            "amount": 3
+          },
+          {
+            "timing": "on_action",
+            "trigger": "before_prepare_for_season",
+            "optional": true,
+            "steps": [
+              {
+                "action": "remove_point_tokens_from_self",
+                "amount": 1
+              },
+              {
+                "action": "reactivate_occupied_basic_or_forest_location"
+              }
+            ]
+          },
+          {
+            "timing": "end_game_scoring",
+            "action": "score_remaining_point_tokens_on_self"
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 3,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_universitaet",
+      "name": "Akademie",
+      "category": "construction",
+      "card_type": "Zielkarte",
+      "points": 3,
+      "cost": {
+        "harz": 1,
+        "kiesel": 2
+      },
+      "paired_with": "critter_doktor",
+      "effect_description": "Arbeitsort: Entferne 1 andere Karte aus deiner Stadt, erhalte deren Ressourcenkosten zurück sowie zusätzlich 1 beliebige Ressource und 1 Siegpunkt-Marker.",
+      "effect_timing": [
+        "worker_placement"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "worker_slots": {
+          "count": 1,
+          "open_to_opponents": false
+        },
+        "effects": [
+          {
+            "timing": "worker_placement",
+            "steps": [
+              {
+                "action": "discard_card_from_city",
+                "excludes_self": true
+              },
+              {
+                "action": "refund_printed_cost_of_discarded_card"
+              },
+              {
+                "action": "gain_resources",
+                "resources": {
+                  "any_resource": 1
+                }
+              },
+              {
+                "action": "gain_point_tokens",
+                "amount": 1
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "construction_verlies",
+      "name": "Kerker",
+      "category": "construction",
+      "card_type": "Verwaltungskarte",
+      "points": 0,
+      "cost": {
+        "harz": 1,
+        "kiesel": 2
+      },
+      "paired_with": "critter_waldlaeufer",
+      "effect_description": "Ausspiel-Vorteil (nicht kombinierbar): Schiebe 1 Wesen aus deiner Stadt unter den Kerker (zählt nicht mehr zur Stadt), um beim Ausspielen einer Karte 3 beliebige Ressourcen weniger zu zahlen. Platz für 1 Wesen (2 mit Forsthüter).",
+      "effect_timing": [
+        "on_action"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "effects": [
+          {
+            "timing": "on_action",
+            "trigger": "before_playing_any_card",
+            "counts_as_card_playing_ability": true,
+            "steps": [
+              {
+                "action": "tuck_critter_from_city_under_self",
+                "max_tucked_default": 1,
+                "max_tucked_with_ranger": 2,
+                "frees_city_space": true
+              },
+              {
+                "action": "reduce_card_cost",
+                "discount": {
+                  "any_resource": 3
+                },
+                "no_change_returned": true
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 2,
+      "expansion": "Grundspiel"
+    }
+  ]
+}

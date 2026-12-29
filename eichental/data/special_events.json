@@ -1,0 +1,691 @@
+{
+  "meta": {
+    "schema_version": "1.0.0",
+    "dataset": "special_events",
+    "expansion": "Grundspiel",
+    "distinct_count": 16,
+    "physical_count_expected": 16,
+    "physical_count_documented": 16
+  },
+  "events": [
+    {
+      "id": "special_event_abschlusspruefung",
+      "name": "Meisterprüfung",
+      "category": "special_event",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Voraussetzung: Schulmeister + Akademie. Schiebe bis zu 3 Wesen aus deiner Hand unter diese Bonuskarte (je 2 Siegpunkte bei der Endwertung).",
+      "effect_timing": [
+        "immediate",
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "required_cards_in_city",
+          "cards": [
+            "critter_lehrer",
+            "construction_universitaet"
+          ]
+        },
+        "effects": [
+          {
+            "timing": "immediate",
+            "action": "tuck_cards_under_event",
+            "source": "hand",
+            "card_category": "critter",
+            "min_amount": 0,
+            "max_amount": 3
+          },
+          {
+            "timing": "end_game_scoring",
+            "action": "score_per_tucked_card",
+            "points_per_card": 2
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "special_event_der_fund_antiker_schriftrollen",
+      "name": "Alte Chroniken",
+      "category": "special_event",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Voraussetzung: Chronist + Altes Gemäuer. Ziehe 5 Karten, lege beliebig viele darunter (je 1 Siegpunkt) und nimm den Rest auf die Hand.",
+      "effect_timing": [
+        "immediate",
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "required_cards_in_city",
+          "cards": [
+            "critter_historiker",
+            "construction_ruine"
+          ]
+        },
+        "effects": [
+          {
+            "timing": "immediate",
+            "steps": [
+              {
+                "action": "draw_cards",
+                "amount": 5,
+                "source": "deck"
+              },
+              {
+                "action": "tuck_any_number_under_event_rest_to_hand",
+                "respect_hand_limit": true
+              }
+            ]
+          },
+          {
+            "timing": "end_game_scoring",
+            "action": "score_per_tucked_card",
+            "points_per_card": 1
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "special_event_die_eichental_spiele",
+      "name": "Die Eichental-Spiele",
+      "category": "special_event",
+      "card_type": null,
+      "points": 9,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Voraussetzung: Mindestens je 2 Karten aller 5 Kartentypen in deiner Stadt. Wert: 9 Siegpunkte.",
+      "effect_timing": [
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "city_all_card_types_min_count",
+          "min_per_type": 2
+        },
+        "effects": [
+          {
+            "timing": "end_game_scoring",
+            "action": "score_flat_points",
+            "points": 9
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "special_event_die_festnahme_der_eicheldiebe",
+      "name": "Jagd auf die Eicheldiebe",
+      "category": "special_event",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Voraussetzung: Forsthüter + Ratshaus. Schiebe bis zu 2 Wesen aus deiner Stadt unter diese Bonuskarte (werden aus der Stadt entfernt; je 3 Siegpunkte).",
+      "effect_timing": [
+        "immediate",
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "required_cards_in_city",
+          "cards": [
+            "critter_waldlaeufer",
+            "construction_gericht"
+          ]
+        },
+        "effects": [
+          {
+            "timing": "immediate",
+            "action": "tuck_cards_under_event",
+            "source": "city",
+            "card_category": "critter",
+            "min_amount": 0,
+            "max_amount": 2,
+            "frees_city_space": true
+          },
+          {
+            "timing": "end_game_scoring",
+            "action": "score_per_tucked_card",
+            "points_per_card": 3
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "special_event_die_warzen_heilung",
+      "name": "Kräuterkur",
+      "category": "special_event",
+      "card_type": null,
+      "points": 6,
+      "cost": {
+        "worker": 1,
+        "beeren": 2,
+        "discard_city_cards": 2
+      },
+      "effect_description": "Voraussetzung: Grabwächterin + Fährkröte. Zahle zusätzlich 2 Beeren und wirf 2 Karten aus deiner Stadt ab. Wert: 6 Siegpunkte.",
+      "effect_timing": [
+        "immediate",
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "required_cards_in_city",
+          "cards": [
+            "critter_totengraeberin",
+            "critter_bootskroete"
+          ]
+        },
+        "effects": [
+          {
+            "timing": "immediate",
+            "steps": [
+              {
+                "action": "pay_resources",
+                "resources": {
+                  "beeren": 2
+                }
+              },
+              {
+                "action": "discard_cards",
+                "source": "city",
+                "amount": 2
+              }
+            ]
+          },
+          {
+            "timing": "end_game_scoring",
+            "action": "score_flat_points",
+            "points": 6
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "special_event_ein_abend_mit_feuerwerk",
+      "name": "Funkennacht",
+      "category": "special_event",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Voraussetzung: Stollenmaulwurf + Wachturm. Lege bis zu 3 Zweige dauerhaft auf diese Bonuskarte (je 2 Siegpunkte bei der Endwertung).",
+      "effect_timing": [
+        "immediate",
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "required_cards_in_city",
+          "cards": [
+            "critter_minenmaulwurf",
+            "construction_ausguck"
+          ]
+        },
+        "effects": [
+          {
+            "timing": "immediate",
+            "action": "place_resources_on_event",
+            "resource": "zweige",
+            "min_amount": 0,
+            "max_amount": 3,
+            "locked": true
+          },
+          {
+            "timing": "end_game_scoring",
+            "action": "score_per_resource_on_event",
+            "resource": "zweige",
+            "points_per_unit": 2
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "special_event_eine_erfolgreiche_stadt",
+      "name": "Blühende Gemeinde",
+      "category": "special_event",
+      "card_type": null,
+      "points": 4,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Voraussetzung: Fegerhörnchen + Zeitturm. Hole sofort 1 eigenen, nicht-permanenten Arbeiter zurück. Wert: 4 Siegpunkte.",
+      "effect_timing": [
+        "immediate",
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "required_cards_in_city",
+          "cards": [
+            "critter_fegehoernchen",
+            "construction_uhrenturm"
+          ]
+        },
+        "effects": [
+          {
+            "timing": "immediate",
+            "action": "recall_deployed_worker",
+            "amount": 1
+          },
+          {
+            "timing": "end_game_scoring",
+            "action": "score_flat_points",
+            "points": 4
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "special_event_eine_exzellente_marketing_strategie",
+      "name": "Geschickter Handel",
+      "category": "special_event",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Voraussetzung: Krämer + Botenamt. Übergib bis zu 3 beliebige Ressourcen an Mitspieler und erhalte je 2 Siegpunkt-Marker.",
+      "effect_timing": [
+        "immediate"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "required_cards_in_city",
+          "cards": [
+            "critter_ladeninhaber",
+            "construction_post"
+          ]
+        },
+        "effects": [
+          {
+            "timing": "immediate",
+            "steps": [
+              {
+                "action": "give_resources_to_opponents",
+                "resource": "any_resource",
+                "min_amount": 0,
+                "max_amount": 3,
+                "split_across_opponents_allowed": true
+              },
+              {
+                "action": "gain_point_tokens_per_given",
+                "points_per_unit": 2,
+                "max_points": 6
+              }
+            ]
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "special_event_fliegender_arzt_service",
+      "name": "Fliegende Heilkunst",
+      "category": "special_event",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Voraussetzung: Heiler + Posttaube. Endwertung: 3 Siegpunkte für jedes Paar aus Bauer und Bäuerin in allen Städten.",
+      "effect_timing": [
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "required_cards_in_city",
+          "cards": [
+            "critter_doktor",
+            "critter_brieftaube"
+          ]
+        },
+        "effects": [
+          {
+            "timing": "end_game_scoring",
+            "action": "score_per_matching_pair_all_cities",
+            "pair": [
+              "critter_ehemann",
+              "critter_ehefrau"
+            ],
+            "points_per_pair": 3
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "special_event_gedenktag",
+      "name": "Tag der Erinnerung",
+      "category": "special_event",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Voraussetzung: Schäferin + Gedenkgarten. Endwertung: 3 Siegpunkte für jeden eigenen Arbeiter auf deinem Gedenkgarten.",
+      "effect_timing": [
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "required_cards_in_city",
+          "cards": [
+            "critter_hirtin",
+            "construction_friedhof"
+          ]
+        },
+        "effects": [
+          {
+            "timing": "end_game_scoring",
+            "action": "score_per_worker_on_card",
+            "card": "construction_friedhof",
+            "points_per_worker": 3
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "special_event_makellose_kapellendecke",
+      "name": "Geschnitztes Gewölbe",
+      "category": "special_event",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Voraussetzung: Schnitzer + Waldkapelle. Ziehe 1 Karte und erhalte 1 beliebige Ressource pro Marker auf deiner Waldkapelle. Endwertung: 2 Siegpunkte je Marker darauf.",
+      "effect_timing": [
+        "immediate",
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "required_cards_in_city",
+          "cards": [
+            "critter_holzschnitzer",
+            "construction_kapelle"
+          ]
+        },
+        "effects": [
+          {
+            "timing": "immediate",
+            "steps": [
+              {
+                "action": "draw_cards_per_point_token_on_card",
+                "card": "construction_kapelle",
+                "cards_per_token": 1,
+                "respect_hand_limit": true
+              },
+              {
+                "action": "gain_resources_per_point_token_on_card",
+                "card": "construction_kapelle",
+                "any_resource_per_token": 1,
+                "independent_of_hand_limit": true
+              }
+            ]
+          },
+          {
+            "timing": "end_game_scoring",
+            "action": "score_per_point_token_on_card",
+            "card": "construction_kapelle",
+            "points_per_token": 2
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "special_event_neues_management",
+      "name": "Frischer Wind im Handel",
+      "category": "special_event",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Voraussetzung: Wanderhändler + Krämerladen. Lege bis zu 3 beliebige Ressourcen dauerhaft hier ab. Endwertung: Zweige/Beeren je 1 Punkt, Harz/Kiesel je 2 Punkte.",
+      "effect_timing": [
+        "immediate",
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "required_cards_in_city",
+          "cards": [
+            "critter_hausierer",
+            "construction_gemischtwarenladen"
+          ]
+        },
+        "effects": [
+          {
+            "timing": "immediate",
+            "action": "place_resources_on_event",
+            "resource": "any_resource",
+            "min_amount": 0,
+            "max_amount": 3,
+            "locked": true
+          },
+          {
+            "timing": "end_game_scoring",
+            "action": "score_per_resource_on_event_weighted",
+            "weights": {
+              "beeren": 1,
+              "zweige": 1,
+              "harz": 2,
+              "kiesel": 2
+            }
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "special_event_ortsansaessiger_kuenstler",
+      "name": "Tal-Künstler",
+      "category": "special_event",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Voraussetzung: Spielmann + Waldschenke. Lege bis zu 3 Beeren dauerhaft auf diese Bonuskarte (je 2 Siegpunkte bei der Endwertung).",
+      "effect_timing": [
+        "immediate",
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "required_cards_in_city",
+          "cards": [
+            "critter_barde",
+            "construction_gasthaus"
+          ]
+        },
+        "effects": [
+          {
+            "timing": "immediate",
+            "action": "place_resources_on_event",
+            "resource": "beeren",
+            "min_amount": 0,
+            "max_amount": 3,
+            "locked": true
+          },
+          {
+            "timing": "end_game_scoring",
+            "action": "score_per_resource_on_event",
+            "resource": "beeren",
+            "points_per_unit": 2
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "special_event_pfad_der_pilger",
+      "name": "Pilgerweg",
+      "category": "special_event",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Voraussetzung: Pfadfinderin + Abtei. Endwertung: 3 Siegpunkte für jeden eigenen Arbeiter in deiner Abtei.",
+      "effect_timing": [
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "required_cards_in_city",
+          "cards": [
+            "critter_wanderin",
+            "construction_kloster"
+          ]
+        },
+        "effects": [
+          {
+            "timing": "end_game_scoring",
+            "action": "score_per_worker_on_card",
+            "card": "construction_kloster",
+            "points_per_worker": 3
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "special_event_sich_der_schurken_annehmen",
+      "name": "Ruhe im Tal",
+      "category": "special_event",
+      "card_type": null,
+      "points": 0,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Voraussetzung: Ordensbruder + Kerker. Endwertung: 3 Siegpunkte für jedes Wesen unter deinem Kerker.",
+      "effect_timing": [
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "required_cards_in_city",
+          "cards": [
+            "critter_moench",
+            "construction_verlies"
+          ]
+        },
+        "effects": [
+          {
+            "timing": "end_game_scoring",
+            "action": "score_per_tucked_card_under_city_card",
+            "card": "construction_verlies",
+            "card_category": "critter",
+            "points_per_card": 3
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "special_event_steuererleichterungen",
+      "name": "Abgabenerlass",
+      "category": "special_event",
+      "card_type": null,
+      "points": 3,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Voraussetzung: Schöffin + Waldkönigin. Aktiviere sofort alle Produktionskarten in deiner Stadt. Wert: 3 Siegpunkte.",
+      "effect_timing": [
+        "immediate",
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "required_cards_in_city",
+          "cards": [
+            "critter_richterin",
+            "critter_koenigin"
+          ]
+        },
+        "effects": [
+          {
+            "timing": "immediate",
+            "action": "activate_all_production_cards_in_city",
+            "order": "player_choice"
+          },
+          {
+            "timing": "end_game_scoring",
+            "action": "score_flat_points",
+            "points": 3
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    }
+  ]
+}

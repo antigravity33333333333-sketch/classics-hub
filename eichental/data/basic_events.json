@@ -1,0 +1,144 @@
+{
+  "meta": {
+    "schema_version": "1.0.0",
+    "dataset": "basic_events",
+    "expansion": "Grundspiel",
+    "distinct_count": 4,
+    "physical_count_expected": 4,
+    "physical_count_documented": 4
+  },
+  "events": [
+    {
+      "id": "basic_event_die_grosse_fahrt",
+      "name": "Große Flussfahrt",
+      "category": "basic_event",
+      "card_type": null,
+      "points": 3,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Voraussetzung: Mindestens 3 rote Zielkarten in deiner Stadt. Wert: 3 Siegpunkte.",
+      "effect_timing": [
+        "worker_placement",
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "city_card_type_count",
+          "card_type": "Zielkarte",
+          "min_count": 3
+        },
+        "effects": [
+          {
+            "timing": "end_game_scoring",
+            "action": "score_flat_points",
+            "points": 3
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "basic_event_expedition_des_kartographen",
+      "name": "Kartenexpedition",
+      "category": "basic_event",
+      "card_type": null,
+      "points": 3,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Voraussetzung: Mindestens 3 braune Bewegungskarten in deiner Stadt. Wert: 3 Siegpunkte.",
+      "effect_timing": [
+        "worker_placement",
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "city_card_type_count",
+          "card_type": "Bewegungskarte",
+          "min_count": 3
+        },
+        "effects": [
+          {
+            "timing": "end_game_scoring",
+            "action": "score_flat_points",
+            "points": 3
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "basic_event_herbstfest",
+      "name": "Erntefest",
+      "category": "basic_event",
+      "card_type": null,
+      "points": 3,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Voraussetzung: Mindestens 4 grüne Produktionskarten in deiner Stadt. Wert: 3 Siegpunkte.",
+      "effect_timing": [
+        "worker_placement",
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "city_card_type_count",
+          "card_type": "Produktionskarte",
+          "min_count": 4
+        },
+        "effects": [
+          {
+            "timing": "end_game_scoring",
+            "action": "score_flat_points",
+            "points": 3
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    },
+    {
+      "id": "basic_event_monument_der_stadt",
+      "name": "Stadtdenkmal",
+      "category": "basic_event",
+      "card_type": null,
+      "points": 3,
+      "cost": {
+        "worker": 1
+      },
+      "effect_description": "Voraussetzung: Mindestens 3 blaue Verwaltungskarten in deiner Stadt. Wert: 3 Siegpunkte.",
+      "effect_timing": [
+        "worker_placement",
+        "end_game_scoring"
+      ],
+      "effect_definition": {
+        "clarification_status": "confirmed",
+        "requirement": {
+          "type": "city_card_type_count",
+          "card_type": "Verwaltungskarte",
+          "min_count": 3
+        },
+        "effects": [
+          {
+            "timing": "end_game_scoring",
+            "action": "score_flat_points",
+            "points": 3
+          }
+        ]
+      },
+      "unique": true,
+      "copies": 1,
+      "expansion": "Grundspiel"
+    }
+  ]
+}

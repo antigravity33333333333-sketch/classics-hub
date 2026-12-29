@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#450a0a"/>
+      <stop offset="55%" stop-color="#991b1b"/>
+      <stop offset="100%" stop-color="#2b0b0b"/>
+    </linearGradient>
+    <radialGradient id="lamp" cx="50%" cy="56%" r="42%">
+      <stop offset="0%" stop-color="#fde047" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="260" fill="url(#sky)"/>
+  <rect width="400" height="260" fill="url(#lamp)"/>
+  <path d="M0 190 Q200 155 400 195 L400 260 L0 260 Z" fill="#3b1111"/>
+  <!-- Warmes Wald-Gasthaus -->
+  <rect x="120" y="106" width="160" height="94" rx="5" fill="#7c2d12" stroke="#431407" stroke-width="3"/>
+  <polygon points="104,112 200,52 296,112" fill="#450a0a" stroke="#7f1d1d" stroke-width="3"/>
+  <rect x="142" y="132" width="32" height="32" rx="4" fill="#fde047"/>
+  <rect x="226" y="132" width="32" height="32" rx="4" fill="#fde047"/>
+  <rect x="186" y="148" width="28" height="52" rx="14" fill="#f59e0b"/>
+  <!-- Hängelaterne -->
+  <line x1="94" y1="126" x2="120" y2="126" stroke="#fde047" stroke-width="3"/>
+  <circle cx="94" cy="138" r="9" fill="#fef08a"/>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#172554"/>
+      <stop offset="55%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="260" fill="url(#sky)"/>
+  <!-- Gericht & Uhrenturm -->
+  <rect x="154" y="44" width="92" height="176" fill="#1e3a8a" stroke="#93c5fd" stroke-width="2.5"/>
+  <polygon points="142,46 200,12 258,46" fill="#eab308"/>
+  <circle cx="200" cy="96" r="26" fill="#fef9c3" stroke="#eab308" stroke-width="4"/>
+  <path d="M200 96V78M200 96l13 8" stroke="#1e3a8a" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Säulen & Bogenfenster -->
+  <rect x="92" y="138" width="62" height="82" fill="#1e40af" stroke="#93c5fd" stroke-width="2"/>
+  <rect x="246" y="138" width="62" height="82" fill="#1e40af" stroke="#93c5fd" stroke-width="2"/>
+  <rect x="180" y="156" width="40" height="64" rx="20" fill="#60a5fa"/>
+  <rect x="76" y="218" width="248" height="16" rx="4" fill="#cbd5e1"/>
+</svg>

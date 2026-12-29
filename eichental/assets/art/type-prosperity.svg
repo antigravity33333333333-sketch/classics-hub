@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2e1065"/>
+      <stop offset="55%" stop-color="#6b21a8"/>
+      <stop offset="100%" stop-color="#1e093d"/>
+    </linearGradient>
+    <radialGradient id="moon" cx="78%" cy="26%" r="35%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#fef08a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="260" fill="url(#sky)"/>
+  <rect width="400" height="260" fill="url(#moon)"/>
+  <circle cx="312" cy="64" r="22" fill="#fef9c3" opacity="0.9"/>
+  <!-- Märchenschloss -->
+  <rect x="128" y="114" width="144" height="106" fill="#4c1d95" stroke="#c084fc" stroke-width="2.5"/>
+  <rect x="100" y="90" width="44" height="130" fill="#581c87" stroke="#c084fc" stroke-width="2"/>
+  <rect x="256" y="90" width="44" height="130" fill="#581c87" stroke="#c084fc" stroke-width="2"/>
+  <polygon points="94,90 122,42 150,90" fill="#eab308"/>
+  <polygon points="250,90 278,42 306,90" fill="#eab308"/>
+  <polygon points="168,114 200,56 232,114" fill="#facc15"/>
+  <rect x="180" y="160" width="40" height="60" rx="20" fill="#fde047"/>
+  <rect x="114" y="120" width="16" height="24" rx="8" fill="#fef08a"/>
+  <rect x="270" y="120" width="16" height="24" rx="8" fill="#fef08a"/>
+</svg>

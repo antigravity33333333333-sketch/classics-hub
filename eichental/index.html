@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eichental — Klassiker-Hub</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <a class="hub-link" href="../" title="Zurück zum Board Game Hub">← Hub</a>
+        <h1 class="brand-title">EICHENTAL</h1>
+      </div>
+
+      <div id="hud-info" class="hud-info" hidden>
+        <span id="hud-turn" class="badge badge-accent">–</span>
+        <span id="hud-deck" class="badge">Stapel: –</span>
+        <span id="hud-discard" class="badge">Ablage: –</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-glossary" type="button" class="btn btn-ghost btn-sm" title="Alle Spielsymbole & Abkürzungen erklären">📖 Glossar</button>
+        <button id="btn-toggle-sound" type="button" class="btn btn-ghost btn-sm" title="Sound an/aus">🔊</button>
+        <button id="btn-toggle-log" type="button" class="btn btn-ghost btn-sm" hidden>Verlauf</button>
+        <button id="btn-new-game" type="button" class="btn btn-ghost btn-sm" hidden>Neues Spiel</button>
+      </div>
+    </header>
+
+    <!-- Setup / Lobby -->
+    <section id="setup-screen" class="setup-screen">
+      <div class="setup-card">
+        <div class="setup-hero">
+          <div class="hero-badges" aria-hidden="true">
+            <span class="pill pill-prod">Produktion</span>
+            <span class="pill pill-dest">Ziel</span>
+            <span class="pill pill-prosp">Wohlstand</span>
+            <span class="pill pill-trav">Bewegung</span>
+            <span class="pill pill-gov">Verwaltung</span>
+          </div>
+          <h2>Eichental (Deutsches Grundspiel)</h2>
+          <p class="setup-subtitle">
+            Alle 48 Grundspiel-Karten (128 physisch), 11 Zusatzorte, 4 Spektakel &amp; 16 Bonuskarten — für 2 bis 4 Spieler.
+          </p>
+        </div>
+
+        <div class="setup-tabs" role="tablist">
+          <button id="tab-local" type="button" class="btn btn-mode active" role="tab">Lokal / Solo</button>
+          <button id="tab-mp" type="button" class="btn btn-mode" role="tab">Multiplayer (Raum)</button>
+        </div>
+
+        <div id="setup-local-panel" class="setup-panel">
+          <div class="setup-controls">
+            <label class="field">
+              <span>Spieleranzahl</span>
+              <select id="setup-player-count">
+                <option value="2" selected>2 Spieler</option>
+                <option value="3">3 Spieler</option>
+                <option value="4">4 Spieler</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Bot-Tempo</span>
+              <select id="setup-bot-speed">
+                <option value="180">Schnell</option>
+                <option value="480" selected>Normal</option>
+                <option value="950">Gemütlich</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Seed (optional)</span>
+              <input id="setup-seed" type="text" placeholder="Zufällig" autocomplete="off" />
+            </label>
+          </div>
+
+          <div id="setup-seats" class="setup-seats"></div>
+
+          <button id="btn-start-game" type="button" class="btn btn-primary btn-lg">
+            Partie starten
+          </button>
+        </div>
+
+        <div id="setup-mp-panel" class="setup-panel" hidden>
+          <div id="mp-entry" class="mp-entry">
+            <div class="setup-controls">
+              <label class="field">
+                <span>Dein Name</span>
+                <input id="mp-name" type="text" value="Du" maxlength="20" />
+              </label>
+              <label class="field">
+                <span>Bot-Tempo (Host)</span>
+                <select id="mp-bot-speed">
+                  <option value="180">Schnell</option>
+                  <option value="480" selected>Normal</option>
+                  <option value="950">Gemütlich</option>
+                </select>
+              </label>
+            </div>
+            <div class="mp-grid">
+              <div class="mp-box">
+                <h3>Raum hosten</h3>
+                <p class="muted">Erstellt eine autoritative Eichental-Lobby (2–4 Spieler).</p>
+                <button id="btn-mp-host" type="button" class="btn btn-primary">Raum erstellen</button>
+              </div>
+              <div class="mp-box">
+                <h3>Raum beitreten</h3>
+                <input id="mp-room-input" type="text" placeholder="z. B. EVD-4821" />
+                <button id="btn-mp-join" type="button" class="btn">Beitreten</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="mp-lobby" class="mp-lobby" hidden>
+            <div class="mp-lobby-head">
+              <div>
+                <span class="muted small">Raumcode</span>
+                <strong id="mp-room-code" class="room-code">EVD-0000</strong>
+              </div>
+              <div class="row-gap">
+                <button id="btn-mp-copy" type="button" class="btn btn-ghost btn-sm">Kopieren</button>
+                <button id="btn-mp-leave" type="button" class="btn btn-ghost btn-sm">Verlassen</button>
+              </div>
+            </div>
+            <ul id="mp-seat-list" class="seat-list"></ul>
+            <div id="mp-host-controls" class="mp-host-controls" hidden>
+              <div class="row-gap">
+                <button id="btn-mp-add-heur" type="button" class="btn btn-sm">+ Bot: Heuristik</button>
+                <button id="btn-mp-add-rand" type="button" class="btn btn-sm">+ Bot: Zufall</button>
+              </div>
+              <button id="btn-mp-start" type="button" class="btn btn-primary btn-lg">Partie starten</button>
+            </div>
+            <p id="mp-client-wait" class="muted" hidden>Warte darauf, dass der Host startet…</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Spieltisch -->
+    <main id="game-screen" class="game-screen" hidden>
+      <!-- Statusleiste des aktiven Spielers -->
+      <section class="player-bar">
+        <div class="player-bar-left">
+          <strong id="self-title">Du</strong>
+          <span id="self-season" class="badge badge-season">❄️ Winter</span>
+          <span id="self-workers" class="badge">🐾 2 / 2</span>
+          <span id="self-city-cap" class="badge">🏘️ 0 / 15</span>
+          <span id="self-hand-cap" class="badge">🃏 5 / 8</span>
+        </div>
+        <div class="player-bar-res" id="self-resources"></div>
+        <div class="player-bar-actions">
+          <button id="btn-season-action" type="button" class="btn btn-primary">Nächste Jahreszeit</button>
+        </div>
+      </section>
+
+      <div id="turn-banner" class="turn-banner">Bereit…</div>
+
+      <!-- Echtes 4:3-Spielbrett mit thematischen Orten & integrierter Wiese direkt auf der gemalten Matte -->
+      <section class="board-stage" aria-label="Eichental Spielbrett">
+        <!-- Immerbaum-Krone: Jahreszeiten-Leiste -->
+        <div class="stage-season-bar" aria-label="Jahreszeiten-Übersicht">
+          <span class="tree-season-pill">🌸 Frühling <em>+1</em></span>
+          <span class="tree-season-pill">☀️ Sommer <em>+1 &amp; 2 Wiese</em></span>
+          <span class="tree-season-pill">🍂 Herbst <em>+2</em></span>
+        </div>
+
+        <!-- Zielkarten links & rechts der Baumkrone -->
+        <div id="special-events-left" class="stage-zone stage-spec-left"></div>
+        <div id="special-events-right" class="stage-zone stage-spec-right"></div>
+
+        <!-- Nachziehstapel in der Baumhöhle -->
+        <div class="stage-deck-hollow" title="Nachziehstapel">
+          <span class="deck-stack-visual" aria-hidden="true"></span>
+          <strong id="board-deck-count" class="hollow-count">–</strong>
+        </div>
+
+        <!-- 4 Spektakel entlang des Flusses -->
+        <div id="basic-events-river" class="stage-basic-events"></div>
+
+        <!-- 8 formangepasste runde Standardorte (Zweige, Harzstümpfe, Steinhaufen, Beerenbüsche) -->
+        <div id="basic-locations" class="stage-basic-spots"></div>
+
+        <!-- Zusatzorte im West- & Ostwald (ohne Text, mit freien Arbeiter-Plätzen) -->
+        <div id="forest-left" class="stage-zone stage-forest-left"></div>
+        <div id="forest-right" class="stage-zone stage-forest-right"></div>
+
+        <!-- Die Wiese (4×2 = 8 offene Karten) direkt auf der zentralen Lichtung im Bild! -->
+        <div class="stage-meadow-zone" aria-label="Die Wiese">
+          <div id="meadow-area" class="card-grid meadow-grid"></div>
+        </div>
+
+        <!-- 4 runde Trittstein-Besuchsorte auf dem Kopfsteinpfad unten links -->
+        <div id="journey-locations" class="stage-journey-spots"></div>
+
+        <!-- Verdeckter Ablagestapel im gemalten Steinkreis unten mittig -->
+        <div class="stage-discard-hollow" title="Verdeckter Ablagestapel">
+          <span class="deck-stack-visual discard-stack" aria-hidden="true"></span>
+          <strong id="board-discard-count" class="hollow-count">0</strong>
+        </div>
+
+        <!-- Ovale Lagerfeuer direkt auf dem Lagerfeuer unten rechts -->
+        <button id="btn-haven" type="button" class="stage-haven-oval" title="Ort der Lagerfeuer: Je 2 Handkarten abwerfen → 1 beliebige Ressource">
+          <strong>Lagerfeuer</strong>
+          <span id="haven-reward" class="reward-row"></span>
+          <span id="haven-workers" class="worker-pips"></span>
+        </button>
+      </section>
+
+      <!-- Eigene Stadt & Eigene Hand -->
+      <section class="panel">
+        <h3 class="panel-title">Deine Stadt</h3>
+        <div id="self-city" class="card-grid city-grid"></div>
+      </section>
+
+      <section class="panel">
+        <h3 class="panel-title">Deine Handkarten</h3>
+        <div id="self-hand" class="card-grid hand-grid"></div>
+      </section>
+
+      <!-- Mitspieler -->
+      <section class="panel">
+        <h3 class="panel-title">Mitspieler</h3>
+        <div id="opponents-area" class="opponents-grid"></div>
+      </section>
+    </main>
+
+    <!-- Zugverlauf -->
+    <aside id="log-panel" class="log-panel" hidden>
+      <div class="log-head">
+        <h3>Zugverlauf</h3>
+        <button id="btn-close-log" type="button" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <ul id="event-log" class="event-log"></ul>
+    </aside>
+
+    <!-- Interaktives Entscheidungs- / Spiel-Modal -->
+    <div id="choice-overlay" class="modal-overlay" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true">
+        <div class="modal-head">
+          <h2 id="choice-title">Aktion wählen</h2>
+          <button id="btn-choice-cancel" type="button" class="btn btn-ghost btn-sm">✕</button>
+        </div>
+        <p id="choice-desc" class="muted"></p>
+        <div id="choice-body" class="choice-body"></div>
+        <div id="choice-actions" class="modal-actions"></div>
+      </div>
+    </div>
+
+    <!-- Endwertung -->
+    <div id="result-overlay" class="modal-overlay" hidden>
+      <div class="modal-card modal-wide" role="dialog" aria-modal="true">
+        <h2 id="result-title">Spielende!</h2>
+        <p id="result-subtitle" class="muted"></p>
+        <div id="result-table-wrap"></div>
+        <div id="result-actions" class="modal-actions"></div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" hidden></div>
+  </div>
+
+  <script type="module" src="./js/game.js"></script>
+</body>
+</html>
