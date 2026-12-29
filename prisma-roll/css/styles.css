@@ -861,21 +861,65 @@ input[type='text']:focus {
 
 .score-cell.cell-legal {
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.26);
-  border: 2px solid var(--gold);
-  box-shadow: 0 0 14px var(--gold-glow);
-  animation: pulseLegal 1.4s infinite;
+  background: rgba(255, 255, 255, 0.22);
 }
 
-.score-cell.cell-legal:hover {
-  transform: translateY(-2px) scale(1.06);
-  background: var(--gold);
+/* White-dice sum highlight: crisp white circle */
+.score-cell.cell-legal-white {
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.65);
+}
+
+.score-cell.cell-legal-white:hover {
+  transform: translateY(-2px) scale(1.07);
+  background: #ffffff;
   color: #161106;
 }
 
-@keyframes pulseLegal {
-  0%, 100% { box-shadow: 0 0 8px var(--gold-glow); }
-  50% { box-shadow: 0 0 20px rgba(242, 201, 107, 0.72); }
+/* Color-combo highlight: vibrant row-colored circle */
+.row-red .score-cell.cell-legal-color {
+  border: 2.5px solid #fb7185;
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.8);
+}
+.row-yellow .score-cell.cell-legal-color {
+  border: 2.5px solid #fcd34d;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.8);
+}
+.row-green .score-cell.cell-legal-color {
+  border: 2.5px solid #34d399;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.8);
+}
+.row-blue .score-cell.cell-legal-color {
+  border: 2.5px solid #60a5fa;
+  box-shadow: 0 0 14px rgba(59, 130, 246, 0.85);
+}
+
+.score-cell.cell-legal-color:hover {
+  transform: translateY(-2px) scale(1.07);
+  background: rgba(255, 255, 255, 0.34);
+}
+
+/* Both white & color legal on the same cell: white inner ring + colored outer ring */
+.score-cell.cell-legal-both {
+  border: 2.5px solid #ffffff;
+}
+.row-red .score-cell.cell-legal-both {
+  box-shadow: 0 0 0 3px #fb7185, 0 0 14px rgba(244, 63, 94, 0.75);
+}
+.row-yellow .score-cell.cell-legal-both {
+  box-shadow: 0 0 0 3px #fcd34d, 0 0 14px rgba(245, 158, 11, 0.75);
+}
+.row-green .score-cell.cell-legal-both {
+  box-shadow: 0 0 0 3px #34d399, 0 0 14px rgba(16, 185, 129, 0.75);
+}
+.row-blue .score-cell.cell-legal-both {
+  box-shadow: 0 0 0 3px #60a5fa, 0 0 14px rgba(59, 130, 246, 0.8);
+}
+
+.score-cell.cell-legal-both:hover {
+  transform: translateY(-2px) scale(1.07);
+  background: #ffffff;
+  color: #161106;
 }
 
 .lock-cell {

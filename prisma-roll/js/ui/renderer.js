@@ -279,24 +279,6 @@ export function renderGame(state, handlers) {
     rollBtn.addEventListener('click', handlers.onRoll);
     actionBar.appendChild(rollBtn);
   } else if (state.phase === 'ACTION_WHITE' && dice) {
-    const sumPill = document.createElement('span');
-    sumPill.className = 'sum-pill';
-    sumPill.textContent = `Elfenbein: ${dice.white1} + ${dice.white2} = ${dice.white1 + dice.white2}`;
-    actionBar.appendChild(sumPill);
-
-    if (isMyTurn && !state.activeUsedColor && state.legalColorMoves.length > 0) {
-      for (const move of state.legalColorMoves) {
-        const btn = document.createElement('button');
-        btn.className = 'btn btn-secondary btn-sm';
-        btn.textContent = `${COLOR_LABELS[move.color]} ${move.number}${move.willLock ? ' ◆' : ''}`;
-        btn.title = 'Farbkombination zuerst nutzen';
-        btn.addEventListener('click', () =>
-          handlers.onColorAction({ action: 'cross', color: move.color, number: move.number })
-        );
-        actionBar.appendChild(btn);
-      }
-    }
-
     if (!state.myWhiteDecision) {
       const passBtn = document.createElement('button');
       passBtn.className = 'btn btn-secondary';
@@ -305,16 +287,6 @@ export function renderGame(state, handlers) {
       actionBar.appendChild(passBtn);
     }
   } else if (state.phase === 'ACTION_COLOR' && isMyTurn) {
-    for (const move of state.legalColorMoves) {
-      const btn = document.createElement('button');
-      btn.className = 'btn btn-secondary btn-sm';
-      btn.textContent = `${COLOR_LABELS[move.color]} ${move.number}${move.willLock ? ' ◆' : ''}`;
-      btn.addEventListener('click', () =>
-        handlers.onColorAction({ action: 'cross', color: move.color, number: move.number })
-      );
-      actionBar.appendChild(btn);
-    }
-
     const endBtn = document.createElement('button');
     if (state.activePlayerCrossedThisTurn) {
       endBtn.className = 'btn btn-secondary';
@@ -351,22 +323,23 @@ function renderScoresheet(state, handlers) {
   if (!state.mySheet) return;
 
   const lockedSet = new Set(state.lockedRows);
-  const legalMap = new Map();
+  const legalWhiteSet = new Set();
+  const legalColorSet = new Set();
 
   if (state.phase === 'ACTION_WHITE') {
     if (state.activePlayerId === state.myPlayerId && !state.activeUsedColor) {
       for (const m of state.legalColorMoves) {
-        legalMap.set(`${m.color}:${m.number}`, { phase: 'COLOR', move: m });
+        legalColorSet.add(`${m.color}:${m.number}`);
       }
     }
     if (!state.myWhiteDecision) {
       for (const m of state.legalWhiteMoves) {
-        legalMap.set(`${m.color}:${m.number}`, { phase: 'WHITE', move: m });
+        legalWhiteSet.add(`${m.color}:${m.number}`);
       }
     }
   } else if (state.phase === 'ACTION_COLOR' && state.activePlayerId === state.myPlayerId) {
     for (const m of state.legalColorMoves) {
-      legalMap.set(`${m.color}:${m.number}`, { phase: 'COLOR', move: m });
+      legalColorSet.add(`${m.color}:${m.number}`);
     }
   }
 
@@ -392,16 +365,25 @@ function renderScoresheet(state, handlers) {
       const isLast = idx === numbers.length - 1;
       const isSkipped = !isCrossed && idx < lastCrossedIdx;
       const cannotLockYet = isLast && !isCrossed && rowData.crossed.length < 5;
-      const legalEntry = legalMap.get(`${color}:${num}`);
+      const key = `${color}:${num}`;
+      const isLegalWhite = legalWhiteSet.has(key);
+      const isLegalColor = legalColorSet.has(key);
 
       if (isCrossed) {
         cell.classList.add('cell-crossed');
         cell.disabled = true;
-      } else if (legalEntry) {
+      } else if (isLegalWhite || isLegalColor) {
         cell.classList.add('cell-legal');
+        if (isLegalWhite && isLegalColor) {
+          cell.classList.add('cell-legal-both');
+        } else if (isLegalWhite) {
+          cell.classList.add('cell-legal-white');
+        } else {
+          cell.classList.add('cell-legal-color');
+        }
         cell.title = `${COLOR_LABELS[color]} ${num} markieren`;
         cell.addEventListener('click', () => {
-          if (legalEntry.phase === 'WHITE') {
+          if (isLegalWhite) {
             handlers.onWhiteAction({ action: 'cross', color });
           } else {
             handlers.onColorAction({ action: 'cross', color, number: num });
