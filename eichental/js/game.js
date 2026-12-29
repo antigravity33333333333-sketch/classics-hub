@@ -4,6 +4,7 @@
  * Rendert ausschließlich aus `PlayerObservation` — keine eigene Regellogik.
  */
 
+import { createBrowserAiManager } from "../src/ai/browserTrainer.js";
 import { createHeuristicBot } from "../src/bots/heuristicBot.js";
 import { createRandomBot } from "../src/bots/randomBot.js";
 import { BASIC_LOCATIONS, JOURNEY_LOCATIONS } from "../src/engine/board.js";
@@ -85,6 +86,7 @@ function getForestRewardItems(forestCardId) {
 }
 
 const sound = createSoundManager();
+const aiManager = createBrowserAiManager();
 
 const app = {
   catalog: null,
@@ -94,6 +96,8 @@ const app = {
   gameSeed: "",
   state: null,
   bots: [],
+  humanTrajectories: {},
+  aiLearnedForMatch: false,
   botTimer: null,
   toastTimer: null,
   logs: [],
@@ -132,6 +136,7 @@ function initBrowserApp() {
     hudTurn: el("hud-turn"),
     hudDeck: el("hud-deck"),
     hudDiscard: el("hud-discard"),
+    btnAiMonitor: el("btn-ai-monitor"),
     btnGlossary: el("btn-glossary"),
     btnSound: el("btn-toggle-sound"),
     btnLog: el("btn-toggle-log"),
@@ -349,11 +354,47 @@ function initBrowserApp() {
     }
     if (!app.state || !app.catalog) return;
     try {
+      // Zeichne Züge menschlicher Spieler für das Online-Lernen (Imitation + RL) auf
+      if (isHuman(action.playerId) && app.state.phase === GamePhase.PLAYING) {
+        const obsBefore = buildObservation(app.state, action.playerId, app.catalog);
+        const stepSample = aiManager.captureHumanStep(obsBefore, action, app.catalog);
+        if (stepSample) {
+          if (!app.humanTrajectories[action.playerId]) app.humanTrajectories[action.playerId] = [];
+          app.humanTrajectories[action.playerId].push(stepSample);
+        }
+      }
+
       const step = applyAction(app.state, action, app.catalog);
       app.state = step.state;
       appendEvents(step.events);
       dom.choiceOverlay.hidden = true;
       app.choiceOpenForKey = null;
+
+      // Am Spielende: Lern-KI direkt aus dieser Partie lernen lassen & in localStorage speichern
+      if (app.state.phase === GamePhase.GAME_END && !app.aiLearnedForMatch && app.state.finalScores) {
+        app.aiLearnedForMatch = true;
+        const aiTrajectories = [];
+        for (let seat = 0; seat < app.bots.length; seat += 1) {
+          const b = app.bots[seat];
+          if (b && typeof b.getTrajectory === "function") {
+            aiTrajectories.push({ seat, trajectory: b.getTrajectory() });
+          }
+        }
+        const humanTrajectories = Object.entries(app.humanTrajectories).map(([s, traj]) => ({
+          seat: Number(s),
+          trajectory: traj,
+        }));
+        if (aiTrajectories.length > 0 || humanTrajectories.length > 0) {
+          const learned = aiManager.learnFromMatch({
+            finalScores: app.state.finalScores,
+            winners: app.state.winners,
+            aiTrajectories,
+            humanTrajectories,
+          });
+          showToast(`🧠 Lern-KI hat aus dieser Partie gelernt (${learned.gamesTrained} Episoden)!`);
+        }
+      }
+
       render();
       scheduleBot();
     } catch (err) {
@@ -2903,6 +2944,7 @@ function initBrowserApp() {
       const sel = /** @type {HTMLSelectElement} */ (make("select"));
       for (const [val, label] of [
         ["human", "Mensch"],
+        ["learning", "Bot: Lern-KI (Selbstlernend)"],
         ["heuristic", "Bot: Heuristik"],
         ["random", "Bot: Zufall"],
       ]) {
@@ -2982,12 +3024,16 @@ function initBrowserApp() {
     app.botSpeedMs = Number(dom.botSpeed.value) || 480;
     app.gameSeed = overrideSeed ?? (dom.seedInput.value.trim() || `evd-${Date.now().toString(36)}`);
     app.logs = [];
+    app.humanTrajectories = {};
+    app.aiLearnedForMatch = false;
     app.bots = app.seats.map((s, idx) => {
       if (s.controller === "human") return null;
       const b =
-        s.controller === "random"
-          ? createRandomBot({ id: `random#${idx}`, seed: app.gameSeed })
-          : createHeuristicBot({ id: `heuristic#${idx}`, seed: app.gameSeed });
+        s.controller === "learning"
+          ? aiManager.createPlayingBot(`learning#${idx}`, app.gameSeed)
+          : s.controller === "random"
+            ? createRandomBot({ id: `random#${idx}`, seed: app.gameSeed })
+            : createHeuristicBot({ id: `heuristic#${idx}`, seed: app.gameSeed });
       b.reset?.(idx, app.gameSeed);
       return b;
     });
@@ -3298,13 +3344,118 @@ function initBrowserApp() {
     });
   }
 
+  function openAiMonitorModal() {
+    const snap = aiManager.getSnapshot();
+    const { model, stats } = snap;
+    const entries = Object.entries(model.weights).sort((a, b) => b[1] - a[1]);
+    const maxAbs = Math.max(0.25, ...entries.map(([, v]) => Math.abs(v)));
+
+    openModal({
+      title: "🧠 Selbstlernende KI — Lern-Monitor",
+      desc: `${model.algorithm} · Gewichte werden lokal im Browser gespeichert und nach jeder Partie gegen dich aktualisiert.`,
+      cancellable: true,
+      confirmText: null,
+      onConfirm: null,
+      buildBody(container) {
+        const statBar = make("div", "ai-monitor-stats");
+        const addStat = (lbl, val) => {
+          const box = make("div", "ai-stat-card");
+          box.append(make("span", "muted small", lbl), make("strong", "", String(val)));
+          statBar.appendChild(box);
+        };
+        addStat("Trainierte Episoden", model.gamesTrained);
+        addStat("Partien gegen dich", stats.humanMatches);
+        addStat("Siege KI : Du", `${stats.aiWinsVsHuman} : ${stats.humanWinsVsAi}`);
+        addStat("Merkmale", model.featureCount);
+        container.appendChild(statBar);
+
+        if (stats.lastChanges.length > 0) {
+          const chSec = make("div", "ai-monitor-sec");
+          chSec.appendChild(make("h4", "glossary-heading", "Letzte Lern-Anpassungen"));
+          const chList = make("div", "ai-changes-row");
+          for (const ch of stats.lastChanges) {
+            const sign = ch.delta >= 0 ? "+" : "";
+            chList.appendChild(
+              make("span", `ai-delta-pill ${ch.delta >= 0 ? "is-pos" : "is-neg"}`, `${ch.feature}: ${sign}${ch.delta.toFixed(4)}`),
+            );
+          }
+          chSec.appendChild(chList);
+          container.appendChild(chSec);
+        }
+
+        const buildBars = (heading, rows) => {
+          const sec = make("div", "ai-monitor-sec");
+          sec.appendChild(make("h4", "glossary-heading", heading));
+          for (const [feat, val] of rows) {
+            const row = make("div", "ai-bar-row");
+            const pct = Math.min(100, (Math.abs(val) / maxAbs) * 100);
+            const track = make("div", "ai-bar-track");
+            const fill = make("div", `ai-bar-fill ${val >= 0 ? "is-pos" : "is-neg"}`);
+            fill.style.width = `${pct.toFixed(1)}%`;
+            track.appendChild(fill);
+            row.append(
+              make("span", "ai-bar-name", feat),
+              track,
+              make("span", "ai-bar-val", `${val >= 0 ? "+" : ""}${val.toFixed(3)}`),
+            );
+            sec.appendChild(row);
+          }
+          return sec;
+        };
+
+        container.append(
+          buildBars("Top 8 positive Merkmale (was die KI anstrebt)", entries.slice(0, 8)),
+          buildBars("Top 5 negative Merkmale (was die KI meidet)", entries.slice(-5).reverse()),
+        );
+
+        const actionsRow = make("div", "ai-monitor-actions");
+        const trainBtn = make("button", "btn btn-primary btn-sm", "⚡ +40 Self-Play-Spiele jetzt trainieren");
+        trainBtn.type = "button";
+        trainBtn.addEventListener("click", () => {
+          if (!app.catalog) return;
+          trainBtn.disabled = true;
+          trainBtn.textContent = "Trainiere 40 Partien…";
+          setTimeout(() => {
+            const res = aiManager.runQuickSelfPlay(app.catalog, 40);
+            showToast(`🧠 40 Self-Play-Partien abgeschlossen (${res.gamesTrained} Episoden)!`);
+            openAiMonitorModal();
+          }, 30);
+        });
+
+        const exportBtn = make("button", "btn btn-ghost btn-sm", "💾 JSON exportieren");
+        exportBtn.type = "button";
+        exportBtn.addEventListener("click", () => {
+          const blob = new Blob([JSON.stringify(aiManager.getSnapshot().model, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "eichental_ai_weights.json";
+          a.click();
+          URL.revokeObjectURL(url);
+        });
+
+        const resetBtn = make("button", "btn btn-ghost btn-sm", "↺ Zurücksetzen");
+        resetBtn.type = "button";
+        resetBtn.addEventListener("click", () => {
+          aiManager.resetToBase();
+          showToast("Lern-KI auf Basismodell zurückgesetzt.");
+          openAiMonitorModal();
+        });
+
+        actionsRow.append(trainBtn, exportBtn, resetBtn);
+        container.appendChild(actionsRow);
+      },
+    });
+  }
+
+  dom.btnAiMonitor.addEventListener("click", openAiMonitorModal);
   dom.btnGlossary.addEventListener("click", openGlossaryModal);
 
   window.addEventListener("beforeunload", disconnectMp);
 
   renderSetupSeats();
-  loadCatalogFromUrls("./data")
-    .then((cat) => {
+  Promise.all([loadCatalogFromUrls("./data"), aiManager.init("./data")])
+    .then(([cat]) => {
       app.catalog = cat;
     })
     .catch((err) => {

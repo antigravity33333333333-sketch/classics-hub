@@ -425,7 +425,7 @@ function executeProductionTask(state, task, catalog, rng, helpers, events) {
     case "critter_fegehoernchen": {
       const targets = player.city
         .filter((c) => {
-          if (c.instanceId === instanceId) return false;
+          if (c.instanceId === instanceId || c.cardId === "critter_fegehoernchen") return false;
           const def = catalog.cardsById.get(c.cardId);
           return def?.card_type === "Produktionskarte";
         })
