@@ -542,6 +542,8 @@ input[type='text']:focus {
 }
 
 .game-left-col {
+  grid-column: 1;
+  grid-row: 1;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -549,6 +551,8 @@ input[type='text']:focus {
 }
 
 .opponents-sidebar {
+  grid-column: 2;
+  grid-row: 1 / span 2;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -635,6 +639,13 @@ input[type='text']:focus {
 @media (max-width: 980px) {
   .game-main {
     grid-template-columns: 1fr;
+  }
+
+  .game-left-col,
+  .opponents-sidebar,
+  .log-panel {
+    grid-column: 1;
+    grid-row: auto;
   }
 }
 
@@ -977,16 +988,42 @@ input[type='text']:focus {
 
 /* Event Log */
 .log-panel {
+  grid-column: 1;
+  grid-row: 2;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: 12px 16px;
 }
 
-.log-panel h3 {
-  margin: 0 0 8px;
+.log-summary {
   font-size: 0.9rem;
+  font-weight: 700;
   color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.log-summary::-webkit-details-marker {
+  display: none;
+}
+
+.log-summary::after {
+  content: '▾';
+  font-size: 0.9rem;
+  transition: transform 0.15s ease;
+}
+
+.log-details:not([open]) .log-summary::after {
+  transform: rotate(-90deg);
+}
+
+.log-details[open] .log-summary {
+  margin-bottom: 8px;
 }
 
 .game-log {
@@ -1082,6 +1119,10 @@ input[type='text']:focus {
 .modal-actions .btn { flex: 1; }
 
 @media (max-width: 720px) {
+  #players-strip {
+    display: none;
+  }
+
   .score-row {
     grid-template-columns: repeat(11, minmax(0, 1fr)) 30px;
     gap: 3px;

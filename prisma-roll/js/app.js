@@ -50,6 +50,11 @@ const gameHandlers = {
 };
 
 function init() {
+  const logDetails = document.getElementById('log-details');
+  if (logDetails && window.matchMedia('(max-width: 720px)').matches) {
+    logDetails.open = false;
+  }
+
   const nameInput = document.getElementById('input-player-name');
   const codeInput = document.getElementById('input-room-code');
 

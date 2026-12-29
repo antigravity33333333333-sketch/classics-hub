@@ -171,16 +171,18 @@
               <span>9×=45</span><span>10×=55</span><span>11×=66</span><span>12×=78</span>
             </div>
           </section>
-
-          <!-- Event Log -->
-          <section class="log-panel">
-            <h3>Spielverlauf</h3>
-            <ul id="game-log" class="game-log"></ul>
-          </section>
         </div>
 
         <!-- Opponents / Bots Mini-Tableaus on the right -->
         <aside id="opponents-sidebar" class="opponents-sidebar" aria-label="Reihenübersicht der Mitspieler"></aside>
+
+        <!-- Event Log (below scoresheet on desktop, below opponents & collapsible on mobile) -->
+        <section class="log-panel">
+          <details id="log-details" class="log-details" open>
+            <summary class="log-summary">Spielverlauf</summary>
+            <ul id="game-log" class="game-log"></ul>
+          </details>
+        </section>
       </main>
     </section>
 
