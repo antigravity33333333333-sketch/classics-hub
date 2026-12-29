@@ -1166,9 +1166,9 @@ input[type='text']:focus {
     display: none !important;
   }
 
-  .game-left-col { order: 1; }
-  .opponents-sidebar { order: 2; }
-  .log-panel { order: 3; }
+  .game-left-col { grid-row: auto; order: 1; }
+  .opponents-sidebar { grid-row: auto; order: 2; }
+  .log-panel { grid-row: auto; order: 3; }
 
   .dice-tray {
     flex-wrap: nowrap;

@@ -353,8 +353,18 @@ export class PrismaGame {
       return;
     }
 
-    // If active player already used their color action before white, turn is complete
+    // If active player already finished their color action (or ended turn early), finish turn
     if (this.activeUsedColor) {
+      const active = this.getActivePlayer();
+      if (active && !this.activePlayerCrossedThisTurn) {
+        active.sheet.penalties += 1;
+        this.addLog(`${active.name} hat nichts markiert → Fehlwurf (${active.sheet.penalties}/4)!`);
+        const penEnd = checkGameEnd(this.players, this.lockedRows);
+        if (penEnd.ended) {
+          this._finishGame(penEnd);
+          return;
+        }
+      }
       this._advanceTurn();
       return;
     }
@@ -387,9 +397,17 @@ export class PrismaGame {
       throw new Error('Ungültige Aktion.');
     }
 
-    // Passing Action 2 is only allowed in ACTION_COLOR
+    // Active player ending their turn directly during ACTION_WHITE:
+    // auto-pass white if not yet decided, and mark color as done.
     if (action === 'pass' && this.phase === PHASES.ACTION_WHITE) {
-      throw new Error('Bitte entscheide zuerst über die weißen Würfel.');
+      this.activeUsedColor = true;
+      if (!this.whiteDecisions.has(active.id)) {
+        this.whiteDecisions.set(active.id, { action: 'pass' });
+      }
+      if (this.whiteDecisions.size >= this.players.length) {
+        this._finishWhitePhase();
+      }
+      return;
     }
 
     if (action === 'cross') {

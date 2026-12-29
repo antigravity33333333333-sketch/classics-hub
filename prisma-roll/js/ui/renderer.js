@@ -210,13 +210,20 @@ export function renderGame(state, handlers) {
       : 'Warte auf den Würfelwurf...';
   } else if (state.phase === 'ACTION_WHITE') {
     const whiteSum = state.dice ? state.dice.white1 + state.dice.white2 : 0;
-    phaseTitle.textContent = `Aktion 1: Summe der Elfenbein-Würfel = ${whiteSum}`;
-    if (state.myWhiteDecision) {
-      phaseSubtitle.textContent = 'Entscheidung gespeichert. Warte auf die anderen Spieler...';
-    } else if (state.legalWhiteMoves.length > 0) {
-      phaseSubtitle.textContent = `Wähle eine markierte ${whiteSum} auf deinem Tableau oder überspringe.`;
+    if (isMyTurn) {
+      phaseTitle.textContent = 'Dein Zug – Wähle deine Felder';
+      phaseSubtitle.textContent = state.myWhiteDecision && state.activeUsedColor
+        ? 'Warte auf die anderen Spieler...'
+        : 'Weißer Rand = Elfenbein · Farbiger Rand = Farbkombination';
     } else {
-      phaseSubtitle.textContent = `Keine gültige ${whiteSum} verfügbar. Bitte überspringen.`;
+      phaseTitle.textContent = `Elfenbein-Summe: ${whiteSum}`;
+      if (state.myWhiteDecision) {
+        phaseSubtitle.textContent = 'Entscheidung gespeichert. Warte auf die anderen Spieler...';
+      } else if (state.legalWhiteMoves.length > 0) {
+        phaseSubtitle.textContent = `Markiere eine weiß umrandete ${whiteSum} oder überspringe.`;
+      } else {
+        phaseSubtitle.textContent = `Keine gültige ${whiteSum} verfügbar. Bitte überspringen.`;
+      }
     }
   } else if (state.phase === 'ACTION_COLOR') {
     phaseTitle.textContent = isMyTurn
@@ -277,7 +284,26 @@ export function renderGame(state, handlers) {
     rollBtn.addEventListener('click', handlers.onRoll);
     actionBar.appendChild(rollBtn);
   } else if (state.phase === 'ACTION_WHITE' && dice) {
-    if (!state.myWhiteDecision) {
+    if (isMyTurn) {
+      if (!state.activeUsedColor || !state.myWhiteDecision) {
+        const endBtn = document.createElement('button');
+        if (state.activePlayerCrossedThisTurn) {
+          endBtn.className = 'btn btn-secondary';
+          endBtn.textContent = 'Zug beenden';
+        } else {
+          endBtn.className = 'btn btn-danger';
+          endBtn.textContent = 'Fehlwurf (−5) & Zug beenden';
+        }
+        endBtn.addEventListener('click', () => {
+          if (!state.activeUsedColor) {
+            handlers.onColorAction({ action: 'pass' });
+          } else {
+            handlers.onWhiteAction({ action: 'pass' });
+          }
+        });
+        actionBar.appendChild(endBtn);
+      }
+    } else if (!state.myWhiteDecision) {
       const passBtn = document.createElement('button');
       passBtn.className = 'btn btn-secondary';
       passBtn.textContent = 'Elfenbein überspringen';
