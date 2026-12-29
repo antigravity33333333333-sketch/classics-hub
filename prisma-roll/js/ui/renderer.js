@@ -44,6 +44,7 @@ export function showView(viewName) {
 
   if (viewName !== 'game') {
     $('modal-gameover').classList.add('hidden');
+    $('modal-action-choice')?.classList.add('hidden');
   }
 }
 
@@ -383,7 +384,9 @@ function renderScoresheet(state, handlers) {
         }
         cell.title = `${COLOR_LABELS[color]} ${num} markieren`;
         cell.addEventListener('click', () => {
-          if (isLegalWhite) {
+          if (isLegalWhite && isLegalColor) {
+            openActionChoiceModal(color, num, handlers);
+          } else if (isLegalWhite) {
             handlers.onWhiteAction({ action: 'cross', color });
           } else {
             handlers.onColorAction({ action: 'cross', color, number: num });
@@ -505,6 +508,35 @@ function renderOpponentsSidebar(state) {
     card.appendChild(rowsWrap);
     sidebar.appendChild(card);
   }
+}
+
+function openActionChoiceModal(color, number, handlers) {
+  const modal = $('modal-action-choice');
+  if (!modal) return;
+
+  $('choice-modal-title').textContent = `${COLOR_LABELS[color]} ${number}`;
+  modal.classList.remove('hidden');
+
+  const close = () => {
+    modal.classList.add('hidden');
+  };
+
+  const btnWhite = $('btn-choice-white');
+  const btnColor = $('btn-choice-color');
+  const btnCancel = $('btn-choice-cancel');
+
+  btnWhite.onclick = () => {
+    close();
+    handlers.onWhiteAction({ action: 'cross', color });
+  };
+  btnColor.onclick = () => {
+    close();
+    handlers.onColorAction({ action: 'cross', color, number });
+  };
+  btnCancel.onclick = close;
+  modal.onclick = (e) => {
+    if (e.target === modal) close();
+  };
 }
 
 function renderGameOverModal(state) {
