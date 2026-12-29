@@ -122,6 +122,89 @@
             font-size: 0.85rem;
             opacity: 0.75;
         }
+
+        .pw-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 11, 9, 0.82);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+            z-index: 50;
+        }
+
+        .pw-overlay[hidden] {
+            display: none;
+        }
+
+        .pw-modal {
+            width: min(380px, 100%);
+            background: #10201b;
+            border: 1.5px solid rgba(250, 204, 21, 0.45);
+            border-radius: 18px;
+            padding: 1.6rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.9rem;
+            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+            text-align: left;
+        }
+
+        .pw-modal h2 {
+            font-size: 1.25rem;
+            color: var(--accent);
+        }
+
+        .pw-modal p {
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+        }
+
+        .pw-input {
+            width: 100%;
+            padding: 0.65rem 0.85rem;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(0, 0, 0, 0.35);
+            color: var(--text-primary);
+            font-size: 0.98rem;
+            outline: none;
+        }
+
+        .pw-input:focus {
+            border-color: var(--accent);
+        }
+
+        .pw-error {
+            font-size: 0.82rem;
+            color: #f87171;
+            min-height: 1.1em;
+        }
+
+        .pw-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.6rem;
+        }
+
+        .pw-btn {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0.55rem 1rem;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-primary);
+        }
+
+        .pw-btn-primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #141103;
+        }
     </style>
 </head>
 
@@ -147,12 +230,12 @@
                     sechs Würfel und direkter Online-Multiplayer per Raumcode über PeerJS/WebRTC.</p>
                 <span class="version-pill">v1.0</span>
             </a>
-            <a href="eichental/" class="game-card">
+            <a href="eichental/" id="card-eichental" class="game-card">
                 <span class="game-icon" aria-hidden="true">🌳</span>
-                <div class="game-title">Eichental</div>
+                <div class="game-title">Eichental 🔒</div>
                 <p class="game-desc">Das strategische Waldtal-Aufbauspiel für 2 bis 4 Spieler. Sammle Ressourcen,
                     baue deine Stadt über vier Jahreszeiten aus und spiele gegen Bots oder im Raum-Multiplayer.</p>
-                <span class="version-pill">v1.0</span>
+                <span class="version-pill">v1.0 · Passwortgeschützt</span>
             </a>
             <!-- Hier können später weitere Klassiker hinzugefügt werden -->
         </div>
@@ -161,6 +244,67 @@
             Eigenständiger Spiele-Hub · Keine Build-Abhängigkeiten
         </footer>
     </div>
+
+    <div id="pw-overlay" class="pw-overlay" hidden>
+        <form id="pw-form" class="pw-modal">
+            <h2>🔒 Eichental entsperren</h2>
+            <p>Bitte gib das Passwort ein, um Eichental zu öffnen.</p>
+            <input id="pw-input" class="pw-input" type="password" placeholder="Passwort" autocomplete="off" required />
+            <div id="pw-error" class="pw-error"></div>
+            <div class="pw-actions">
+                <button type="button" id="pw-cancel" class="pw-btn">Abbrechen</button>
+                <button type="submit" class="pw-btn pw-btn-primary">Öffnen</button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        (function () {
+            const TARGET_HASH = "f7d4d9582ce050c38143a8ca32faba24247f426db0063c0472e90e5b7f0a2438";
+            const STORAGE_KEY = "eichental_unlocked";
+            const card = document.getElementById("card-eichental");
+            const overlay = document.getElementById("pw-overlay");
+            const form = document.getElementById("pw-form");
+            const input = document.getElementById("pw-input");
+            const errorEl = document.getElementById("pw-error");
+            const cancelBtn = document.getElementById("pw-cancel");
+
+            async function sha256Hex(text) {
+                const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+                return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+            }
+
+            card.addEventListener("click", (e) => {
+                if (sessionStorage.getItem(STORAGE_KEY) === "1") return;
+                e.preventDefault();
+                errorEl.textContent = "";
+                input.value = "";
+                overlay.hidden = false;
+                input.focus();
+            });
+
+            cancelBtn.addEventListener("click", () => {
+                overlay.hidden = true;
+            });
+
+            overlay.addEventListener("click", (e) => {
+                if (e.target === overlay) overlay.hidden = true;
+            });
+
+            form.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const val = input.value;
+                const hash = await sha256Hex(val);
+                if (hash === TARGET_HASH) {
+                    sessionStorage.setItem(STORAGE_KEY, "1");
+                    window.location.href = card.getAttribute("href");
+                } else {
+                    errorEl.textContent = "Falsches Passwort.";
+                    input.select();
+                }
+            });
+        })();
+    </script>
 </body>
 
 </html>
