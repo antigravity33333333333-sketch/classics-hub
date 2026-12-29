@@ -98,6 +98,7 @@ const app = {
   bots: [],
   humanTrajectories: {},
   aiLearnedForMatch: false,
+  resultDismissed: false,
   botTimer: null,
   toastTimer: null,
   logs: [],
@@ -2082,12 +2083,20 @@ function initBrowserApp() {
       self.season === Season.AUTUMN ? "Passen (Spiel beenden)" : "Auf nächste Jahreszeit vorbereiten";
     dom.btnSeasonAction.disabled = !(canSeason || canPass);
 
-    dom.turnBanner.textContent =
-      obs.phase === GamePhase.GAME_END
-        ? "Partie abgeschlossen — Endwertung im Ergebnis-Fenster."
-        : humanTurn
-          ? "Du bist am Zug: Setze 1 Arbeiter ein, spiele 1 Karte aus oder bereite dich auf die nächste Jahreszeit vor."
-          : `${playerName(obs.actingPlayer)} ist am Zug…`;
+    if (obs.phase === GamePhase.GAME_END) {
+      dom.turnBanner.replaceChildren(make("span", "", "Partie abgeschlossen — "));
+      const showResBtn = make("button", "btn btn-primary btn-sm", "🏆 Endwertung anzeigen");
+      showResBtn.type = "button";
+      showResBtn.addEventListener("click", () => {
+        app.resultDismissed = false;
+        dom.resultOverlay.hidden = false;
+      });
+      dom.turnBanner.appendChild(showResBtn);
+    } else {
+      dom.turnBanner.textContent = humanTurn
+        ? "Du bist am Zug: Setze 1 Arbeiter ein, spiele 1 Karte aus oder bereite dich auf die nächste Jahreszeit vor."
+        : `${playerName(obs.actingPlayer)} ist am Zug…`;
+    }
 
     // 1) Standardorte — exakt auf den thematischen Zonen des neuen 4:3-Bildes:
     //    Holz/Zweige links · Harzstümpfe Mitte-links · Steinhaufen Mitte-rechts · Beerenbüsche rechts
@@ -3040,6 +3049,14 @@ function initBrowserApp() {
     dom.resultTableWrap.replaceChildren(table);
 
     dom.resultActions.replaceChildren();
+    const inspectBoardBtn = make("button", "btn btn-ghost", "🔍 Spielfeld ansehen");
+    inspectBoardBtn.type = "button";
+    inspectBoardBtn.addEventListener("click", () => {
+      app.resultDismissed = true;
+      dom.resultOverlay.hidden = true;
+    });
+    dom.resultActions.appendChild(inspectBoardBtn);
+
     if (app.mode !== "mp_client") {
       const replayBtn = make("button", "btn btn-ghost", "Gleicher Seed nochmal");
       replayBtn.type = "button";
@@ -3052,7 +3069,7 @@ function initBrowserApp() {
       newBtn.addEventListener("click", showSetup);
       dom.resultActions.append(replayBtn, newBtn);
     }
-    dom.resultOverlay.hidden = false;
+    dom.resultOverlay.hidden = app.resultDismissed;
   }
 
   // --- Setup & Lobby ---
@@ -3159,6 +3176,7 @@ function initBrowserApp() {
     app.logs = [];
     app.humanTrajectories = {};
     app.aiLearnedForMatch = false;
+    app.resultDismissed = false;
     app.bots = app.seats.map((s, idx) => {
       if (s.controller === "human") return null;
       const b =
