@@ -1890,6 +1890,46 @@ body {
   pointer-events: none;
 }
 
+/* Visuelle Arbeiter-Einsatzfelder (1 oder 2 Plätze) auf ausliegenden Zielkarten & Vorratshaus */
+.card-worker-slots {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  padding: 2px 4px;
+  border-radius: 999px;
+  background: rgba(16, 11, 6, 0.82);
+  border: 1px solid rgba(212, 175, 55, 0.52);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.card-worker-slots .worker-slot-dot {
+  width: 22px;
+  height: 22px;
+  font-size: 0.58rem;
+}
+
+.worker-slot-locked {
+  border: 1.5px dashed rgba(148, 163, 184, 0.55);
+  background: rgba(15, 23, 42, 0.65);
+  color: #94a3b8;
+}
+
+.ev-card.ev-card-mini .card-worker-slots {
+  top: 2px;
+  right: 2px;
+  padding: 1px 2px;
+  gap: 2px;
+}
+
+.ev-card.ev-card-mini .card-worker-slots .worker-slot-dot {
+  width: 14px;
+  height: 14px;
+  font-size: 0.42rem;
+}
+
 .mini-tag {
   display: inline-flex;
   align-items: center;

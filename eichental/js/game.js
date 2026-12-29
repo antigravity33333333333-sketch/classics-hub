@@ -1837,8 +1837,30 @@ function initBrowserApp() {
     }
   }
 
+  /** Liefert Arbeiterplatz-Infos für Zielkarten + Vorratshaus in einer Stadt (inkl. 2. Platz bei Gedenkgarten/Abtei). */
+  function getCardWorkerSlotInfo(cardInst, cityCards) {
+    const def = app.catalog?.cardsById.get(cardInst.cardId);
+    if (!def) return null;
+    const hasWorkerSpot = def.card_type === "Zielkarte" || def.id === "construction_lager";
+    if (!hasWorkerSpot) return null;
+
+    const workers = cardInst.workers ?? [];
+    if (def.id === "construction_friedhof") {
+      const unlocked = cityCards.some((c) => c.cardId === "critter_totengraeberin") ? 2 : 1;
+      return { maxSlots: 2, unlockedSlots: unlocked, lockHint: "Benötigt Grabwächterin", workers };
+    }
+    if (def.id === "construction_kloster") {
+      const unlocked = cityCards.some((c) => c.cardId === "critter_moench") ? 2 : 1;
+      return { maxSlots: 2, unlockedSlots: unlocked, lockHint: "Benötigt Ordensbruder", workers };
+    }
+    return { maxSlots: 1, unlockedSlots: 1, lockHint: "", workers };
+  }
+
   // --- Card Rendering (Eichental-Aufbau im Hochformat 5:7 mit eigenem Waldtal-Stil) ---
-  function buildWoodlandCardElement(cardInst, { playable = false, freeTag = false, extraTags = [], inspect = false } = {}) {
+  function buildWoodlandCardElement(
+    cardInst,
+    { playable = false, freeTag = false, extraTags = [], inspect = false, workerSlotInfo = null } = {},
+  ) {
     const def = app.catalog.cardsById.get(cardInst.cardId);
     const tag = inspect ? "div" : "button";
     const elCard = make(
@@ -1860,6 +1882,14 @@ function initBrowserApp() {
         `Kosten: ${formatCostShort(def.cost)}`,
       ];
       if (pairedName) subParts.push(`↔ ${pairedName}`);
+      if (workerSlotInfo) {
+        const occNames = workerSlotInfo.workers.map((w) => `${playerName(w.playerId)}${w.permanent ? " 🔒" : ""}`);
+        subParts.push(
+          `Arbeiterplätze: ${workerSlotInfo.workers.length}/${workerSlotInfo.unlockedSlots}${
+            workerSlotInfo.maxSlots > workerSlotInfo.unlockedSlots ? ` (max. ${workerSlotInfo.maxSlots})` : ""
+          }${occNames.length ? ` · Belegt: ${occNames.join(", ")}` : " · Frei"}`,
+        );
+      }
       attachHoverTip(elCard, {
         title: `${def.name} (${def.points} Pkt.)`,
         sub: subParts.join(" · "),
@@ -1923,6 +1953,33 @@ function initBrowserApp() {
       }
     }
 
+    // Visuelle Arbeiter-Einsatzfelder auf Zielkarten & Vorratshaus in der Auslage (1 oder 2 Felder)
+    if (workerSlotInfo) {
+      const slotWrap = make("div", "card-worker-slots");
+      for (let s = 0; s < workerSlotInfo.maxSlots; s += 1) {
+        const w = workerSlotInfo.workers[s];
+        if (w) {
+          const dot = make(
+            "span",
+            `worker-slot-dot worker-slot-taken${w.permanent ? " is-perm" : ""}`,
+            `${playerName(w.playerId).slice(0, 2)}${w.permanent ? "🔒" : ""}`,
+          );
+          dot.title = `Belegt von ${playerName(w.playerId)}${w.permanent ? " (bleibt bis Spielende)" : ""}`;
+          slotWrap.appendChild(dot);
+        } else if (s < workerSlotInfo.unlockedSlots) {
+          const dot = make("span", "worker-slot-dot worker-slot-free");
+          dot.title = "Freier Arbeiterplatz";
+          dot.appendChild(createIcon("worker"));
+          slotWrap.appendChild(dot);
+        } else {
+          const dot = make("span", "worker-slot-dot worker-slot-locked", "🔒");
+          dot.title = `2. Platz gesperrt (${workerSlotInfo.lockHint})`;
+          slotWrap.appendChild(dot);
+        }
+      }
+      art.appendChild(slotWrap);
+    }
+
     // Live-Status-Badges (⭐ Marker auf Karte, Besetzt, Kostenlos, Lager, 🐾 Ort nutzen) direkt sichtbar über dem Artwork
     const foot = make("div", "ev-card-status-row");
     if (freeTag) {
@@ -1971,8 +2028,11 @@ function initBrowserApp() {
     });
   }
 
-  function renderCardTile(cardInst, { playable = false, freeTag = false, extraTags = [], onClick = null }) {
-    const elCard = buildWoodlandCardElement(cardInst, { playable, freeTag, extraTags, inspect: false });
+  function renderCardTile(
+    cardInst,
+    { playable = false, freeTag = false, extraTags = [], workerSlotInfo = null, onClick = null },
+  ) {
+    const elCard = buildWoodlandCardElement(cardInst, { playable, freeTag, extraTags, workerSlotInfo, inspect: false });
     elCard.addEventListener("click", onClick ?? (() => openCardInspectModal(cardInst)));
     return elCard;
   }
@@ -2627,6 +2687,7 @@ function initBrowserApp() {
         renderCardTile(card, {
           playable: canWork,
           extraTags: tags,
+          workerSlotInfo: getCardWorkerSlotInfo(card, self.city),
           onClick: canWork
             ? () => {
               if (card.cardId === "construction_ausguck") {
@@ -2906,6 +2967,7 @@ function initBrowserApp() {
         const miniCard = renderCardTile(c, {
           playable: canVisit,
           extraTags: tags,
+          workerSlotInfo: getCardWorkerSlotInfo(c, p.city),
           onClick: canVisit
             ? () =>
                 dispatch({
