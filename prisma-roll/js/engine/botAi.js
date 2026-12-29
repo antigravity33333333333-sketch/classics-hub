@@ -5,45 +5,29 @@ export const BOT_PROFILES = Object.freeze([
     id: 'cautious',
     name: 'Nova-Bot',
     label: 'Vorsichtig',
-    whiteMaxSkip: 1,
-    whiteBonusSkipAt3: 1,
-    colorSecondMaxSkip: 0,
-    colorAvoidPenaltyMaxSkip: 3,
-    gapWeight: 18,
-    progressWeight: 5,
+    // Prefers tight rows with minimal gaps across all colors
+    whiteMaxSkipEarly: 1,
+    whiteMaxSkipMid: 2,
+    colorSecondMaxSkip: 1,
+    colorAvoidPenaltyMaxSkip: 4,
+    gapWeight: 16,
+    progressWeight: 5.5,
+    lockBonus: 90,
+    deadEndPenalty: 28,
   },
   {
     id: 'balanced',
     name: 'Orion-Bot',
     label: 'Ausgewogen',
-    whiteMaxSkip: 2,
-    whiteBonusSkipAt3: 3,
+    // Classic well-rounded play
+    whiteMaxSkipEarly: 2,
+    whiteMaxSkipMid: 2,
     colorSecondMaxSkip: 2,
     colorAvoidPenaltyMaxSkip: 6,
-    gapWeight: 12,
-    progressWeight: 4,
-  },
-  {
-    id: 'bold',
-    name: 'Vega-Bot',
-    label: 'Risikofreudig',
-    whiteMaxSkip: 4,
-    whiteBonusSkipAt3: 4,
-    colorSecondMaxSkip: 3,
-    colorAvoidPenaltyMaxSkip: 8,
-    gapWeight: 8,
-    progressWeight: 6,
-  },
-  {
-    id: 'aggressive',
-    name: 'Blaze-Bot',
-    label: 'Aggressiv',
-    whiteMaxSkip: 5,
-    whiteBonusSkipAt3: 6,
-    colorSecondMaxSkip: 4,
-    colorAvoidPenaltyMaxSkip: 10,
-    gapWeight: 5,
-    progressWeight: 8,
+    gapWeight: 13,
+    progressWeight: 6.5,
+    lockBonus: 110,
+    deadEndPenalty: 24,
   },
 ]);
 
@@ -58,10 +42,25 @@ function getSkippedCount(sheet, move) {
 }
 
 function scoreMove(sheet, move, profile) {
-  if (move.willLock) return 1000;
-  const skipped = getSkippedCount(sheet, move);
   const existing = sheet.rows[move.color].crossed.length;
-  return 60 - skipped * profile.gapWeight + existing * profile.progressWeight;
+  const skipped = getSkippedCount(sheet, move);
+  const remainingAfter = 10 - move.index; // slots left to the right (incl. last field)
+
+  // Marginal points gained from this cross (triangular numbers: next cross adds existing + 1)
+  let score = (existing + 1) * profile.progressWeight - skipped * profile.gapWeight;
+
+  if (move.willLock) {
+    // Locking grants +1 extra cross (worth existing + 2) + strategic lock bonus
+    score += (existing + 2) * profile.progressWeight + profile.lockBonus;
+  } else {
+    // Penalize jumping so far right that reaching 5 crosses becomes impossible
+    const maxPossibleCrosses = existing + 1 + remainingAfter;
+    if (maxPossibleCrosses < 5) {
+      score -= profile.deadEndPenalty;
+    }
+  }
+
+  return score;
 }
 
 /**
@@ -79,7 +78,7 @@ export function chooseBotWhiteAction(sheet, dice, lockedRows, profileId = 'balan
   const skipped = getSkippedCount(sheet, best);
   const existing = sheet.rows[best.color].crossed.length;
 
-  const allowedSkip = existing >= 3 ? profile.whiteBonusSkipAt3 : profile.whiteMaxSkip;
+  const allowedSkip = existing >= 2 ? profile.whiteMaxSkipMid : profile.whiteMaxSkipEarly;
   if (best.willLock || skipped <= allowedSkip) {
     return { action: 'cross', color: best.color };
   }
