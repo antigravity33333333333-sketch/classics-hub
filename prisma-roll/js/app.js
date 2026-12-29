@@ -66,23 +66,13 @@ function init() {
   });
 
   document.getElementById('btn-create-room').addEventListener('click', () => {
-    const name = nameInput.value.trim();
-    if (!name) {
-      showToast('Bitte gib zuerst deinen Spielernamen ein.', true);
-      nameInput.focus();
-      return;
-    }
+    const name = nameInput.value.trim() || 'Spieler';
     runAction(() => net.createRoom(name));
   });
 
   document.getElementById('btn-join-room').addEventListener('click', () => {
-    const name = nameInput.value.trim();
+    const name = nameInput.value.trim() || 'Spieler';
     const code = codeInput.value.trim().toUpperCase();
-    if (!name) {
-      showToast('Bitte gib zuerst deinen Spielernamen ein.', true);
-      nameInput.focus();
-      return;
-    }
     if (!code) {
       showToast('Bitte gib einen Raumcode ein.', true);
       codeInput.focus();

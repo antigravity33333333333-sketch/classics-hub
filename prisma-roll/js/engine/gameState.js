@@ -85,16 +85,14 @@ export class PrismaGame {
       throw new Error(`Der Raum ist voll (maximal ${MAX_PLAYERS} Spieler).`);
     }
 
-    const cleanName = String(name || '').trim().slice(0, 20);
-    if (!cleanName) {
-      throw new Error('Bitte gib einen gültigen Spielernamen ein.');
-    }
+    let cleanName = String(name || '').trim().slice(0, 20) || 'Spieler';
 
-    const duplicate = this.players.some(
-      (p) => p.name.toLowerCase() === cleanName.toLowerCase()
-    );
-    if (duplicate) {
-      throw new Error('Dieser Spielername ist im Raum bereits vergeben.');
+    if (this.players.some((p) => p.name.toLowerCase() === cleanName.toLowerCase())) {
+      let suffix = 2;
+      while (this.players.some((p) => p.name.toLowerCase() === `${cleanName} ${suffix}`.toLowerCase())) {
+        suffix += 1;
+      }
+      cleanName = `${cleanName} ${suffix}`.slice(0, 20);
     }
 
     const isHost = this.players.length === 0;
