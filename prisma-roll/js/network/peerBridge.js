@@ -214,14 +214,21 @@ export class PrismaPeerNetwork {
 
   /**
    * Start an offline Solo game against 1-4 bots (zero network needed).
+   * @param {string} playerName
+   * @param {number} botCount
+   * @param {'mixed'|'cautious'|'balanced'} [botType='mixed']
    */
-  async createSoloGame(playerName, botCount = 2) {
+  async createSoloGame(playerName, botCount = 2, botType = 'mixed') {
     this.disconnect();
     const count = Math.max(1, Math.min(4, Number(botCount) || 2));
     const game = new PrismaGame('SOLO');
     const human = game.addPlayer(playerName);
     for (let i = 0; i < count; i++) {
-      game.addBot();
+      if (botType === 'cautious' || botType === 'balanced') {
+        game.addBot(null, botType);
+      } else {
+        game.addBot();
+      }
     }
 
     this.mode = 'solo';
@@ -300,7 +307,7 @@ export class PrismaPeerNetwork {
       case 'lobby:addBot': {
         const req = this.game.getPlayer(playerId);
         if (!req || !req.isHost) throw new Error('Nur der Host kann Bots hinzufügen.');
-        this.game.addBot();
+        this.game.addBot(null, payload?.profileId || null);
         break;
       }
       case 'lobby:removeBot': {

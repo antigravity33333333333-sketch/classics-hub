@@ -10,6 +10,7 @@ const PIP_MAP = {
 };
 
 let lastRollId = 0;
+let gameOverDismissed = false;
 
 function $(id) {
   return document.getElementById(id);
@@ -55,6 +56,14 @@ export function renderLobby(state) {
 
   const list = $('lobby-players');
   list.innerHTML = '';
+  const inspectBtn = $('btn-gameover-inspect');
+  if (inspectBtn) {
+    inspectBtn.onclick = () => {
+      gameOverDismissed = true;
+      modal.classList.add('hidden');
+    };
+  }
+
   const me = state.players.find((p) => p.id === state.myPlayerId);
 
   for (const p of state.players) {
@@ -99,9 +108,12 @@ export function renderLobby(state) {
     startBtn.disabled = !state.canStart;
     if (botControls) {
       botControls.classList.remove('hidden');
-      const addBotBtn = $('btn-add-bot');
+      const full = state.players.length >= 5;
+      const addC = $('btn-add-bot-cautious');
+      const addB = $('btn-add-bot-balanced');
       const remBotBtn = $('btn-remove-bot');
-      if (addBotBtn) addBotBtn.disabled = state.players.length >= 5;
+      if (addC) addC.disabled = full;
+      if (addB) addB.disabled = full;
       if (remBotBtn) remBotBtn.disabled = !state.players.some((p) => p.isBot);
     }
   } else {
@@ -321,6 +333,15 @@ export function renderGame(state, handlers) {
     }
     endBtn.addEventListener('click', () => handlers.onColorAction({ action: 'pass' }));
     actionBar.appendChild(endBtn);
+  } else if (state.phase === 'FINISHED') {
+    const showResultsBtn = document.createElement('button');
+    showResultsBtn.className = 'btn btn-primary';
+    showResultsBtn.textContent = '🏆 Endwertung anzeigen';
+    showResultsBtn.addEventListener('click', () => {
+      gameOverDismissed = false;
+      renderGameOverModal(state);
+    });
+    actionBar.appendChild(showResultsBtn);
   }
 
   renderScoresheet(state, handlers);
@@ -335,8 +356,11 @@ export function renderGame(state, handlers) {
   }
 
   if (state.phase === 'FINISHED') {
-    renderGameOverModal(state);
+    if (!gameOverDismissed) {
+      renderGameOverModal(state);
+    }
   } else {
+    gameOverDismissed = false;
     $('modal-gameover').classList.add('hidden');
   }
 }
@@ -603,6 +627,14 @@ function renderGameOverModal(state) {
     row.appendChild(left);
     row.appendChild(score);
     rankingsEl.appendChild(row);
+  }
+
+  const inspectBtn = $('btn-gameover-inspect');
+  if (inspectBtn) {
+    inspectBtn.onclick = () => {
+      gameOverDismissed = true;
+      modal.classList.add('hidden');
+    };
   }
 
   const me = state.players.find((p) => p.id === state.myPlayerId);

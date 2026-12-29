@@ -61,7 +61,8 @@ function init() {
   document.getElementById('btn-solo-bots').addEventListener('click', () => {
     const name = nameInput.value.trim() || 'Spieler';
     const botCount = Number(document.getElementById('select-bot-count').value) || 2;
-    runAction(() => net.createSoloGame(name, botCount));
+    const botType = document.getElementById('select-bot-type')?.value || 'mixed';
+    runAction(() => net.createSoloGame(name, botCount, botType));
   });
 
   document.getElementById('btn-create-room').addEventListener('click', () => {
@@ -113,8 +114,12 @@ function init() {
     runAction(() => net.dispatch('lobby:ready', { ready: !me.ready }));
   });
 
-  document.getElementById('btn-add-bot').addEventListener('click', () => {
-    runAction(() => net.dispatch('lobby:addBot'));
+  document.getElementById('btn-add-bot-cautious').addEventListener('click', () => {
+    runAction(() => net.dispatch('lobby:addBot', { profileId: 'cautious' }));
+  });
+
+  document.getElementById('btn-add-bot-balanced').addEventListener('click', () => {
+    runAction(() => net.dispatch('lobby:addBot', { profileId: 'balanced' }));
   });
 
   document.getElementById('btn-remove-bot').addEventListener('click', () => {
