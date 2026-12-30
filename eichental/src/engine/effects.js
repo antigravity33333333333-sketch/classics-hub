@@ -625,6 +625,7 @@ export function resolvePendingChoice(state, action, catalog, rng, helpers, event
       if (!action.skip && action.from) {
         helpers.recallSingleWorker(state, choice.playerId, action.from);
         state.rangerBonusTurn = choice.playerId;
+        state.rangerExcludedFrom = structuredClone(action.from);
       }
       break;
     }

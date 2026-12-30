@@ -128,6 +128,7 @@ export function buildObservation(state, viewerId, catalog = loadCatalogFromDisk(
     players,
     pendingChoice,
     rangerBonusTurn: state.rangerBonusTurn ?? null,
+    rangerExcludedFrom: state.rangerExcludedFrom ? structuredClone(state.rangerExcludedFrom) : null,
     legalActions,
     finalScores: state.finalScores ? structuredClone(state.finalScores) : null,
     winners: state.winners.slice(),

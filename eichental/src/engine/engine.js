@@ -925,6 +925,7 @@ export function createGame({ numPlayers, seed, catalog = loadCatalogFromDisk() }
     pendingChoice: null,
     effectQueue: [],
     rangerBonusTurn: null,
+    rangerExcludedFrom: null,
     finalScores: null,
     winners: [],
   };
@@ -1091,9 +1092,30 @@ export function getLegalActions(state, catalog = loadCatalogFromDisk()) {
     }
   }
 
-  // Bei aktivem Forsthüter-Bonus-Zug sind ausschließlich Arbeiter-Einsatzaktionen erlaubt
+  // Bei aktivem Forsthüter-Bonus-Zug sind ausschließlich Arbeiter-Einsatzaktionen an einem ANDEREN Ort erlaubt
   if (state.rangerBonusTurn === playerId) {
-    return actions;
+    const ex = state.rangerExcludedFrom;
+    if (!ex) return actions;
+    return actions.filter((a) => {
+      if (ex.zone === "basic" && a.type === ActionType.PLACE_WORKER_BASIC && a.locationId === ex.locationId) {
+        return false;
+      }
+      if (ex.zone === "forest" && a.type === ActionType.PLACE_WORKER_FOREST && a.forestCardId === ex.forestCardId) {
+        return false;
+      }
+      if (ex.zone === "haven" && a.type === ActionType.PLACE_WORKER_HAVEN) {
+        return false;
+      }
+      if (
+        ex.zone === "card" &&
+        a.type === ActionType.PLACE_WORKER_CARD &&
+        a.ownerPlayerId === ex.ownerPlayerId &&
+        a.cardInstanceId === ex.cardInstanceId
+      ) {
+        return false;
+      }
+      return true;
+    });
   }
 
   // 2) Karte ausspielen (Hand oder Wiese)
@@ -1192,6 +1214,22 @@ export function applyAction(prevState, action, catalog = loadCatalogFromDisk()) 
       advanceTurnOrEndGame(state, catalog, events);
     }
     return { state, events };
+  }
+
+  // Forsthüter-Bonus-Zug: Ursprungsort darf nicht erneut gewählt werden
+  if (state.rangerBonusTurn === playerId && state.rangerExcludedFrom) {
+    const ex = state.rangerExcludedFrom;
+    const sameSpot =
+      (ex.zone === "basic" && action.type === ActionType.PLACE_WORKER_BASIC && action.locationId === ex.locationId) ||
+      (ex.zone === "forest" && action.type === ActionType.PLACE_WORKER_FOREST && action.forestCardId === ex.forestCardId) ||
+      (ex.zone === "haven" && action.type === ActionType.PLACE_WORKER_HAVEN) ||
+      (ex.zone === "card" &&
+        action.type === ActionType.PLACE_WORKER_CARD &&
+        action.ownerPlayerId === ex.ownerPlayerId &&
+        action.cardInstanceId === ex.cardInstanceId);
+    if (sameSpot) {
+      throw new Error("Forsthüter: Der Arbeiter muss an einen anderen Ort umgesetzt werden.");
+    }
   }
 
   switch (action.type) {
@@ -1755,6 +1793,7 @@ export function applyAction(prevState, action, catalog = loadCatalogFromDisk()) 
   // Forsthüter-Bonus-Zug ist nach dem Einsetzen des zurückgenommenen Arbeiters verbraucht
   if (state.rangerBonusTurn === playerId) {
     state.rangerBonusTurn = null;
+    state.rangerExcludedFrom = null;
   }
 
   state.rngState = rng.getState();

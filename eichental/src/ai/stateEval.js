@@ -221,6 +221,7 @@ export function reconstructSimulationState(obs, catalog, detSeed = "det-0") {
     pendingChoice: obs.pendingChoice ? structuredClone(obs.pendingChoice) : null,
     effectQueue: [],
     rangerBonusTurn: obs.rangerBonusTurn ?? null,
+    rangerExcludedFrom: obs.rangerExcludedFrom ?? null,
     finalScores: obs.finalScores ? structuredClone(obs.finalScores) : null,
     winners: obs.winners ? obs.winners.slice() : [],
   };
