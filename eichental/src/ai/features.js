@@ -63,12 +63,14 @@ export const FEATURE_NAMES = Object.freeze([
   "gain_cards_weighted",
   "gain_pts",
   "gain_res_early_bonus",
-  // Ressourcen-Bedarf & Knappheit (v2!)
+  // Ressourcen-Bedarf & Knappheit (v2/v3!)
   "gain_scarce_zero",
   "gain_needed_for_cards",
   "gain_surplus_waste",
+  "gain_res_late_autumn",
   // Timing & Sonderaktionen
   "journey_pts",
+  "journey_endgame_bonus",
   "haven_hand_pressure",
   "season_workers_remaining",
   "season_workers_empty",
@@ -384,6 +386,12 @@ export function extractActionFeatures(obs, action, catalog) {
   f[i++] = Math.min(1.5, scarceZero);
   f[i++] = Math.min(1.5, neededForCards);
   f[i++] = Math.min(1.5, surplusWaste);
+  // Spät-Herbst-Ressourcen (wenn nur noch 1–2 Arbeiter im Herbst übrig sind -> oft nicht mehr ausgabefähig!)
+  const lateAutumnRes =
+    isAutumn && anyResourceGained && self.availableWorkers <= 2
+      ? (gZweige + gHarz + gKiesel + gBeeren + gAny) * (self.availableWorkers === 1 ? 1.0 : 0.5)
+      : 0;
+  f[i++] = Math.min(1.5, lateAutumnRes);
 
   // Timing & Sonderaktionen
   let journeyPts = 0;
@@ -391,6 +399,8 @@ export function extractActionFeatures(obs, action, catalog) {
     journeyPts = (Number(String(action.journeyId).split("_")[1]) || 0) / 5;
   }
   f[i++] = journeyPts;
+  // Besuchsort besonders mit den letzten 1–2 Arbeitern im Herbst (garantierte Siegpunkte statt toter Ressourcen!)
+  f[i++] = journeyPts > 0 && self.availableWorkers <= 2 ? journeyPts : 0;
   f[i++] = action.type === ActionType.PLACE_WORKER_HAVEN ? self.hand.length / 8 : 0;
 
   const isSeasonOrPass =
