@@ -5,7 +5,7 @@
  */
 
 import { createBrowserAiManager } from "../src/ai/browserTrainer.js";
-import { createLookaheadBot } from "../src/ai/lookaheadBot.js";
+import { createLinearTdBot } from "../src/ai/linearTdBot.js";
 import { createHeuristicBot } from "../src/bots/heuristicBot.js";
 import { createRandomBot } from "../src/bots/randomBot.js";
 import { BASIC_LOCATIONS, JOURNEY_LOCATIONS } from "../src/engine/board.js";
@@ -322,8 +322,12 @@ function initBrowserApp() {
     dom.resultOverlay.hidden = true;
     dom.choiceOverlay.hidden = true;
     app.choiceOpenForKey = null;
-    if (snap.humanId != null && Array.isArray(app.humanTrajectories[snap.humanId])) {
-      app.humanTrajectories[snap.humanId].length = snap.humanTrajLen ?? 0;
+    if (snap.stateTrajLens) {
+      for (const [seatKey, len] of Object.entries(snap.stateTrajLens)) {
+        if (Array.isArray(app.humanTrajectories[seatKey])) {
+          app.humanTrajectories[seatKey].length = len;
+        }
+      }
     }
     render();
     showToast("↩️ Zug rückgängig gemacht.");
@@ -393,24 +397,17 @@ function initBrowserApp() {
     let pushedUndo = false;
     try {
       if (isSoloVsBots() && isHuman(action.playerId) && app.state.phase === GamePhase.PLAYING) {
+        const stateTrajLens = {};
+        for (const [k, arr] of Object.entries(app.humanTrajectories)) {
+          stateTrajLens[k] = arr.length;
+        }
         app.undoStack.push({
           state: structuredClone(app.state),
           logs: app.logs.slice(),
-          humanId: action.playerId,
-          humanTrajLen: app.humanTrajectories[action.playerId]?.length ?? 0,
+          stateTrajLens,
         });
         if (app.undoStack.length > 40) app.undoStack.shift();
         pushedUndo = true;
-      }
-
-      // Zeichne Züge menschlicher Spieler für das Online-Lernen (Imitation + RL) auf
-      if (isHuman(action.playerId) && app.state.phase === GamePhase.PLAYING) {
-        const obsBefore = buildObservation(app.state, action.playerId, app.catalog);
-        const stepSample = aiManager.captureHumanStep(obsBefore, action, app.catalog);
-        if (stepSample) {
-          if (!app.humanTrajectories[action.playerId]) app.humanTrajectories[action.playerId] = [];
-          app.humanTrajectories[action.playerId].push(stepSample);
-        }
       }
 
       const step = applyAction(app.state, action, app.catalog);
@@ -419,28 +416,40 @@ function initBrowserApp() {
       dom.choiceOverlay.hidden = true;
       app.choiceOpenForKey = null;
 
-      // Am Spielende: Lern-KI direkt aus dieser Partie lernen lassen & in localStorage speichern
+      // Zeichne erreichten Spielzustand ψ(s) für Mensch & KI v5 (2-Ply) auf (für Value-Learning V(s))
+      const seatCtrl = app.seats[action.playerId]?.controller;
+      if (
+        action.type !== ActionType.RESOLVE_CHOICE &&
+        (isHuman(action.playerId) || seatCtrl === "lookahead")
+      ) {
+        const psi = aiManager.captureStateStep(app.state, action.playerId, app.catalog);
+        if (psi) {
+          if (!app.humanTrajectories[action.playerId]) app.humanTrajectories[action.playerId] = [];
+          app.humanTrajectories[action.playerId].push(psi);
+        }
+      }
+
+      // Am Spielende: KI v5 (2-Ply Vorausschau) direkt aus dieser Partie lernen lassen & in localStorage speichern
       if (app.state.phase === GamePhase.GAME_END && !app.aiLearnedForMatch && app.state.finalScores) {
         app.aiLearnedForMatch = true;
         const aiTrajectories = [];
-        for (let seat = 0; seat < app.bots.length; seat += 1) {
-          const b = app.bots[seat];
-          if (b && typeof b.getTrajectory === "function") {
-            aiTrajectories.push({ seat, trajectory: b.getTrajectory() });
+        const humanTrajectories = [];
+        for (let seat = 0; seat < app.seats.length; seat += 1) {
+          const traj = app.humanTrajectories[seat] ?? [];
+          if (app.seats[seat]?.controller === "lookahead") {
+            aiTrajectories.push({ seat, trajectory: traj });
+          } else if (isHuman(seat) && traj.length > 0) {
+            humanTrajectories.push({ seat, trajectory: traj });
           }
         }
-        const humanTrajectories = Object.entries(app.humanTrajectories).map(([s, traj]) => ({
-          seat: Number(s),
-          trajectory: traj,
-        }));
-        if (aiTrajectories.length > 0 || humanTrajectories.length > 0) {
+        if (aiTrajectories.length > 0) {
           const learned = aiManager.learnFromMatch({
             finalScores: app.state.finalScores,
             winners: app.state.winners,
             aiTrajectories,
             humanTrajectories,
           });
-          showToast(`🧠 Lern-KI hat aus dieser Partie gelernt (${learned.gamesTrained} Episoden)!`);
+          showToast(`🧠 KI v5 (2-Ply) hat aus dieser Partie gelernt (${learned.gamesTrained} Partien)!`);
         }
       }
 
@@ -3287,8 +3296,8 @@ function initBrowserApp() {
       const sel = /** @type {HTMLSelectElement} */ (make("select"));
       for (const [val, label] of [
         ["human", "Mensch"],
-        ["lookahead", "Bot: KI v5 (2-Ply Vorausschau)"],
-        ["learning", "Bot: Lern-KI v4 (Selbstlernend)"],
+        ["lookahead", "Bot: KI v5 (2-Ply, Selbstlernend)"],
+        ["learning", "Bot: KI v4 (Linear)"],
         ["heuristic", "Bot: Heuristik"],
         ["random", "Bot: Zufall"],
       ]) {
@@ -3376,14 +3385,13 @@ function initBrowserApp() {
       if (s.controller === "human") return null;
       const b =
         s.controller === "lookahead"
-          ? createLookaheadBot({
-              id: `lookahead#${idx}`,
-              weights: app.lookaheadModel?.weights,
-              depth: 2,
-              seed: app.gameSeed,
-            })
+          ? aiManager.createPlayingBot(`lookahead#${idx}`, app.gameSeed)
           : s.controller === "learning"
-            ? aiManager.createPlayingBot(`learning#${idx}`, app.gameSeed)
+            ? (() => {
+                const lin = createLinearTdBot({ id: `linear#${idx}`, epsilon: 0, recordTrajectory: false });
+                if (app.linearModel) lin.importModel(app.linearModel);
+                return lin;
+              })()
             : s.controller === "random"
               ? createRandomBot({ id: `random#${idx}`, seed: app.gameSeed })
               : createHeuristicBot({ id: `heuristic#${idx}`, seed: app.gameSeed });
@@ -3761,8 +3769,8 @@ function initBrowserApp() {
     const maxAbs = Math.max(0.25, ...entries.map(([, v]) => Math.abs(v)));
 
     openModal({
-      title: "🧠 Selbstlernende KI — Lern-Monitor",
-      desc: `${model.algorithm} · Gewichte werden lokal im Browser gespeichert und nach jeder Partie gegen dich aktualisiert.`,
+      title: "🧠 KI v5 (2-Ply Vorausschau) — Lern-Monitor",
+      desc: `${model.algorithm} · Zustandsgewichte V(s) werden lokal im Browser gespeichert und nach jeder Partie gegen dich aktualisiert.`,
       cancellable: true,
       confirmText: null,
       onConfirm: null,
@@ -3773,10 +3781,10 @@ function initBrowserApp() {
           box.append(make("span", "muted small", lbl), make("strong", "", String(val)));
           statBar.appendChild(box);
         };
-        addStat("Trainierte Episoden", model.gamesTrained);
+        addStat("Trainierte Partien", model.gamesTrained);
         addStat("Partien gegen dich", stats.humanMatches);
         addStat("KI : Remis : Du", `${stats.aiWinsVsHuman} : ${stats.tiesVsHuman ?? 0} : ${stats.humanWinsVsAi}`);
-        addStat("Merkmale", model.featureCount);
+        addStat("Zustands-Merkmale", model.featureCount);
         container.appendChild(statBar);
 
         if (stats.lastChanges.length > 0) {
@@ -3819,15 +3827,15 @@ function initBrowserApp() {
         );
 
         const actionsRow = make("div", "ai-monitor-actions");
-        const trainBtn = make("button", "btn btn-primary btn-sm", "⚡ +40 Self-Play-Spiele jetzt trainieren");
+        const trainBtn = make("button", "btn btn-primary btn-sm", "⚡ +8 2-Ply Self-Play-Spiele trainieren");
         trainBtn.type = "button";
         trainBtn.addEventListener("click", () => {
           if (!app.catalog) return;
           trainBtn.disabled = true;
-          trainBtn.textContent = "Trainiere 40 Partien…";
+          trainBtn.textContent = "Trainiere 8 2-Ply-Partien…";
           setTimeout(() => {
-            const res = aiManager.runQuickSelfPlay(app.catalog, 40);
-            showToast(`🧠 40 Self-Play-Partien abgeschlossen (${res.gamesTrained} Episoden)!`);
+            const res = aiManager.runQuickSelfPlay(app.catalog, 8);
+            showToast(`🧠 8 2-Ply Self-Play-Partien abgeschlossen (${res.gamesTrained} Partien)!`);
             openAiMonitorModal();
           }, 30);
         });
@@ -3839,7 +3847,7 @@ function initBrowserApp() {
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
-          a.download = "eichental_ai_weights.json";
+          a.download = "eichental_ai_v5_weights.json";
           a.click();
           URL.revokeObjectURL(url);
         });
@@ -3848,7 +3856,7 @@ function initBrowserApp() {
         resetBtn.type = "button";
         resetBtn.addEventListener("click", () => {
           aiManager.resetToBase();
-          showToast("Lern-KI auf Basismodell zurückgesetzt.");
+          showToast("KI v5 auf vortrainiertes Basismodell zurückgesetzt.");
           openAiMonitorModal();
         });
 
@@ -3867,13 +3875,13 @@ function initBrowserApp() {
   Promise.all([
     loadCatalogFromUrls("./data"),
     aiManager.init("./data"),
-    fetch("./data/ai_value_weights.json")
+    fetch("./data/ai_linear_weights.json")
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null),
   ])
-    .then(([cat, , lookaheadJson]) => {
+    .then(([cat, , linearJson]) => {
       app.catalog = cat;
-      app.lookaheadModel = lookaheadJson;
+      app.linearModel = linearJson;
     })
     .catch((err) => {
       showToast(`Katalog-Fehler: ${err.message}`);
