@@ -353,35 +353,148 @@ function initBrowserApp() {
     return buildObservation(app.state, getViewerId(), app.catalog);
   }
 
+  function formatWorkerSpotLabel(p) {
+    if (p.locationId) {
+      const bl = BASIC_LOCATIONS.find((b) => b.id === p.locationId);
+      return bl ? bl.name : p.locationId;
+    }
+    if (p.forestCardId) {
+      const fDef = app.catalog?.forestById.get(p.forestCardId);
+      return `Zusatzort „${fDef?.name ?? p.forestCardId}“`;
+    }
+    if (p.zone === "haven") return "Das Lagerfeuer";
+    if (p.journeyId) {
+      const pts = String(p.journeyId).split("_")[1] ?? "";
+      return `Besuchsort (${pts} ⭐)`;
+    }
+    if (p.cardId) {
+      const cDef = app.catalog?.cardsById.get(p.cardId);
+      const ownerTag =
+        p.ownerPlayerId != null && p.ownerPlayerId !== p.playerId
+          ? ` (Stadt von ${playerName(p.ownerPlayerId)})`
+          : "";
+      return `${cDef?.name ?? p.cardId}${ownerTag}`;
+    }
+    return p.zone ?? "Ort";
+  }
+
+  function formatDeltaList(resDiff, cardDiff, tokDiff, cardTokDiff) {
+    const parts = [];
+    for (const r of ALL_RESOURCES) {
+      const d = resDiff[r] ?? 0;
+      if (d !== 0) parts.push(`${d > 0 ? "+" : ""}${d} ${RES_TITLES[r]}`);
+    }
+    if (cardDiff !== 0) {
+      parts.push(`${cardDiff > 0 ? "+" : ""}${cardDiff} ${Math.abs(cardDiff) === 1 ? "Karte" : "Karten"}`);
+    }
+    if (tokDiff !== 0) {
+      parts.push(`${tokDiff > 0 ? "+" : ""}${tokDiff} ⭐`);
+    }
+    if (cardTokDiff !== 0) {
+      parts.push(`${cardTokDiff > 0 ? "+" : ""}${cardTokDiff} ⭐ (Karte)`);
+    }
+    return parts.join(", ");
+  }
+
+  function snapshotPlayersForLog(state) {
+    return state.players.map((p) => ({
+      playerId: p.playerId,
+      resources: { ...p.resources },
+      handCount: p.hand.length,
+      pointTokens: p.pointTokens,
+      cardTokens: p.city.reduce((s, c) => s + (c.pointTokens ?? 0), 0),
+    }));
+  }
+
+  function appendActionDeltas(beforeSnap, afterState, action, pendingBefore) {
+    if (!beforeSnap || !afterState) return;
+    const srcCardId = pendingBefore?.sourceCardId ?? action.cardId ?? null;
+    const srcCardDef = srcCardId ? app.catalog?.cardsById.get(srcCardId) : null;
+    const srcEventDef = pendingBefore?.sourceEventId
+      ? app.catalog?.specialEventsById.get(pendingBefore.sourceEventId)
+      : null;
+    const sourceName = srcCardDef?.name ?? srcEventDef?.name ?? null;
+    const sourceTag = sourceName ? ` (${sourceName})` : "";
+
+    // Forsthüter-Arbeiter-Rücknahme explizit loggen
+    if (
+      action.type === ActionType.RESOLVE_CHOICE &&
+      pendingBefore?.type === ChoiceType.RANGER_MOVE_WORKER &&
+      !action.skip &&
+      action.from
+    ) {
+      const fromLabel = formatWorkerSpotLabel({
+        ...action.from,
+        playerId: action.playerId,
+      });
+      app.logs.unshift(`🌲 ${playerName(action.playerId)} nimmt Arbeiter zurück (${fromLabel}) via Forsthüter.`);
+    }
+
+    for (let pid = 0; pid < afterState.players.length; pid += 1) {
+      const b = beforeSnap[pid];
+      const a = afterState.players[pid];
+      if (!b || !a) continue;
+      const resDiff = {};
+      for (const r of ALL_RESOURCES) resDiff[r] = (a.resources[r] ?? 0) - (b.resources[r] ?? 0);
+      const cardDiff = a.hand.length - b.handCount;
+      const tokDiff = a.pointTokens - b.pointTokens;
+      const aCardTok = a.city.reduce((s, c) => s + (c.pointTokens ?? 0), 0);
+      const cardTokDiff = aCardTok - b.cardTokens;
+      const summary = formatDeltaList(resDiff, cardDiff, tokDiff, cardTokDiff);
+      if (!summary) continue;
+
+      const isActor = pid === action.playerId;
+      if (!isActor) {
+        // Ein anderer Spieler erhielt etwas (z. B. Einsiedler, Abtei, Lehrer, offene Zielkarte)
+        app.logs.unshift(`🎁 ${playerName(pid)}: ${summary}${sourceTag}.`);
+      } else if (action.type === ActionType.RESOLVE_CHOICE) {
+        const prefix = tokDiff > 0 || cardTokDiff > 0 ? "⭐" : "✨";
+        app.logs.unshift(`${prefix} ${playerName(pid)}${sourceTag}: ${summary}.`);
+      } else if (action.type === ActionType.PREPARE_FOR_SEASON) {
+        app.logs.unshift(`🌿 Ertrag ${playerName(pid)}: ${summary}.`);
+      } else if (tokDiff > 0 || cardTokDiff > 0) {
+        app.logs.unshift(`⭐ ${playerName(pid)}: ${summary}${sourceTag}.`);
+      } else if (
+        action.type === ActionType.PLACE_WORKER_BASIC ||
+        action.type === ActionType.PLACE_WORKER_FOREST ||
+        action.type === ActionType.PLACE_WORKER_HAVEN ||
+        action.type === ActionType.PLACE_WORKER_CARD
+      ) {
+        app.logs.unshift(`↳ ${playerName(pid)}: ${summary}.`);
+      }
+    }
+    if (app.logs.length > 120) app.logs.length = 120;
+  }
+
   function appendEvents(events) {
     for (const ev of events) {
       const p = ev.payload ?? {};
       let text = "";
       if (ev.type === EventType.WORKER_PLACED) {
-        text = `${playerName(p.playerId)} setzt Arbeiter ein (${p.locationId ?? p.forestCardId ?? p.cardId ?? p.journeyId ?? p.zone}).`;
+        text = `🐾 ${playerName(p.playerId)} setzt Arbeiter ein: ${formatWorkerSpotLabel(p)}.`;
         sound.playWorker();
       } else if (ev.type === EventType.CARD_PLAYED) {
         const def = app.catalog?.cardsById.get(p.cardId);
-        text = `${playerName(p.playerId)} spielt ${def?.name ?? p.cardId} (${p.paymentMode === "occupied_token" ? "kostenlos" : "Ressourcen"}).`;
+        text = `🃏 ${playerName(p.playerId)} spielt ${def?.name ?? p.cardId} (${p.paymentMode === "occupied_token" ? "kostenlos" : "Ressourcen"}).`;
         sound.playCard();
       } else if (ev.type === EventType.BASIC_EVENT_CLAIMED || ev.type === EventType.SPECIAL_EVENT_CLAIMED) {
         const def =
           app.catalog?.basicEventsById.get(p.eventId) ?? app.catalog?.specialEventsById.get(p.eventId);
-        text = `${playerName(p.playerId)} erledigt Spektakel/Bonuskarte: ${def?.name ?? p.eventId}!`;
+        text = `🏆 ${playerName(p.playerId)} erledigt Spektakel/Bonuskarte: ${def?.name ?? p.eventId}!`;
         sound.playEvent();
         showToast(text);
       } else if (ev.type === EventType.SEASON_CHANGED) {
-        text = `${playerName(p.playerId)} wechselt in ${SEASON_LABELS[p.newSeason] ?? p.newSeason} (+${p.gainedWorkers} Arbeiter).`;
+        text = `🍂 ${playerName(p.playerId)} wechselt in ${SEASON_LABELS[p.newSeason] ?? p.newSeason} (+${p.gainedWorkers} Arbeiter).`;
         sound.playSeason();
       } else if (ev.type === EventType.PLAYER_PASSED) {
-        text = `${playerName(p.playerId)} beendet das Spiel (gepasst).`;
+        text = `🏁 ${playerName(p.playerId)} beendet das Spiel (gepasst).`;
       } else if (ev.type === EventType.GAME_ENDED) {
-        text = "Spielende! Endwertung berechnet.";
+        text = "🏆 Spielende! Endwertung berechnet.";
         sound.playGameEnd();
       }
       if (text) app.logs.unshift(text);
     }
-    if (app.logs.length > 90) app.logs.length = 90;
+    if (app.logs.length > 120) app.logs.length = 120;
   }
 
   function dispatch(action) {
@@ -410,9 +523,12 @@ function initBrowserApp() {
         pushedUndo = true;
       }
 
+      const beforeSnap = snapshotPlayersForLog(app.state);
+      const pendingBefore = app.state.pendingChoice ? structuredClone(app.state.pendingChoice) : null;
       const step = applyAction(app.state, action, app.catalog);
       app.state = step.state;
       appendEvents(step.events);
+      appendActionDeltas(beforeSnap, app.state, action, pendingBefore);
       dom.choiceOverlay.hidden = true;
       app.choiceOpenForKey = null;
 
