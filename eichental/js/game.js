@@ -100,6 +100,7 @@ const app = {
   humanTrajectories: {},
   aiLearnedForMatch: false,
   resultDismissed: false,
+  undoStack: [],
   botTimer: null,
   toastTimer: null,
   logs: [],
@@ -295,6 +296,40 @@ function initBrowserApp() {
     return app.seats[id]?.controller === "human";
   }
 
+  function isSoloVsBots() {
+    if (app.mode !== "local") return false;
+    const humanCount = app.seats.filter((s) => s.controller === "human").length;
+    return humanCount === 1 && app.seats.length >= 2;
+  }
+
+  // Dynamischer "↩️ Zurück"-Button in der fixierten Spielerleiste (nur im Spiel gegen Bots sichtbar)
+  const btnUndo = make("button", "btn btn-ghost btn-sm", "↩️ Zurück");
+  btnUndo.type = "button";
+  btnUndo.id = "btn-undo-move";
+  btnUndo.hidden = true;
+  btnUndo.title = "Letzten eigenen Zug rückgängig machen (nur im Spiel gegen Bots)";
+  if (dom.btnSeasonAction?.parentElement) {
+    dom.btnSeasonAction.parentElement.insertBefore(btnUndo, dom.btnSeasonAction);
+  }
+
+  function performUndo() {
+    if (!isSoloVsBots() || app.undoStack.length === 0) return;
+    clearBotTimer();
+    const snap = app.undoStack.pop();
+    app.state = snap.state;
+    app.logs = snap.logs;
+    app.resultDismissed = false;
+    dom.resultOverlay.hidden = true;
+    dom.choiceOverlay.hidden = true;
+    app.choiceOpenForKey = null;
+    if (snap.humanId != null && Array.isArray(app.humanTrajectories[snap.humanId])) {
+      app.humanTrajectories[snap.humanId].length = snap.humanTrajLen ?? 0;
+    }
+    render();
+    showToast("↩️ Zug rückgängig gemacht.");
+  }
+  btnUndo.addEventListener("click", performUndo);
+
   function getViewerId() {
     if (app.mode === "mp_host") return 0;
     if (app.mode === "mp_client") return app.mpMyId ?? 0;
@@ -355,7 +390,19 @@ function initBrowserApp() {
       return;
     }
     if (!app.state || !app.catalog) return;
+    let pushedUndo = false;
     try {
+      if (isSoloVsBots() && isHuman(action.playerId) && app.state.phase === GamePhase.PLAYING) {
+        app.undoStack.push({
+          state: structuredClone(app.state),
+          logs: app.logs.slice(),
+          humanId: action.playerId,
+          humanTrajLen: app.humanTrajectories[action.playerId]?.length ?? 0,
+        });
+        if (app.undoStack.length > 40) app.undoStack.shift();
+        pushedUndo = true;
+      }
+
       // Zeichne Züge menschlicher Spieler für das Online-Lernen (Imitation + RL) auf
       if (isHuman(action.playerId) && app.state.phase === GamePhase.PLAYING) {
         const obsBefore = buildObservation(app.state, action.playerId, app.catalog);
@@ -400,6 +447,7 @@ function initBrowserApp() {
       render();
       scheduleBot();
     } catch (err) {
+      if (pushedUndo) app.undoStack.pop();
       showToast(err instanceof Error ? err.message : String(err));
     }
   }
@@ -2217,6 +2265,8 @@ function initBrowserApp() {
     dom.btnSeasonAction.textContent =
       self.season === Season.AUTUMN ? "Passen (Spiel beenden)" : "Auf nächste Jahreszeit vorbereiten";
     dom.btnSeasonAction.disabled = !(canSeason || canPass);
+    btnUndo.hidden = !isSoloVsBots();
+    btnUndo.disabled = app.undoStack.length === 0;
 
     if (obs.phase === GamePhase.GAME_END) {
       dom.turnBanner.replaceChildren(make("span", "", "Partie abgeschlossen — "));
@@ -3321,6 +3371,7 @@ function initBrowserApp() {
     app.humanTrajectories = {};
     app.aiLearnedForMatch = false;
     app.resultDismissed = false;
+    app.undoStack = [];
     app.bots = app.seats.map((s, idx) => {
       if (s.controller === "human") return null;
       const b =
@@ -3358,6 +3409,7 @@ function initBrowserApp() {
     clearBotTimer();
     disconnectMp();
     app.state = null;
+    app.undoStack = [];
     dom.gameScreen.hidden = true;
     dom.hudInfo.hidden = true;
     dom.btnLog.hidden = true;
