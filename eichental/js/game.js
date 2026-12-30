@@ -3863,9 +3863,79 @@ function initBrowserApp() {
         };
         addStat("Trainierte Partien", model.gamesTrained);
         addStat("Partien gegen dich", stats.humanMatches);
-        addStat("KI : Remis : Du", `${stats.aiWinsVsHuman} : ${stats.tiesVsHuman ?? 0} : ${stats.humanWinsVsAi}`);
+        addStat("Siege / Remis / Niederl. (Du)", `${stats.humanWinsVsAi} : ${stats.tiesVsHuman ?? 0} : ${stats.aiWinsVsHuman}`);
         addStat("Zustands-Merkmale", model.featureCount);
         container.appendChild(statBar);
+
+        // Detaillierte Duell-Statistik (Du vs. KI v7): Rekorde & Kategorie-Durchschnitte
+        const duellSec = make("div", "ai-monitor-sec");
+        duellSec.appendChild(make("h4", "glossary-heading", "📊 Duell-Statistik: Du vs. KI v7 (Schwer)"));
+        const hs = stats.scoreStats?.human;
+        const as = stats.scoreStats?.ai;
+        if (hs && as && (hs.games > 0 || as.games > 0)) {
+          const fmtAvg = (sum, n) => (n > 0 ? (sum / n).toFixed(1) : "–");
+          const fmtVal = (v) => (v === null || v === undefined ? "–" : String(v));
+          const tableWrap = make("div", "ai-duel-table-wrap");
+          const tbl = make("table", "ai-duel-table");
+          const thead = make("thead");
+          const hr = make("tr");
+          for (const col of [
+            "Spieler",
+            "Spiele",
+            "Siege",
+            "Niederl.",
+            "Max",
+            "Min",
+            "Ø Gesamt",
+            "Ø Karten",
+            "Ø Marker",
+            "Ø Wohlst.",
+            "Ø Besuch",
+            "Ø Spekt.",
+            "Ø Bonus",
+          ]) {
+            hr.appendChild(make("th", "", col));
+          }
+          thead.appendChild(hr);
+          const tbody = make("tbody");
+          const addRow = (label, side, wins, losses, highlight) => {
+            const tr = make("tr", highlight ? "is-human-row" : "");
+            const cells = [
+              label,
+              String(side.games),
+              String(wins),
+              String(losses),
+              fmtVal(side.max),
+              fmtVal(side.min),
+              fmtAvg(side.total, side.games),
+              fmtAvg(side.cards, side.games),
+              fmtAvg(side.tokens, side.games),
+              fmtAvg(side.prosperity, side.games),
+              fmtAvg(side.journey, side.games),
+              fmtAvg(side.basicEvents, side.games),
+              fmtAvg(side.specialEvents, side.games),
+            ];
+            cells.forEach((txt, idx) => {
+              const td = make("td", idx === 6 ? "is-total-col" : "", txt);
+              tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+          };
+          addRow("Du", hs, stats.humanWinsVsAi, stats.aiWinsVsHuman, true);
+          addRow("KI v7", as, stats.aiWinsVsHuman, stats.humanWinsVsAi, false);
+          tbl.append(thead, tbody);
+          tableWrap.appendChild(tbl);
+          duellSec.appendChild(tableWrap);
+        } else {
+          duellSec.appendChild(
+            make(
+              "p",
+              "muted small",
+              "Noch keine Detail-Werte gespeichert — Höchst-/Tiefstwerte und Kategorie-Durchschnitte werden ab deiner nächsten abgeschlossenen Partie gegen KI v7 automatisch erfasst.",
+            ),
+          );
+        }
+        container.appendChild(duellSec);
 
         if (stats.lastChanges.length > 0) {
           const chSec = make("div", "ai-monitor-sec");

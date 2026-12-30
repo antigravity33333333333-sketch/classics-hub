@@ -27,11 +27,59 @@ export function createBrowserAiManager() {
   let gamesTrained = 1280;
   let baseGamesTrained = 1280;
 
+  const createEmptySideStats = () => ({
+    games: 0,
+    max: null,
+    min: null,
+    total: 0,
+    cards: 0,
+    tokens: 0,
+    prosperity: 0,
+    journey: 0,
+    basicEvents: 0,
+    specialEvents: 0,
+  });
+
+  const normalizeSideStats = (raw) => {
+    const base = createEmptySideStats();
+    if (!raw || typeof raw !== "object") return base;
+    base.games = Number(raw.games) || 0;
+    base.max = typeof raw.max === "number" ? raw.max : null;
+    base.min = typeof raw.min === "number" ? raw.min : null;
+    base.total = Number(raw.total) || 0;
+    base.cards = Number(raw.cards) || 0;
+    base.tokens = Number(raw.tokens) || 0;
+    base.prosperity = Number(raw.prosperity) || 0;
+    base.journey = Number(raw.journey) || 0;
+    base.basicEvents = Number(raw.basicEvents) || 0;
+    base.specialEvents = Number(raw.specialEvents) || 0;
+    return base;
+  };
+
+  const recordSideScore = (bucket, scoreEntry) => {
+    if (!scoreEntry) return;
+    const pts = Number(scoreEntry.totalPoints) || 0;
+    bucket.games += 1;
+    bucket.max = bucket.max === null ? pts : Math.max(bucket.max, pts);
+    bucket.min = bucket.min === null ? pts : Math.min(bucket.min, pts);
+    bucket.total += pts;
+    bucket.cards += Number(scoreEntry.cardPoints) || 0;
+    bucket.tokens += Number(scoreEntry.tokenPoints) || 0;
+    bucket.prosperity += Number(scoreEntry.prosperityPoints) || 0;
+    bucket.journey += Number(scoreEntry.journeyPoints) || 0;
+    bucket.basicEvents += Number(scoreEntry.basicEventPoints) || 0;
+    bucket.specialEvents += Number(scoreEntry.specialEventPoints) || 0;
+  };
+
   const stats = {
     humanMatches: 0,
     aiWinsVsHuman: 0,
     humanWinsVsAi: 0,
     tiesVsHuman: 0,
+    scoreStats: {
+      human: createEmptySideStats(),
+      ai: createEmptySideStats(),
+    },
     lastChanges: /** @type {Array<{ feature: string, delta: number }>} */ ([]),
   };
 
@@ -90,6 +138,10 @@ export function createBrowserAiManager() {
             stats.aiWinsVsHuman = Number(parsed.stats.aiWinsVsHuman) || 0;
             stats.humanWinsVsAi = Number(parsed.stats.humanWinsVsAi) || 0;
             stats.tiesVsHuman = Number(parsed.stats.tiesVsHuman) || 0;
+            stats.scoreStats = {
+              human: normalizeSideStats(parsed.stats.scoreStats?.human),
+              ai: normalizeSideStats(parsed.stats.scoreStats?.ai),
+            };
             stats.lastChanges = Array.isArray(parsed.stats.lastChanges) ? parsed.stats.lastChanges : [];
           }
         }
@@ -189,6 +241,13 @@ export function createBrowserAiManager() {
       if (aiWon && humanWon) stats.tiesVsHuman += 1;
       else if (aiWon) stats.aiWinsVsHuman += 1;
       else if (humanWon) stats.humanWinsVsAi += 1;
+
+      for (const h of humanTrajectories) {
+        recordSideScore(stats.scoreStats.human, finalScores.find((s) => s.playerId === h.seat));
+      }
+      for (const a of aiTrajectories) {
+        recordSideScore(stats.scoreStats.ai, finalScores.find((s) => s.playerId === a.seat));
+      }
     }
 
     const diffs = [];
@@ -264,6 +323,10 @@ export function createBrowserAiManager() {
     stats.aiWinsVsHuman = 0;
     stats.humanWinsVsAi = 0;
     stats.tiesVsHuman = 0;
+    stats.scoreStats = {
+      human: createEmptySideStats(),
+      ai: createEmptySideStats(),
+    };
     stats.lastChanges = [];
     saveToStorage();
   }
@@ -278,7 +341,14 @@ export function createBrowserAiManager() {
     getSnapshot() {
       return {
         model: exportV7Model(),
-        stats: { ...stats, lastChanges: stats.lastChanges.slice() },
+        stats: {
+          ...stats,
+          scoreStats: {
+            human: { ...stats.scoreStats.human },
+            ai: { ...stats.scoreStats.ai },
+          },
+          lastChanges: stats.lastChanges.slice(),
+        },
       };
     },
   };

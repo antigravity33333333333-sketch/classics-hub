@@ -2362,3 +2362,51 @@ button.city-chip {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* Duell-Statistik-Tabelle (Du vs. KI v7) im Lern-Monitor */
+.ai-duel-table-wrap {
+  overflow-x: auto;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background: rgba(8, 18, 13, 0.65);
+}
+
+.ai-duel-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.ai-duel-table th,
+.ai-duel-table td {
+  padding: 6px 8px;
+  text-align: right;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ai-duel-table th:first-child,
+.ai-duel-table td:first-child {
+  text-align: left;
+  font-weight: 700;
+}
+
+.ai-duel-table th {
+  color: #fde68a;
+  font-weight: 700;
+  font-size: 0.72rem;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.ai-duel-table tr:last-child td {
+  border-bottom: none;
+}
+
+.ai-duel-table tr.is-human-row td:first-child {
+  color: #facc15;
+}
+
+.ai-duel-table td.is-total-col {
+  font-weight: 800;
+  color: #fef08a;
+}
