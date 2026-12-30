@@ -948,7 +948,13 @@ export function resolvePendingChoice(state, action, catalog, rng, helpers, event
       ) {
         const ownTargets = player.city
           .filter((c) => {
-            if (c.instanceId === choice.sourceInstanceId) return false;
+            if (
+              c.instanceId === choice.sourceInstanceId ||
+              c.cardId === "critter_minenmaulwurf" ||
+              c.cardId === "critter_fegehoernchen"
+            ) {
+              return false;
+            }
             const def = catalog.cardsById.get(c.cardId);
             return def?.card_type === "Produktionskarte";
           })

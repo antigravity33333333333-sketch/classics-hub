@@ -1,8 +1,11 @@
 // @ts-check
 /**
- * Feature-Extraktor für die selbstlernende Eichental-KI (Stufe 1).
+ * Kontext- & Synergie-Feature-Extraktor für die selbstlernende Eichental-KI (v2).
  *
- * Übersetzt ein Paar aus `(PlayerObservation, legalAction)` in einen festen Zahlenvektor.
+ * Übersetzt ein Paar aus `(PlayerObservation, legalAction)` in einen normalisierten Zahlenvektor
+ * mit 48 spielrelevanten Merkmalen (Aktionstyp, Kartenqualität, Ressourcen-Bedarf, Synergien,
+ * Spektakel-/Bonuskarten-Fortschritt und Jahreszeiten-Timing).
+ *
  * Verwendet ausschließlich Informationen aus `PlayerObservation` — niemals versteckten Zustand!
  */
 
@@ -11,8 +14,8 @@ import { getUsedCitySpaces } from "../engine/state.js";
 import { ALL_RESOURCES, ActionType, Season } from "../types.js";
 
 /**
- * Alle benannten Merkmale in fester Reihenfolge.
- * Jedes Merkmal bekommt im linearen Modell exakt ein eigenes, lesbares Gewicht w_i.
+ * Alle 48 benannten Merkmale in fester Reihenfolge.
+ * Jedes Merkmal hat im linearen Modell exakt ein eigenes, direkt ablesbares Gewicht w_i.
  */
 export const FEATURE_NAMES = Object.freeze([
   "bias",
@@ -36,13 +39,21 @@ export const FEATURE_NAMES = Object.freeze([
   "card_prosperity_early",
   "card_prosperity_late",
   "card_destination",
-  "card_governance",
+  "card_governance_early",
+  "card_governance_late",
   "card_traveler",
   "card_unique",
   "card_unlocks_free_critter",
   "card_is_ruins",
   "card_cost_total",
   "card_city_fill_ratio",
+  // Kontext- & Synergie-Merkmale für Karten (v2!)
+  "card_free_pair_visible",
+  "card_synergy_city",
+  "card_prosperity_est_pts",
+  "card_advances_basic_event",
+  "card_advances_special_event",
+  "card_zero_space",
   // Ressourcen-, Karten- & Punkte-Ertrag bei Arbeiter-Orten
   "gain_zweige",
   "gain_harz",
@@ -52,6 +63,10 @@ export const FEATURE_NAMES = Object.freeze([
   "gain_cards_weighted",
   "gain_pts",
   "gain_res_early_bonus",
+  // Ressourcen-Bedarf & Knappheit (v2!)
+  "gain_scarce_zero",
+  "gain_needed_for_cards",
+  "gain_surplus_waste",
   // Timing & Sonderaktionen
   "journey_pts",
   "haven_hand_pressure",
@@ -60,7 +75,7 @@ export const FEATURE_NAMES = Object.freeze([
   "event_pts",
 ]);
 
-/** Grobe Ressourcen-/Karten-Erträge der 11 Zusatzorte für schnelle Feature-Bewertung. */
+/** Grobe Ressourcen-/Karten-Erträge der 11 Zusatzorte. */
 const FOREST_PROFILE = {
   forest_01_kopiere_einfachen_ort: { any: 2, cards: 1 },
   forest_02_wiese_zwei_karten_rabatt: { any: 1, cards: 2 },
@@ -74,6 +89,37 @@ const FOREST_PROFILE = {
   forest_10_zwei_harz_ein_zweig: { harz: 2, zweige: 1 },
   forest_11_drei_karten_ein_kiesel: { kiesel: 1, cards: 3 },
 };
+
+/**
+ * Berechnet, welche Ressourcen für die aktuellen Hand- und Wiesenkarten fehlen.
+ * @param {any} self
+ * @param {any[]} meadow
+ * @param {Readonly<import("../engine/catalog.js").CardCatalog>} catalog
+ */
+function computeResourceDemand(self, meadow, catalog) {
+  const demand = { zweige: 0, harz: 0, kiesel: 0, beeren: 0 };
+  const visible = [...self.hand, ...meadow];
+  for (const inst of visible) {
+    const def = catalog.cardsById.get(inst.cardId);
+    if (!def?.cost) continue;
+    let totalDeficit = 0;
+    for (const r of ALL_RESOURCES) {
+      const need = def.cost[r] ?? 0;
+      const have = self.resources[r] ?? 0;
+      if (need > have) totalDeficit += need - have;
+    }
+    // Besonders Karten, denen nur 1–3 Ressourcen fehlen, erzeugen starken konkreten Bedarf!
+    if (totalDeficit > 0 && totalDeficit <= 3) {
+      const weight = 1 / totalDeficit;
+      for (const r of ALL_RESOURCES) {
+        const need = def.cost[r] ?? 0;
+        const have = self.resources[r] ?? 0;
+        if (need > have) demand[r] += weight * (need - have);
+      }
+    }
+  }
+  return demand;
+}
 
 /**
  * Extrahiert den normalisierten Merkmalsvektor für eine konkrete (materialisierte) Aktion.
@@ -107,20 +153,27 @@ export function extractActionFeatures(obs, action, catalog) {
   f[i++] = action.type === ActionType.PREPARE_FOR_SEASON ? 1 : 0;
   f[i++] = action.type === ActionType.PASS ? 1 : 0;
 
-  // Karten-Qualität (nur bei PLAY_CARD aktiv)
+  // Karten-Qualität & Synergien (nur bei PLAY_CARD aktiv)
   let cardPts = 0;
   let prodEarly = 0;
   let prodAutumn = 0;
   let prospEarly = 0;
   let prospLate = 0;
   let isDest = 0;
-  let isGov = 0;
+  let govEarly = 0;
+  let govLate = 0;
   let isTrav = 0;
   let isUniq = 0;
   let unlocksCritter = 0;
   let isRuins = 0;
   let costTotal = 0;
   let cityFill = 0;
+  let freePairVisible = 0;
+  let synergyCity = 0;
+  let prospEstPts = 0;
+  let advBasicEv = 0;
+  let advSpecEv = 0;
+  let zeroSpace = 0;
 
   if (isPlay) {
     const list = action.source === "hand" ? self.hand : obs.meadow;
@@ -137,7 +190,8 @@ export function extractActionFeatures(obs, action, catalog) {
       } else if (def.card_type === "Zielkarte") {
         isDest = 1;
       } else if (def.card_type === "Verwaltungskarte") {
-        isGov = 1;
+        if (isEarly) govEarly = 1;
+        else govLate = 1;
       } else if (def.card_type === "Bewegungskarte") {
         isTrav = 1;
       }
@@ -148,6 +202,91 @@ export function extractActionFeatures(obs, action, catalog) {
         costTotal = ALL_RESOURCES.reduce((s, r) => s + (def.cost?.[r] ?? 0), 0) / 6;
       }
       cityFill = getUsedCitySpaces(self.city) / 15;
+
+      // Liegt das passende kostenlose Wesen für dieses Bauwerk schon auf Hand oder Wiese?
+      if (def.category === "construction" && def.paired_with) {
+        const visibleIds = new Set([...self.hand, ...obs.meadow].map((c) => c.cardId));
+        if (def.paired_with === "any_critter" || visibleIds.has(def.paired_with)) {
+          freePairVisible = 1;
+        }
+      }
+
+      // Direkte Stadt-Synergien (Gehöft <-> Bauer/Bäuerin/Fährkröte/Krämerladen, Waldkapelle <-> Schäferin)
+      const cityIds = new Set(self.city.map((c) => c.cardId));
+      const farmCount = self.city.filter((c) => c.cardId === "construction_farm").length;
+      if (def.id === "critter_ehefrau" && cityIds.has("critter_ehemann")) synergyCity += 1.0;
+      if (def.id === "critter_ehemann" && cityIds.has("critter_ehefrau")) synergyCity += 0.8;
+      if (def.id === "critter_bootskroete" && farmCount > 0) synergyCity += Math.min(1.0, farmCount * 0.5);
+      if (def.id === "construction_gemischtwarenladen" && farmCount > 0) synergyCity += 0.6;
+      if (def.id === "construction_farm" && (cityIds.has("critter_bootskroete") || cityIds.has("critter_ehemann"))) {
+        synergyCity += 0.7;
+      }
+      if (def.id === "critter_hirtin" && cityIds.has("construction_kapelle")) synergyCity += 0.8;
+      if (def.id === "critter_wanderin") zeroSpace = 1;
+      if (
+        (def.id === "critter_ehefrau" && cityIds.has("critter_ehemann")) ||
+        (def.id === "critter_ehemann" && cityIds.has("critter_ehefrau"))
+      ) {
+        zeroSpace = 1;
+      }
+
+      // Geschätzte Bonuspunkte von Wohlstandskarten anhand der aktuellen Stadt
+      if (def.card_type === "Wohlstandskarte") {
+        let bonus = 0;
+        if (def.id === "construction_immerbaum") {
+          bonus = self.city.filter((c) => catalog.cardsById.get(c.cardId)?.card_type === "Wohlstandskarte").length + 1;
+        } else if (def.id === "construction_palast") {
+          bonus = self.city.filter((c) => {
+            const d = catalog.cardsById.get(c.cardId);
+            return d?.category === "construction" && d?.unique;
+          }).length + 1;
+        } else if (def.id === "construction_schloss") {
+          bonus = self.city.filter((c) => {
+            const d = catalog.cardsById.get(c.cardId);
+            return d?.category === "construction" && !d?.unique;
+          }).length;
+        } else if (def.id === "construction_schule") {
+          bonus = self.city.filter((c) => {
+            const d = catalog.cardsById.get(c.cardId);
+            return d?.category === "critter" && !d?.unique;
+          }).length;
+        } else if (def.id === "construction_theater") {
+          bonus = self.city.filter((c) => {
+            const d = catalog.cardsById.get(c.cardId);
+            return d?.category === "critter" && d?.unique;
+          }).length;
+        } else if (def.id === "critter_ehefrau" && cityIds.has("critter_ehemann")) {
+          bonus = 3;
+        } else if (def.id === "critter_architekt") {
+          bonus = Math.min(6, (self.resources.harz ?? 0) + (self.resources.kiesel ?? 0));
+        } else if (def.id === "critter_koenig") {
+          bonus = 2;
+        }
+        prospEstPts = Math.min(1.5, bonus / 4);
+      }
+
+      // Hilft diese Karte bei einem noch offenen Spektakel?
+      for (const [evId, slot] of Object.entries(obs.board.basicEvents)) {
+        if (slot.claimedBy !== null) continue;
+        const evDef = catalog.basicEventsById.get(evId);
+        const reqType = evDef?.effect_definition?.requirement?.card_type;
+        if (reqType && reqType === def.card_type) {
+          const have = self.city.filter((c) => catalog.cardsById.get(c.cardId)?.card_type === reqType).length;
+          const minCnt = evDef?.effect_definition?.requirement?.min_count ?? 3;
+          if (have < minCnt) advBasicEv = Math.max(advBasicEv, (have + 1) / minCnt);
+        }
+      }
+
+      // Wird diese Karte für eine noch offene Bonuskarte benötigt?
+      for (const [evId, slot] of Object.entries(obs.board.specialEvents)) {
+        if (slot.claimedBy !== null) continue;
+        const evDef = catalog.specialEventsById.get(evId);
+        const reqCards = evDef?.effect_definition?.requirement?.cards ?? [];
+        if (reqCards.includes(def.id)) {
+          const other = reqCards.find((id) => id !== def.id);
+          advSpecEv = other && cityIds.has(other) ? 1.0 : 0.45;
+        }
+      }
     }
   }
 
@@ -157,19 +296,23 @@ export function extractActionFeatures(obs, action, catalog) {
   f[i++] = prospEarly;
   f[i++] = prospLate;
   f[i++] = isDest;
-  f[i++] = isGov;
+  f[i++] = govEarly;
+  f[i++] = govLate;
   f[i++] = isTrav;
   f[i++] = isUniq;
   f[i++] = unlocksCritter;
   f[i++] = isRuins;
   f[i++] = costTotal;
   f[i++] = cityFill;
+  f[i++] = freePairVisible;
+  f[i++] = synergyCity;
+  f[i++] = prospEstPts;
+  f[i++] = advBasicEv;
+  f[i++] = advSpecEv;
+  f[i++] = zeroSpace;
 
-  // Ressourcen-/Karten-/Punkte-Ertrag bei Arbeiter-Orten
-  let gZweige = 0;
-  let gHarz = 0;
-  let gKiesel = 0;
-  let gBeeren = 0;
+  // Ressourcen-, Karten- & Punkte-Ertrag bei Arbeiter-Orten
+  const gained = { zweige: 0, harz: 0, kiesel: 0, beeren: 0 };
   let gAny = 0;
   let gCards = 0;
   let gPts = 0;
@@ -177,19 +320,19 @@ export function extractActionFeatures(obs, action, catalog) {
   if (action.type === ActionType.PLACE_WORKER_BASIC) {
     const loc = BASIC_LOCATIONS_BY_ID.get(action.locationId);
     if (loc) {
-      gZweige = (loc.resources.zweige ?? 0) / 3;
-      gHarz = (loc.resources.harz ?? 0) / 2;
-      gKiesel = loc.resources.kiesel ?? 0;
-      gBeeren = loc.resources.beeren ?? 0;
+      gained.zweige = loc.resources.zweige ?? 0;
+      gained.harz = loc.resources.harz ?? 0;
+      gained.kiesel = loc.resources.kiesel ?? 0;
+      gained.beeren = loc.resources.beeren ?? 0;
       gCards = (loc.drawCards ?? 0) / 3;
       gPts = (loc.pointTokens ?? 0) / 4;
     }
   } else if (action.type === ActionType.PLACE_WORKER_FOREST) {
     const prof = FOREST_PROFILE[action.forestCardId] ?? {};
-    gZweige = (prof.zweige ?? 0) / 3;
-    gHarz = (prof.harz ?? 0) / 2;
-    gKiesel = prof.kiesel ?? 0;
-    gBeeren = (prof.beeren ?? 0) / 3;
+    gained.zweige = prof.zweige ?? 0;
+    gained.harz = prof.harz ?? 0;
+    gained.kiesel = prof.kiesel ?? 0;
+    gained.beeren = prof.beeren ?? 0;
     gAny = (prof.any ?? 0) / 2;
     gCards = (prof.cards ?? 0) / 3;
   } else if (action.type === ActionType.PLACE_WORKER_HAVEN) {
@@ -204,6 +347,32 @@ export function extractActionFeatures(obs, action, catalog) {
     }
   }
 
+  const gZweige = gained.zweige / 3;
+  const gHarz = gained.harz / 2;
+  const gKiesel = gained.kiesel;
+  const gBeeren = gained.beeren / 3;
+
+  // Kontext-Features für Ressourcen-Knappheit & konkreten Kartenbedarf (v2!)
+  let scarceZero = 0;
+  let neededForCards = 0;
+  let surplusWaste = 0;
+  const anyResourceGained = gained.zweige + gained.harz + gained.kiesel + gained.beeren + gAny > 0;
+  if (anyResourceGained) {
+    const demand = computeResourceDemand(self, obs.meadow, catalog);
+    for (const r of ALL_RESOURCES) {
+      const amt = gained[r];
+      if (amt <= 0) continue;
+      if ((self.resources[r] ?? 0) === 0) scarceZero += 0.5;
+      if (demand[r] > 0) neededForCards += Math.min(1.0, (amt * demand[r]) / 2);
+      if ((self.resources[r] ?? 0) >= 3) surplusWaste += amt / 3;
+    }
+    if (gAny > 0) {
+      const maxDem = Math.max(demand.zweige, demand.harz, demand.kiesel, demand.beeren);
+      if (maxDem > 0) neededForCards += Math.min(1.0, gAny * maxDem * 0.5);
+      if (ALL_RESOURCES.some((r) => (self.resources[r] ?? 0) === 0)) scarceZero += 0.5;
+    }
+  }
+
   f[i++] = gZweige;
   f[i++] = gHarz;
   f[i++] = gKiesel;
@@ -212,6 +381,9 @@ export function extractActionFeatures(obs, action, catalog) {
   f[i++] = gCards * (0.25 + 0.75 * handRoom);
   f[i++] = gPts;
   f[i++] = isEarly ? (gZweige + gHarz + gKiesel + gBeeren + gAny) * 0.5 : 0;
+  f[i++] = Math.min(1.5, scarceZero);
+  f[i++] = Math.min(1.5, neededForCards);
+  f[i++] = Math.min(1.5, surplusWaste);
 
   // Timing & Sonderaktionen
   let journeyPts = 0;
