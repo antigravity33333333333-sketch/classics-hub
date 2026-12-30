@@ -16,7 +16,7 @@ import { ActionType } from "../types.js";
 import { extractActionFeatures, FEATURE_NAMES } from "./features.js";
 import { computeTerminalReward, createLinearTdBot, dotProduct } from "./linearTdBot.js";
 
-const STORAGE_KEY = "eichental_linear_ai_model_v3";
+const STORAGE_KEY = "eichental_linear_ai_model_v4";
 
 /**
  * Erzeugt einen Lern-Manager für den Browser.

@@ -103,5 +103,7 @@ export function runMatch(options) {
     steps,
     finalScores: state.finalScores,
     winners: state.winners,
+    citySizes: state.players.map((p) => p.city.length),
+    handSizes: state.players.map((p) => p.hand.length),
   };
 }

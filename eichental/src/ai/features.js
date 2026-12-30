@@ -54,6 +54,7 @@ export const FEATURE_NAMES = Object.freeze([
   "card_advances_basic_event",
   "card_advances_special_event",
   "card_zero_space",
+  "card_low_pts_late_city",
   // Ressourcen-, Karten- & Punkte-Ertrag bei Arbeiter-Orten
   "gain_zweige",
   "gain_harz",
@@ -68,6 +69,7 @@ export const FEATURE_NAMES = Object.freeze([
   "gain_needed_for_cards",
   "gain_surplus_waste",
   "gain_res_late_autumn",
+  "city_full_gain_res_waste",
   // Timing & Sonderaktionen
   "journey_pts",
   "journey_endgame_bonus",
@@ -75,6 +77,7 @@ export const FEATURE_NAMES = Object.freeze([
   "season_workers_remaining",
   "season_workers_empty",
   "event_pts",
+  "act_claim_event_any",
 ]);
 
 /** Grobe Ressourcen-/Karten-Erträge der 11 Zusatzorte. */
@@ -176,6 +179,8 @@ export function extractActionFeatures(obs, action, catalog) {
   let advBasicEv = 0;
   let advSpecEv = 0;
   let zeroSpace = 0;
+  let lowPtsLateCity = 0;
+  const usedCitySpaces = getUsedCitySpaces(self.city);
 
   if (isPlay) {
     const list = action.source === "hand" ? self.hand : obs.meadow;
@@ -203,7 +208,16 @@ export function extractActionFeatures(obs, action, catalog) {
       if (action.paymentMode !== "occupied_token") {
         costTotal = ALL_RESOURCES.reduce((s, r) => s + (def.cost?.[r] ?? 0), 0) / 6;
       }
-      cityFill = getUsedCitySpaces(self.city) / 15;
+      cityFill = usedCitySpaces / 15;
+      if (
+        usedCitySpaces >= 10 &&
+        (def.points ?? 0) <= 1 &&
+        def.card_type !== "Wohlstandskarte" &&
+        !zeroSpace &&
+        def.id !== "critter_wanderin"
+      ) {
+        lowPtsLateCity = (usedCitySpaces - 9) / 6;
+      }
 
       // Liegt das passende kostenlose Wesen für dieses Bauwerk schon auf Hand oder Wiese?
       if (def.category === "construction" && def.paired_with) {
@@ -312,6 +326,7 @@ export function extractActionFeatures(obs, action, catalog) {
   f[i++] = advBasicEv;
   f[i++] = advSpecEv;
   f[i++] = zeroSpace;
+  f[i++] = lowPtsLateCity;
 
   // Ressourcen-, Karten- & Punkte-Ertrag bei Arbeiter-Orten
   const gained = { zweige: 0, harz: 0, kiesel: 0, beeren: 0 };
@@ -392,6 +407,12 @@ export function extractActionFeatures(obs, action, catalog) {
       ? (gZweige + gHarz + gKiesel + gBeeren + gAny) * (self.availableWorkers === 1 ? 1.0 : 0.5)
       : 0;
   f[i++] = Math.min(1.5, lateAutumnRes);
+  // Stadt (fast) voll -> neue Ressourcen können kaum noch verbaut werden!
+  const cityFullResWaste =
+    anyResourceGained && usedCitySpaces >= 14
+      ? (gZweige + gHarz + gKiesel + gBeeren + gAny) * (usedCitySpaces >= 15 ? 1.0 : 0.5)
+      : 0;
+  f[i++] = Math.min(1.5, cityFullResWaste);
 
   // Timing & Sonderaktionen
   let journeyPts = 0;
@@ -416,6 +437,10 @@ export function extractActionFeatures(obs, action, catalog) {
     eventPts = ((ev?.points ?? 0) > 0 ? ev.points : 5) / 9;
   }
   f[i++] = eventPts;
+  f[i++] =
+    action.type === ActionType.CLAIM_BASIC_EVENT || action.type === ActionType.CLAIM_SPECIAL_EVENT
+      ? 1
+      : 0;
 
   return f;
 }

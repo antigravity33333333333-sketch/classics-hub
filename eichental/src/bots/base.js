@@ -43,20 +43,107 @@ export function materializeAction(obs, template, catalog, nextFloat, greedy) {
   const activeOpps = obs.players.filter((p) => !p.isSelf && !p.passed).map((p) => p.playerId);
   const allOpps = obs.players.filter((p) => !p.isSelf).map((p) => p.playerId);
 
-  const pickBestResource = () => {
+  // Bedarfsorientierte Ressourcenwahl für greedy Bots (schaut auf fehlende Kosten sichtbarer Karten)
+  const computeDemand = () => {
+    const demand = { zweige: 1.0, harz: 1.2, kiesel: 1.45, beeren: 1.25 };
+    const visible = [...self.hand, ...obs.meadow];
+    for (const inst of visible) {
+      const def = catalog.cardsById.get(inst.cardId);
+      if (!def?.cost || def.id === "construction_ruine") continue;
+      if (def.unique && self.city.some((c) => c.cardId === def.id)) continue;
+      let deficit = 0;
+      for (const r of ALL_RESOURCES) {
+        deficit += Math.max(0, (def.cost[r] ?? 0) - (self.resources[r] ?? 0));
+      }
+      if (deficit > 0 && deficit <= 3) {
+        const w = (1 + (def.points ?? 0) * 0.4) / deficit;
+        for (const r of ALL_RESOURCES) {
+          const miss = Math.max(0, (def.cost[r] ?? 0) - (self.resources[r] ?? 0));
+          if (miss > 0) demand[r] += miss * w;
+        }
+      }
+    }
+    return demand;
+  };
+
+  let cachedDemand = null;
+  const getDemand = () => (cachedDemand ??= computeDemand());
+
+  const pickBestResource = (extraHave = {}) => {
     if (!greedy) return pickRand(ALL_RESOURCES);
-    // Bevorzuge Ressourcen, von denen der Spieler wenig hat (Kiesel/Harz leicht höher gewichtet)
+    const demand = getDemand();
     let best = "beeren";
     let bestScore = -Infinity;
-    const weights = { kiesel: 1.4, harz: 1.2, beeren: 1.15, zweige: 1.0 };
     for (const r of ALL_RESOURCES) {
-      const score = weights[r] * 4 - self.resources[r];
+      const have = (self.resources[r] ?? 0) + (extraHave[r] ?? 0);
+      const score = demand[r] * 2.2 - have * 0.85;
       if (score > bestScore) {
         bestScore = score;
         best = r;
       }
     }
     return best;
+  };
+
+  const pickBestResources = (count) => {
+    const chosen = [];
+    const extra = {};
+    for (let k = 0; k < count; k += 1) {
+      const r = pickBestResource(extra);
+      chosen.push(r);
+      extra[r] = (extra[r] ?? 0) + 1;
+    }
+    return chosen;
+  };
+
+  const cardKeepValue = (inst) => {
+    const def = catalog.cardsById.get(inst.cardId);
+    if (!def) return -10;
+    if (def.id === "construction_ruine") return -12;
+    if (def.unique && self.city.some((c) => c.cardId === def.id)) return -20;
+    // Kostenloses Wesen für vorhandenes Bauwerk unbedingt behalten!
+    const isFreeCritter =
+      def.category === "critter" &&
+      self.city.some((c) => {
+        const cd = catalog.cardsById.get(c.cardId);
+        return !c.occupiedToken && cd?.category === "construction" && (cd.paired_with === def.id || cd.paired_with === "any_critter");
+      });
+    let val = (def.points ?? 0) * 3.0 + (isFreeCritter ? 14 : 0);
+    if (def.card_type === "Wohlstandskarte") val += 4.5;
+    if (def.card_type === "Produktionskarte" && self.season !== Season.AUTUMN) val += 3.0;
+    if (def.category === "construction" && def.paired_with) {
+      const pairedVisible = [...self.hand, ...obs.meadow].some((c) => c.cardId === def.paired_with);
+      if (pairedVisible) val += 6.0;
+    }
+    // Fehlende Ressourcen abziehen (unerreichbare teure Karten lieber abwerfen)
+    let deficit = 0;
+    for (const r of ALL_RESOURCES) {
+      deficit += Math.max(0, (def.cost?.[r] ?? 0) - (self.resources[r] ?? 0));
+    }
+    val -= isFreeCritter ? 0 : deficit * 1.1;
+    return val;
+  };
+
+  const rankHandForDiscard = () => {
+    if (!greedy) return self.hand;
+    return [...self.hand].sort((a, b) => cardKeepValue(a) - cardKeepValue(b));
+  };
+
+  const pickBestBasicLocationId = () => {
+    if (!greedy) return "basic_3_zweige";
+    const d = getDemand();
+    const room = Math.max(0, HAND_LIMIT - self.hand.length);
+    const options = [
+      { id: "basic_3_zweige", score: d.zweige * 3 },
+      { id: "basic_2_harz", score: d.harz * 2 },
+      { id: "basic_1_kiesel", score: d.kiesel * 1.25 },
+      { id: "basic_1_beere_1_karte", score: d.beeren * 1.2 + (room >= 1 ? 1.5 : 0) },
+      { id: "basic_2_zweige_1_karte", score: d.zweige * 2 + (room >= 1 ? 1.4 : 0) },
+      { id: "basic_1_harz_1_karte", score: d.harz * 1.2 + (room >= 1 ? 1.4 : 0) },
+      { id: "basic_2_karten_1_punkt", score: 2.8 + Math.min(2, room) * 1.3 },
+    ];
+    options.sort((a, b) => b.score - a.score);
+    return options[0].id;
   };
 
   switch (template.type) {
@@ -69,7 +156,10 @@ export function materializeAction(obs, template, catalog, nextFloat, greedy) {
       if (self.season === Season.SPRING) {
         const room = Math.max(0, HAND_LIMIT - self.hand.length);
         const takeCount = Math.min(2, room, obs.meadow.length);
-        const meadowIds = obs.meadow.slice(0, takeCount).map((c) => c.instanceId);
+        const rankedMeadow = greedy
+          ? [...obs.meadow].sort((a, b) => cardKeepValue(b) - cardKeepValue(a))
+          : obs.meadow;
+        const meadowIds = rankedMeadow.slice(0, takeCount).map((c) => c.instanceId);
         return { ...template, meadowInstanceIds: meadowIds };
       }
       return { ...template };
@@ -78,42 +168,46 @@ export function materializeAction(obs, template, catalog, nextFloat, greedy) {
     case ActionType.PLACE_WORKER_HAVEN: {
       const pairs = Math.floor(self.hand.length / 2);
       const usePairs = greedy ? Math.min(pairs, 2) : Math.floor(nextFloat() * (pairs + 1));
-      const discardInstanceIds = self.hand.slice(0, usePairs * 2).map((c) => c.instanceId);
-      const chosenResources = Array.from({ length: usePairs }, () => pickBestResource());
+      const ranked = rankHandForDiscard();
+      const discardInstanceIds = ranked.slice(0, usePairs * 2).map((c) => c.instanceId);
+      const chosenResources = pickBestResources(usePairs);
       return { ...template, discardInstanceIds, chosenResources };
     }
 
     case ActionType.PLACE_WORKER_JOURNEY: {
       const count = Number(template.journeyId.split("_")[1]);
       if (self.hand.length < count) return null;
+      const ranked = rankHandForDiscard();
       return {
         ...template,
-        discardInstanceIds: self.hand.slice(0, count).map((c) => c.instanceId),
+        discardInstanceIds: ranked.slice(0, count).map((c) => c.instanceId),
       };
     }
 
     case ActionType.PLACE_WORKER_FOREST: {
       switch (template.forestCardId) {
         case "forest_01_kopiere_einfachen_ort":
-          return { ...template, copyBasicLocationId: "basic_3_zweige" };
+          return { ...template, copyBasicLocationId: pickBestBasicLocationId() };
         case "forest_04_abwerfen_fuer_ressourcen": {
           const max = Math.min(3, self.hand.length);
           const count = greedy ? max : Math.floor(nextFloat() * (max + 1));
+          const ranked = rankHandForDiscard();
           return {
             ...template,
-            discardInstanceIds: self.hand.slice(0, count).map((c) => c.instanceId),
-            chosenResources: Array.from({ length: count }, () => pickBestResource()),
+            discardInstanceIds: ranked.slice(0, count).map((c) => c.instanceId),
+            chosenResources: pickBestResources(count),
           };
         }
         case "forest_05_zwei_karten_eine_ressource":
-          return { ...template, chosenResources: [pickBestResource()] };
+          return { ...template, chosenResources: pickBestResources(1) };
         case "forest_06_zwei_beliebige_ressourcen":
-          return { ...template, chosenResources: [pickBestResource(), pickBestResource()] };
+          return { ...template, chosenResources: pickBestResources(2) };
         case "forest_08_abwerfen_und_doppelt_ziehen": {
           const count = Math.min(2, self.hand.length);
+          const ranked = rankHandForDiscard();
           return {
             ...template,
-            discardInstanceIds: self.hand.slice(0, count).map((c) => c.instanceId),
+            discardInstanceIds: ranked.slice(0, count).map((c) => c.instanceId),
           };
         }
         default:
@@ -126,7 +220,7 @@ export function materializeAction(obs, template, catalog, nextFloat, greedy) {
         case "construction_ausguck":
           return {
             ...template,
-            copyTarget: { zone: "basic", locationId: "basic_3_zweige" },
+            copyTarget: { zone: "basic", locationId: pickBestBasicLocationId() },
           };
         case "construction_friedhof":
           return { ...template, pile: obs.drawPileCount > 0 ? "deck" : "discard" };
