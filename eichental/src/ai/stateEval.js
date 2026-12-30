@@ -416,16 +416,25 @@ export function extractStateFeatures(state, playerId, catalog) {
   f[i++] = player.hand.length * handValFactor;
   f[i++] = Math.min(12, handQuality) * handValFactor;
 
-  // 6. Arbeiter & verbleibende Züge (exakte Summe aller restlichen Arbeiter-Einsätze im gesamten Spiel!)
+  // 6. Arbeiter & verbleibende Züge (exakte Summe aller restlichen Arbeiter-Einsätze im gesamten Spiel,
+  //    abzüglich permanent gebundener Arbeiter auf Gedenkgarten/Abtei in jeder kommenden Saison!)
+  let permanentWorkers = 0;
+  for (const p of state.players) {
+    for (const c of p.city) {
+      for (const w of c.workers) {
+        if (w.playerId === playerId && w.permanent) permanentWorkers += 1;
+      }
+    }
+  }
   const futureWorkers =
     player.passed
       ? 0
       : sIdx === 0
-        ? 3 + 4 + 6 // Frühling + Sommer + Herbst kommen noch
+        ? Math.max(0, 3 - permanentWorkers) + Math.max(0, 4 - permanentWorkers) + Math.max(0, 6 - permanentWorkers)
         : sIdx === 1
-          ? 4 + 6 // Sommer + Herbst
+          ? Math.max(0, 4 - permanentWorkers) + Math.max(0, 6 - permanentWorkers)
           : sIdx === 2
-            ? 6 // Herbst
+            ? Math.max(0, 6 - permanentWorkers)
             : 0;
   f[i++] = player.passed ? 0 : player.availableWorkers;
   f[i++] = player.passed ? 0 : player.availableWorkers + futureWorkers;
