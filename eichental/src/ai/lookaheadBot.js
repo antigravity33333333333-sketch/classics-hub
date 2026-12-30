@@ -14,11 +14,13 @@
 import { createBotRng, materializeAction } from "../bots/base.js";
 import { applyAction, getLegalActions } from "../engine/engine.js";
 import { buildObservation } from "../observations/builder.js";
-import { ActionType, GamePhase } from "../types.js";
+import { ActionType, ChoiceType, GamePhase } from "../types.js";
+import { createMlpValueModel } from "./mlpValue.js";
 import {
   DEFAULT_VALUE_WEIGHTS,
   VALUE_FEATURE_NAMES,
   evaluateState,
+  extractStateFeatures,
   reconstructSimulationState,
   valueWeightsToArray,
 } from "./stateEval.js";
@@ -84,10 +86,12 @@ function simulateMove(baseState, action, playerId, catalog, nextFloat) {
 }
 
 /**
- * Erstellt die Stufe-4A Lookahead-KI.
+ * Erstellt die Stufe-4A/4B Lookahead-KI (unterstützt sowohl lineares V(s) als auch ResNet-MLP V_θ(s)).
  * @param {{
  *   id?: string,
  *   weights?: Record<string, number> | Float64Array,
+ *   mlpModel?: ReturnType<typeof createMlpValueModel> | null,
+ *   modelJson?: Record<string, any> | null,
  *   depth?: 1 | 2,
  *   maxPly1?: number,
  *   beamWidth?: number,
@@ -98,24 +102,43 @@ function simulateMove(baseState, action, playerId, catalog, nextFloat) {
 export function createLookaheadBot(options = {}) {
   const id = options.id ?? "lookahead_ai";
   const depth = options.depth ?? 2;
-  const maxPly1 = options.maxPly1 ?? 16;
-  const beamWidth = options.beamWidth ?? 4;
-  const maxPly2 = options.maxPly2 ?? 6;
+  const maxPly1 = options.maxPly1 ?? 18;
+  const beamWidth = options.beamWidth ?? 5;
+  const maxPly2 = options.maxPly2 ?? 7;
+  let mlpModel = options.mlpModel ?? null;
   let weights = valueWeightsToArray(options.weights ?? DEFAULT_VALUE_WEIGHTS);
+  if (!mlpModel && options.modelJson?.mlp) {
+    mlpModel = createMlpValueModel({ hiddenDim: options.modelJson.architecture?.hiddenDim ?? 24 });
+    mlpModel.importJson(options.modelJson);
+  } else if (options.modelJson?.weights && !options.weights) {
+    weights = valueWeightsToArray(options.modelJson.weights);
+  }
   let nextFloat = createBotRng(options.seed ?? "lookahead-default");
   let stepCounter = 0;
 
+  const evalStateFor = (state, viewerId, catalog) => {
+    if (mlpModel) {
+      return mlpModel.forward(extractStateFeatures(state, viewerId, catalog));
+    }
+    return evaluateState(state, viewerId, catalog, weights);
+  };
+
   return {
     id,
-    name: depth >= 2 ? "KI v5 (2-Ply Vorausschau)" : "KI v5 (1-Ply Vorausschau)",
+    name: mlpModel
+      ? "KI v6 (Mini-AlphaZero)"
+      : depth >= 2
+        ? "KI v5 (2-Ply Vorausschau)"
+        : "KI v5 (1-Ply Vorausschau)",
     reset(playerId, seed) {
       nextFloat = createBotRng(`${id}:${seed}:${playerId}`);
       stepCounter = 0;
     },
     getWeights() {
-      return weights;
+      return mlpModel ? mlpModel.wLin : weights;
     },
     exportModel() {
+      if (mlpModel) return mlpModel.exportJson();
       const weightObj = {};
       for (let i = 0; i < VALUE_FEATURE_NAMES.length; i += 1) {
         weightObj[VALUE_FEATURE_NAMES[i]] = Number(weights[i].toFixed(5));
@@ -129,13 +152,60 @@ export function createLookaheadBot(options = {}) {
       };
     },
     importModel(json) {
-      if (json?.weights) {
+      if (json?.mlp) {
+        mlpModel = createMlpValueModel({ hiddenDim: json.architecture?.hiddenDim ?? 24 });
+        mlpModel.importJson(json);
+      } else if (json?.weights) {
+        mlpModel = null;
         weights = valueWeightsToArray(json.weights);
       }
     },
     chooseAction(obs, legalActions, catalog) {
       stepCounter += 1;
       const viewerId = obs.viewerId;
+
+      // Bei wertvollen Karten-Entscheidungen (Brieftaube, Königin, Waldschenke, Fegerhörnchen)
+      // echte Optionen per V(s) vergleichen statt blind erste Karte zu nehmen!
+      if (legalActions.length === 1 && legalActions[0].type === ActionType.RESOLVE_CHOICE && obs.pendingChoice) {
+        const ch = obs.pendingChoice;
+        const baseChoice = { type: ActionType.RESOLVE_CHOICE, playerId: viewerId };
+        const choiceOpts = [];
+        if (ch.type === ChoiceType.PLAY_ONE_OF_REVEALED) {
+          for (const c of ch.revealedCards ?? []) {
+            choiceOpts.push({ ...baseChoice, playInstanceId: c.instanceId });
+          }
+          choiceOpts.push({ ...baseChoice, playInstanceId: null });
+        } else if (ch.type === ChoiceType.CHOOSE_PRODUCTION_CARD) {
+          for (const t of ch.targets ?? []) {
+            choiceOpts.push({
+              ...baseChoice,
+              targetOwnerPlayerId: t.ownerPlayerId,
+              targetInstanceId: t.instanceId,
+            });
+          }
+        } else if (ch.type === ChoiceType.UNDERTAKER_TAKE_MEADOW) {
+          for (const m of obs.meadow) {
+            choiceOpts.push({ ...baseChoice, takeMeadowInstanceId: m.instanceId });
+          }
+        }
+        if (choiceOpts.length > 1) {
+          const detSeed = `${id}-ch-${obs.turnNumber}-${stepCounter}`;
+          const baseState = reconstructSimulationState(obs, catalog, detSeed);
+          let bestOpt = null;
+          let bestVal = -Infinity;
+          for (const opt of choiceOpts) {
+            const st = simulateMove(baseState, opt, viewerId, catalog, nextFloat);
+            if (!st) continue;
+            const v = evalStateFor(st, viewerId, catalog);
+            if (v > bestVal) {
+              bestVal = v;
+              bestOpt = opt;
+            }
+          }
+          if (bestOpt) return bestOpt;
+        }
+        return materializeAction(obs, legalActions[0], catalog, nextFloat, true) ?? legalActions[0];
+      }
 
       // Offene Entscheidung direkt auflösen (oder wenn nur 1 Aktion legal ist)
       if (legalActions.length === 1) {
@@ -170,7 +240,7 @@ export function createLookaheadBot(options = {}) {
       for (const { mat } of candidates) {
         const state1 = simulateMove(baseState, mat, viewerId, catalog, nextFloat);
         if (!state1) continue;
-        const v1 = evaluateState(state1, viewerId, catalog, weights);
+        const v1 = evalStateFor(state1, viewerId, catalog);
         ply1Results.push({ mat, state1, v1, score: v1 });
       }
 
@@ -225,7 +295,7 @@ export function createLookaheadBot(options = {}) {
           for (const c2 of ply2Cands) {
             const state2 = simulateMove(sim2Base, c2.mat, viewerId, catalog, nextFloat);
             if (!state2) continue;
-            const v2 = evaluateState(state2, viewerId, catalog, weights);
+            const v2 = evalStateFor(state2, viewerId, catalog);
             if (v2 > bestV2) bestV2 = v2;
           }
 

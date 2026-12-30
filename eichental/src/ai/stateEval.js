@@ -60,6 +60,32 @@ export const VALUE_FEATURE_NAMES = Object.freeze([
   "special_event_progress",
   // 8. Relativer Vorsprung gegenüber bestem Gegner
   "opp_points_diff",
+  // 9. Erweiterte Stadt-Struktur & Ereignis-Chancen (v6 / ResNet-MLP)
+  "city_unique_constructions",
+  "city_common_constructions",
+  "city_unique_critters",
+  "city_common_critters",
+  "city_prosperity_cards",
+  "city_farms",
+  "city_space_left",
+  "can_claim_basic_event_now",
+  "can_claim_special_event_now",
+  "hand_discard_fodder",
+]);
+
+/**
+ * Normalisierungs-Skalen für den neuronalen MLP-Eingang (bringt jedes Feature in ca. [-1, +1]).
+ */
+export const VALUE_FEATURE_SCALES = Object.freeze([
+  25, 12, 12, 9, 9, 10, // Scores
+  15, 10, 8, 6, 4, 3, // Stadt-Engine
+  8, // playable_value_now
+  5, 5, 4, 5, 10, // Ressourcen
+  8, 10, // Hand
+  6, 15, 3, // Arbeiter & Saison
+  3, 3, // Event-Fortschritt
+  25, // opp_points_diff
+  6, 6, 6, 6, 5, 4, 15, 3, 2, 6, // v6 Stadt-Struktur & Event-Chancen
 ]);
 
 /**
@@ -93,6 +119,16 @@ export const DEFAULT_VALUE_WEIGHTS = Object.freeze({
   basic_event_progress: 1.4,
   special_event_progress: 1.5,
   opp_points_diff: 0.12,
+  city_unique_constructions: 0.0,
+  city_common_constructions: 0.0,
+  city_unique_critters: 0.0,
+  city_common_critters: 0.0,
+  city_prosperity_cards: 0.0,
+  city_farms: 0.0,
+  city_space_left: 0.0,
+  can_claim_basic_event_now: 0.0,
+  can_claim_special_event_now: 0.0,
+  hand_discard_fodder: 0.0,
 });
 
 /**
@@ -430,6 +466,73 @@ export function extractStateFeatures(state, playerId, catalog) {
 
   // 8. Relativer Punktevorsprung
   f[i++] = (myScore?.totalPoints ?? 0) - bestOppTotal;
+
+  // 9. Erweiterte Stadt-Struktur & sofortige Event-Chancen (v6)
+  let uniqConst = 0;
+  let commConst = 0;
+  let uniqCrit = 0;
+  let commCrit = 0;
+  let prospCnt = 0;
+  let farmCnt = 0;
+  for (const c of player.city) {
+    const def = catalog.cardsById.get(c.cardId);
+    if (!def) continue;
+    if (def.card_type === "Wohlstandskarte") prospCnt += 1;
+    if (def.id === "construction_farm") farmCnt += 1;
+    if (def.category === "construction") {
+      if (def.unique) uniqConst += 1;
+      else commConst += 1;
+    } else if (def.category === "critter") {
+      if (def.unique) uniqCrit += 1;
+      else commCrit += 1;
+    }
+  }
+
+  let canBasicNow = 0;
+  let canSpecialNow = 0;
+  if (!player.passed && player.availableWorkers > 0) {
+    for (const [evId, slot] of Object.entries(state.board.basicEvents)) {
+      if (slot.claimedBy !== null) continue;
+      const evDef = catalog.basicEventsById.get(evId);
+      const reqType = evDef?.effect_definition?.requirement?.card_type;
+      const minCnt = evDef?.effect_definition?.requirement?.min_count ?? 3;
+      if (reqType) {
+        const have = player.city.filter((c) => catalog.cardsById.get(c.cardId)?.card_type === reqType).length;
+        if (have >= minCnt) canBasicNow += 1;
+      }
+    }
+    for (const [evId, slot] of Object.entries(state.board.specialEvents)) {
+      if (slot.claimedBy !== null) continue;
+      const evDef = catalog.specialEventsById.get(evId);
+      const reqCards = evDef?.effect_definition?.requirement?.cards ?? [];
+      if (reqCards.length > 0 && reqCards.every((id) => cityIds.has(id))) {
+        canSpecialNow += 1;
+      }
+    }
+  }
+
+  // Handkarten, die als günstiges Abwurfmaterial taugen (Duplikate oder <= 1 Pkt. ohne freie Paarung)
+  let discardFodder = 0;
+  if (!player.passed) {
+    for (const hc of player.hand) {
+      const def = catalog.cardsById.get(hc.cardId);
+      if (!def) continue;
+      if ((def.unique && cityIds.has(def.id)) || (def.points ?? 0) <= 1) {
+        discardFodder += 1;
+      }
+    }
+  }
+
+  f[i++] = uniqConst;
+  f[i++] = commConst;
+  f[i++] = uniqCrit;
+  f[i++] = commCrit;
+  f[i++] = prospCnt;
+  f[i++] = farmCnt;
+  f[i++] = Math.max(0, 15 - usedSpaces);
+  f[i++] = canBasicNow;
+  f[i++] = canSpecialNow;
+  f[i++] = discardFodder;
 
   return f;
 }

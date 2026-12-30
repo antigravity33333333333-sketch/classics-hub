@@ -565,7 +565,7 @@ function initBrowserApp() {
             aiTrajectories,
             humanTrajectories,
           });
-          showToast(`🧠 KI v5 (2-Ply) hat aus dieser Partie gelernt (${learned.gamesTrained} Partien)!`);
+          showToast(`🧠 KI v6 (Mini-AlphaZero) hat per Backprop gelernt (${learned.gamesTrained} Partien)!`);
         }
       }
 
@@ -3412,7 +3412,7 @@ function initBrowserApp() {
       const sel = /** @type {HTMLSelectElement} */ (make("select"));
       for (const [val, label] of [
         ["human", "Mensch"],
-        ["lookahead", "Bot: KI v5 (2-Ply, Selbstlernend)"],
+        ["lookahead", "Bot: KI v6 (Mini-AlphaZero, 2-Ply + MLP)"],
         ["learning", "Bot: KI v4 (Linear)"],
         ["heuristic", "Bot: Heuristik"],
         ["random", "Bot: Zufall"],
@@ -3885,8 +3885,8 @@ function initBrowserApp() {
     const maxAbs = Math.max(0.25, ...entries.map(([, v]) => Math.abs(v)));
 
     openModal({
-      title: "🧠 KI v5 (2-Ply Vorausschau) — Lern-Monitor",
-      desc: `${model.algorithm} · Zustandsgewichte V(s) werden lokal im Browser gespeichert und nach jeder Partie gegen dich aktualisiert.`,
+      title: "🧠 KI v6 (Mini-AlphaZero) — Lern-Monitor",
+      desc: `${model.algorithm} (${model.architecture?.totalParams ?? 949} Parameter) · lernt nach jeder Partie per Backpropagation & speichert lokal im Browser.`,
       cancellable: true,
       confirmText: null,
       onConfirm: null,
@@ -3963,7 +3963,7 @@ function initBrowserApp() {
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
-          a.download = "eichental_ai_v5_weights.json";
+          a.download = "eichental_ai_v6_mlp.json";
           a.click();
           URL.revokeObjectURL(url);
         });
@@ -3972,7 +3972,7 @@ function initBrowserApp() {
         resetBtn.type = "button";
         resetBtn.addEventListener("click", () => {
           aiManager.resetToBase();
-          showToast("KI v5 auf vortrainiertes Basismodell zurückgesetzt.");
+          showToast("KI v6 (Mini-AlphaZero) auf Basismodell zurückgesetzt.");
           openAiMonitorModal();
         });
 
