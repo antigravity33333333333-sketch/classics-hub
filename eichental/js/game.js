@@ -5,6 +5,7 @@
  */
 
 import { createBrowserAiManager } from "../src/ai/browserTrainer.js";
+import { createLookaheadBot } from "../src/ai/lookaheadBot.js";
 import { createHeuristicBot } from "../src/bots/heuristicBot.js";
 import { createRandomBot } from "../src/bots/randomBot.js";
 import { BASIC_LOCATIONS, JOURNEY_LOCATIONS } from "../src/engine/board.js";
@@ -3108,7 +3109,7 @@ function initBrowserApp() {
       const i = app.seats.length;
       app.seats.push({
         name: DEFAULT_NAMES[i] ?? `Spieler ${i + 1}`,
-        controller: i === 0 ? "human" : i === 1 ? "learning" : "heuristic",
+        controller: i === 0 ? "human" : i === 1 ? "lookahead" : "learning",
       });
     }
     app.seats.length = count;
@@ -3123,7 +3124,8 @@ function initBrowserApp() {
       const sel = /** @type {HTMLSelectElement} */ (make("select"));
       for (const [val, label] of [
         ["human", "Mensch"],
-        ["learning", "Bot: Lern-KI (Selbstlernend)"],
+        ["lookahead", "Bot: KI v5 (2-Ply Vorausschau)"],
+        ["learning", "Bot: Lern-KI v4 (Selbstlernend)"],
         ["heuristic", "Bot: Heuristik"],
         ["random", "Bot: Zufall"],
       ]) {
@@ -3209,11 +3211,18 @@ function initBrowserApp() {
     app.bots = app.seats.map((s, idx) => {
       if (s.controller === "human") return null;
       const b =
-        s.controller === "learning"
-          ? aiManager.createPlayingBot(`learning#${idx}`, app.gameSeed)
-          : s.controller === "random"
-            ? createRandomBot({ id: `random#${idx}`, seed: app.gameSeed })
-            : createHeuristicBot({ id: `heuristic#${idx}`, seed: app.gameSeed });
+        s.controller === "lookahead"
+          ? createLookaheadBot({
+              id: `lookahead#${idx}`,
+              weights: app.lookaheadModel?.weights,
+              depth: 2,
+              seed: app.gameSeed,
+            })
+          : s.controller === "learning"
+            ? aiManager.createPlayingBot(`learning#${idx}`, app.gameSeed)
+            : s.controller === "random"
+              ? createRandomBot({ id: `random#${idx}`, seed: app.gameSeed })
+              : createHeuristicBot({ id: `heuristic#${idx}`, seed: app.gameSeed });
       b.reset?.(idx, app.gameSeed);
       return b;
     });
@@ -3690,9 +3699,16 @@ function initBrowserApp() {
   window.addEventListener("beforeunload", disconnectMp);
 
   renderSetupSeats();
-  Promise.all([loadCatalogFromUrls("./data"), aiManager.init("./data")])
-    .then(([cat]) => {
+  Promise.all([
+    loadCatalogFromUrls("./data"),
+    aiManager.init("./data"),
+    fetch("./data/ai_value_weights.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null),
+  ])
+    .then(([cat, , lookaheadJson]) => {
       app.catalog = cat;
+      app.lookaheadModel = lookaheadJson;
     })
     .catch((err) => {
       showToast(`Katalog-Fehler: ${err.message}`);
