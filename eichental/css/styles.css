@@ -2202,8 +2202,8 @@ button.city-chip {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(5, 11, 8, 0.8);
-  backdrop-filter: blur(5px);
+  background: rgba(5, 11, 8, 0.42);
+  backdrop-filter: blur(1px);
   display: flex;
   align-items: center;
   justify-content: center;

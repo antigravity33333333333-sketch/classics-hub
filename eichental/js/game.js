@@ -603,6 +603,7 @@ function initBrowserApp() {
 
   // --- Choice Modal Builder ---
   function openModal({ title, desc, cancellable = true, buildBody, onConfirm, confirmText = "Ausführen" }) {
+    hideHoverTip();
     dom.choiceTitle.textContent = title;
     dom.choiceDesc.textContent = desc;
     dom.btnChoiceCancel.hidden = !cancellable;
@@ -2121,8 +2122,7 @@ function initBrowserApp() {
       if (workerSlotInfo) {
         const occNames = workerSlotInfo.workers.map((w) => `${playerName(w.playerId)}${w.permanent ? " 🔒" : ""}`);
         subParts.push(
-          `Arbeiterplätze: ${workerSlotInfo.workers.length}/${workerSlotInfo.unlockedSlots}${
-            workerSlotInfo.maxSlots > workerSlotInfo.unlockedSlots ? ` (max. ${workerSlotInfo.maxSlots})` : ""
+          `Arbeiterplätze: ${workerSlotInfo.workers.length}/${workerSlotInfo.unlockedSlots}${workerSlotInfo.maxSlots > workerSlotInfo.unlockedSlots ? ` (max. ${workerSlotInfo.maxSlots})` : ""
           }${occNames.length ? ` · Belegt: ${occNames.join(", ")}` : " · Frei"}`,
         );
       }
@@ -3250,12 +3250,12 @@ function initBrowserApp() {
           endgamePoints: isGameEnd ? computeCityCardEndgamePoints(p, c, cIdx) : null,
           onClick: canVisit
             ? () =>
-                dispatch({
-                  type: ActionType.PLACE_WORKER_CARD,
-                  playerId: obs.viewerId,
-                  ownerPlayerId: p.playerId,
-                  cardInstanceId: c.instanceId,
-                })
+              dispatch({
+                type: ActionType.PLACE_WORKER_CARD,
+                playerId: obs.viewerId,
+                ownerPlayerId: p.playerId,
+                cardInstanceId: c.instanceId,
+              })
             : null,
         });
         miniCard.classList.add("ev-card-mini");
@@ -3458,20 +3458,20 @@ function initBrowserApp() {
           ? aiManager.createPlayingBot(`mcts-v7#${idx}`, app.gameSeed)
           : s.controller === "medium"
             ? createLookaheadBot({
-                id: `v6-med#${idx}`,
-                modelJson: app.mediumModel,
-                depth: 2,
-                maxPly1: 18,
-                beamWidth: 5,
-                maxPly2: 7,
-                seed: app.gameSeed,
-              })
+              id: `v6-med#${idx}`,
+              modelJson: app.mediumModel,
+              depth: 2,
+              maxPly1: 18,
+              beamWidth: 5,
+              maxPly2: 7,
+              seed: app.gameSeed,
+            })
             : s.controller === "easy"
               ? (() => {
-                  const lin = createLinearTdBot({ id: `v4-easy#${idx}`, epsilon: 0, recordTrajectory: false });
-                  if (app.linearModel) lin.importModel(app.linearModel);
-                  return lin;
-                })()
+                const lin = createLinearTdBot({ id: `v4-easy#${idx}`, epsilon: 0, recordTrajectory: false });
+                if (app.linearModel) lin.importModel(app.linearModel);
+                return lin;
+              })()
               : s.controller === "random"
                 ? createRandomBot({ id: `random#${idx}`, seed: app.gameSeed })
                 : createHeuristicBot({ id: `heuristic#${idx}`, seed: app.gameSeed });
