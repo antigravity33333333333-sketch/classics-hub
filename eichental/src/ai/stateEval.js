@@ -71,6 +71,13 @@ export const VALUE_FEATURE_NAMES = Object.freeze([
   "can_claim_basic_event_now",
   "can_claim_special_event_now",
   "hand_discard_fodder",
+  // 10. Stadt-Qualität, Langzeit-Planung & Gegner-Druck (v7 "Schwer")
+  "avg_pts_per_city_space",
+  "low_value_city_bloat",
+  "high_value_card_reachable_1step",
+  "prosperity_synergy_potential",
+  "event_denial_pressure",
+  "autumn_worker_efficiency",
 ]);
 
 /**
@@ -86,6 +93,7 @@ export const VALUE_FEATURE_SCALES = Object.freeze([
   3, 3, // Event-Fortschritt
   25, // opp_points_diff
   6, 6, 6, 6, 5, 4, 15, 3, 2, 6, // v6 Stadt-Struktur & Event-Chancen
+  3, 8, 8, 8, 3, 6, // v7 Stadt-Qualität & Langzeit-Planung
 ]);
 
 /**
@@ -129,6 +137,12 @@ export const DEFAULT_VALUE_WEIGHTS = Object.freeze({
   can_claim_basic_event_now: 0.0,
   can_claim_special_event_now: 0.0,
   hand_discard_fodder: 0.0,
+  avg_pts_per_city_space: 0.0,
+  low_value_city_bloat: 0.0,
+  high_value_card_reachable_1step: 0.0,
+  prosperity_synergy_potential: 0.0,
+  event_denial_pressure: 0.0,
+  autumn_worker_efficiency: 0.0,
 });
 
 /**
@@ -542,6 +556,94 @@ export function extractStateFeatures(state, playerId, catalog) {
   f[i++] = canBasicNow;
   f[i++] = canSpecialNow;
   f[i++] = discardFodder;
+
+  // 10. Stadt-Qualität, Langzeit-Planung & Gegner-Druck (v7 "Schwer")
+  // 10a) Punkte (Basis + Wohlstand) pro belegtem Stadtplatz -> belohnt hochwertige Städte (2.3 Pkt./Platz statt 1.2!)
+  const cityPtsTotal = (myScore?.cardPoints ?? 0) + (myScore?.prosperityPoints ?? 0);
+  const avgPtsPerSpace = usedSpaces >= 3 ? cityPtsTotal / usedSpaces : 1.5;
+
+  // 10b) Stadtplatz-Verschwendung: wie viele 0–1-Pkt.-Nicht-Wohlstands-/Nicht-Gratis-Karten in der Stadt liegen
+  let lowValBloat = 0;
+  if (usedSpaces >= 6) {
+    for (const c of player.city) {
+      const def = catalog.cardsById.get(c.cardId);
+      if (!def) continue;
+      if (
+        (def.points ?? 0) <= 1 &&
+        def.card_type !== "Wohlstandskarte" &&
+        def.id !== "critter_wanderin" &&
+        def.id !== "construction_farm" &&
+        def.id !== "construction_kapelle"
+      ) {
+        lowValBloat += 1;
+      }
+    }
+  }
+
+  // 10c) Starke Karte (>=3 Pkt. oder Wohlstandskarte) auf Hand/Wiese, der nur noch 0–2 Ressourcen fehlen
+  let highValReachable = 0;
+  let prospSynergyPot = 0;
+  if (!player.passed && !cityFull) {
+    for (const vc of visibleCards) {
+      const def = catalog.cardsById.get(vc.cardId);
+      if (!def || (def.unique && cityIds.has(def.id))) continue;
+      let missing = 0;
+      for (const r of ALL_RESOURCES) {
+        missing += Math.max(0, (def.cost?.[r] ?? 0) - (player.resources[r] ?? 0));
+      }
+      if (missing <= 2 && ((def.points ?? 0) >= 3 || def.card_type === "Wohlstandskarte")) {
+        let est = def.points ?? 0;
+        if (def.card_type === "Wohlstandskarte") {
+          let pBonus = 2;
+          if (def.id === "construction_schloss") pBonus = commConst;
+          else if (def.id === "construction_palast") pBonus = uniqConst + 1;
+          else if (def.id === "construction_schule") pBonus = commCrit;
+          else if (def.id === "construction_theater") pBonus = uniqCrit;
+          else if (def.id === "construction_immerbaum") pBonus = prospCnt + 1;
+          else if (def.id === "critter_koenig") {
+            pBonus = player.basicEventsClaimed.length + player.specialEventsClaimed.length * 2;
+          }
+          est += pBonus;
+          prospSynergyPot = Math.max(prospSynergyPot, pBonus);
+        }
+        const reachWeight = missing === 0 ? 1.0 : missing === 1 ? 0.65 : 0.35;
+        highValReachable = Math.max(highValReachable, est * reachWeight);
+      }
+    }
+  }
+
+  // 10d) Gegner-Event-Druck: wie viele offene Spektakel ein Gegner schon fast erfüllt (Race-Signal!)
+  let eventDenial = 0;
+  if (!player.passed) {
+    for (const [evId, slot] of Object.entries(state.board.basicEvents)) {
+      if (slot.claimedBy !== null) continue;
+      const evDef = catalog.basicEventsById.get(evId);
+      const reqType = evDef?.effect_definition?.requirement?.card_type;
+      const minCnt = evDef?.effect_definition?.requirement?.min_count ?? 3;
+      if (!reqType) continue;
+      for (const opp of state.players) {
+        if (opp.playerId === playerId || opp.passed) continue;
+        const oppHave = opp.city.filter((c) => catalog.cardsById.get(c.cardId)?.card_type === reqType).length;
+        if (oppHave >= minCnt - 1) {
+          eventDenial += 1;
+          break;
+        }
+      }
+    }
+  }
+
+  // 10e) Herbst-Effizienz: Arbeiter im Herbst sinnvoll auf Events/Besuchsorte abstimmen
+  const autumnEff =
+    !player.passed && sIdx === 3
+      ? Math.min(player.availableWorkers, canBasicNow + canSpecialNow + Math.floor(player.hand.length / 3))
+      : 0;
+
+  f[i++] = avgPtsPerSpace;
+  f[i++] = lowValBloat;
+  f[i++] = highValReachable;
+  f[i++] = prospSynergyPot;
+  f[i++] = eventDenial;
+  f[i++] = autumnEff;
 
   return f;
 }

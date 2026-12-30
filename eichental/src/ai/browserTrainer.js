@@ -1,30 +1,31 @@
 // @ts-check
 /**
- * Browser-Lernmanager für KI v6 (Mini-AlphaZero: 2-Ply Beam-Search + ResNet-MLP 36→24→1).
+ * Browser-Lernmanager für KI v7 ("Schwer": AlphaZero-MCTS + ResNet-MLP 42→28→1, 1.275 Parameter).
  *
  * Verantwortlich für:
- * - Laden des vortrainierten Basismodells (`./data/ai_mlp_value_v6.json`, 949 Parameter)
+ * - Laden des vortrainierten Basismodells (`./data/ai_mlp_value_v7.json`)
  * - Persistentes Speichern & Laden der weitertrainierten Gewichte in `localStorage`
- * - Online-Lernen nach jeder Partie gegen dich mittels echter Backpropagation (`mlpModel.trainStep`)
- * - Schnelles In-Browser Self-Play-Training (+8 2-Ply-Partien auf Knopfdruck)
+ * - Online-Lernen nach jeder Partie gegen dich mittels echter Backpropagation (`model.trainStep`)
+ * - Schnelles In-Browser MCTS-Self-Play-Training (+4 MCTS-Partien auf Knopfdruck)
  */
 
 import { runMatch } from "../simulation/runner.js";
-import { createLookaheadBot } from "./lookaheadBot.js";
+import { createMctsBot } from "./mctsBot.js";
 import { createMlpValueModel } from "./mlpValue.js";
 import { VALUE_FEATURE_NAMES, extractStateFeatures } from "./stateEval.js";
 
-const STORAGE_KEY = "eichental_mlp_ai_model_v6";
+const STORAGE_KEY = "eichental_mcts_ai_model_v7";
 
 /**
- * Erzeugt den Browser-Lernmanager für KI v6 (Mini-AlphaZero).
+ * Erzeugt den Browser-Lernmanager für KI v7 (Schwer · AlphaZero-MCTS).
  */
 export function createBrowserAiManager() {
-  const model = createMlpValueModel({ hiddenDim: 24 });
+  const inputDim = VALUE_FEATURE_NAMES.length;
+  const model = createMlpValueModel({ inputDim, hiddenDim: 28 });
   let baseFlat = model.getFlatParams();
   let baseLinear = new Float64Array(model.wLin);
-  let gamesTrained = 4032;
-  let baseGamesTrained = 4032;
+  let gamesTrained = 1280;
+  let baseGamesTrained = 1280;
 
   const stats = {
     humanMatches: 0,
@@ -34,13 +35,20 @@ export function createBrowserAiManager() {
     lastChanges: /** @type {Array<{ feature: string, delta: number }>} */ ([]),
   };
 
+  function exportV7Model() {
+    const json = model.exportJson({ gamesTrained });
+    json.version = "7.0.0";
+    json.algorithm = "KI v7 (Schwer): AlphaZero-MCTS (PUCT + Gegner-Züge + ResNet-MLP 42→28→1)";
+    return json;
+  }
+
   function saveToStorage() {
     if (typeof localStorage === "undefined") return;
     try {
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
-          model: model.exportJson({ gamesTrained }),
+          model: exportV7Model(),
           stats,
         }),
       );
@@ -50,9 +58,9 @@ export function createBrowserAiManager() {
   }
 
   async function init(dataBaseUrl = "./data") {
-    // 1) Vortrainiertes v6 ResNet-MLP-Basismodell vom Server laden
+    // 1) Vortrainiertes v7 AlphaZero-MCTS-Basismodell vom Server laden
     try {
-      const res = await fetch(`${dataBaseUrl}/ai_mlp_value_v6.json`);
+      const res = await fetch(`${dataBaseUrl}/ai_mlp_value_v7.json`);
       if (res.ok) {
         const baseJson = await res.json();
         model.importJson(baseJson);
@@ -92,26 +100,26 @@ export function createBrowserAiManager() {
   }
 
   /**
-   * Erzeugt eine spielbereite KI-v6-Instanz (2-Ply Beam-Search + ResNet-MLP).
+   * Erzeugt eine spielbereite KI-v7-Instanz (AlphaZero-MCTS mit 180 Simulationen / 420ms Budget).
    * @param {string} id
    * @param {string | number} seed
    */
   function createPlayingBot(id, seed) {
-    const clone = createMlpValueModel({ hiddenDim: model.hiddenDim });
+    const clone = createMlpValueModel({ inputDim: model.inputDim, hiddenDim: model.hiddenDim });
     clone.setFlatParams(model.getFlatParams());
-    return createLookaheadBot({
+    return createMctsBot({
       id,
       mlpModel: clone,
-      depth: 2,
-      maxPly1: 18,
-      beamWidth: 5,
-      maxPly2: 7,
+      simulations: 180,
+      timeBudgetMs: 420,
+      cPuct: 0.65,
+      maxBranching: 10,
       seed,
     });
   }
 
   /**
-   * Extrahiert die 36 Zustandsmerkmale ψ(s) für das Online-Backpropagation-Lernen.
+   * Extrahiert die 42 Zustandsmerkmale ψ(s) für das Online-Backpropagation-Lernen.
    */
   function captureStateStep(state, playerId, catalog) {
     if (!state || !catalog) return null;
@@ -124,9 +132,6 @@ export function createBrowserAiManager() {
 
   /**
    * Trainiert das ResNet-MLP per Backpropagation rückwärts über eine Zustands-Trajektorie.
-   * @param {Float64Array[]} trajectory
-   * @param {number} targetValue
-   * @param {{ lrLin?: number, lrMlp?: number, gamma?: number }} [opts]
    */
   function trainTrajectory(trajectory, targetValue, opts = {}) {
     if (!trajectory || trajectory.length === 0) return;
@@ -149,7 +154,7 @@ export function createBrowserAiManager() {
   }
 
   /**
-   * Lernt nach Abschluss einer Partie per Backpropagation aus KI-v6-Zuständen UND deinen Zuständen.
+   * Lernt nach Abschluss einer Partie per Backpropagation aus KI-v7-Zuständen UND deinen Zuständen.
    */
   function learnFromMatch(matchData) {
     const beforeLin = new Float64Array(model.wLin);
@@ -199,13 +204,12 @@ export function createBrowserAiManager() {
   }
 
   /**
-   * Führt N schnelle 2-Ply Self-Play-Partien direkt im Browser aus (Antithetic Perturbation auf allen 949 Parametern).
+   * Führt N schnelle MCTS-Self-Play-Partien direkt im Browser aus (Antithetic Perturbation).
    */
-  function runQuickSelfPlay(catalog, count = 8) {
+  function runQuickSelfPlay(catalog, count = 4) {
     const beforeLin = new Float64Array(model.wLin);
-    const seedPrefix = `browser-v6-sp-${Date.now()}`;
+    const seedPrefix = `browser-v7-mcts-${Date.now()}`;
     const P = model.totalParams;
-    const inputDim = VALUE_FEATURE_NAMES.length;
 
     for (let g = 0; g < count; g += 1) {
       const cur = model.getFlatParams();
@@ -218,13 +222,13 @@ export function createBrowserAiManager() {
         wB[k] = cur[k] - eps;
       }
 
-      const mA = createMlpValueModel({ hiddenDim: model.hiddenDim });
-      const mB = createMlpValueModel({ hiddenDim: model.hiddenDim });
+      const mA = createMlpValueModel({ inputDim: model.inputDim, hiddenDim: model.hiddenDim });
+      const mB = createMlpValueModel({ inputDim: model.inputDim, hiddenDim: model.hiddenDim });
       mA.setFlatParams(wA);
       mB.setFlatParams(wB);
 
-      const b0 = createLookaheadBot({ id: "sp-a", mlpModel: mA, depth: 2, maxPly1: 10, beamWidth: 2, maxPly2: 3 });
-      const b1 = createLookaheadBot({ id: "sp-b", mlpModel: mB, depth: 2, maxPly1: 10, beamWidth: 2, maxPly2: 3 });
+      const b0 = createMctsBot({ id: "sp-a", mlpModel: mA, simulations: 45, timeBudgetMs: 0, maxBranching: 8 });
+      const b1 = createMctsBot({ id: "sp-b", mlpModel: mB, simulations: 45, timeBudgetMs: 0, maxBranching: 8 });
       const res = runMatch({ bots: [b0, b1], seed: `${seedPrefix}-${g}`, catalog, maxSteps: 900 });
 
       const s0 = res.finalScores.find((s) => s.playerId === 0)?.totalPoints ?? 0;
@@ -273,7 +277,7 @@ export function createBrowserAiManager() {
     resetToBase,
     getSnapshot() {
       return {
-        model: model.exportJson({ gamesTrained }),
+        model: exportV7Model(),
         stats: { ...stats, lastChanges: stats.lastChanges.slice() },
       };
     },

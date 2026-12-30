@@ -26,10 +26,12 @@ import { DEFAULT_VALUE_WEIGHTS, VALUE_FEATURE_NAMES, VALUE_FEATURE_SCALES, value
  * }} [options]
  */
 export function createMlpValueModel(options = {}) {
-  const inputDim = VALUE_FEATURE_NAMES.length;
+  const inputDim = options.inputDim ?? VALUE_FEATURE_NAMES.length;
   const hiddenDim = options.hiddenDim ?? 24;
 
-  const wLin = new Float64Array(valueWeightsToArray(options.linearWeights ?? DEFAULT_VALUE_WEIGHTS));
+  const fullLin = valueWeightsToArray(options.linearWeights ?? DEFAULT_VALUE_WEIGHTS);
+  const wLin = new Float64Array(inputDim);
+  wLin.set(fullLin.subarray(0, Math.min(inputDim, fullLin.length)));
   const W1 = new Float64Array(hiddenDim * inputDim);
   const b1 = new Float64Array(hiddenDim);
   const w2 = new Float64Array(hiddenDim);
@@ -191,7 +193,7 @@ export function createMlpValueModel(options = {}) {
     if (!json) return;
     if (json.weights) {
       const loaded = valueWeightsToArray(json.weights);
-      wLin.set(loaded);
+      wLin.set(loaded.subarray(0, Math.min(inputDim, loaded.length)));
     }
     if (json.mlp) {
       if (Array.isArray(json.mlp.W1) && json.mlp.W1.length === W1.length) W1.set(json.mlp.W1);

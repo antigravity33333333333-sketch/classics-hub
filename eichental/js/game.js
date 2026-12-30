@@ -6,6 +6,7 @@
 
 import { createBrowserAiManager } from "../src/ai/browserTrainer.js";
 import { createLinearTdBot } from "../src/ai/linearTdBot.js";
+import { createLookaheadBot } from "../src/ai/lookaheadBot.js";
 import { createHeuristicBot } from "../src/bots/heuristicBot.js";
 import { createRandomBot } from "../src/bots/randomBot.js";
 import { BASIC_LOCATIONS, JOURNEY_LOCATIONS } from "../src/engine/board.js";
@@ -532,11 +533,11 @@ function initBrowserApp() {
       dom.choiceOverlay.hidden = true;
       app.choiceOpenForKey = null;
 
-      // Zeichne erreichten Spielzustand ψ(s) für Mensch & KI v5 (2-Ply) auf (für Value-Learning V(s))
+      // Zeichne erreichten Spielzustand ψ(s) für Mensch & KI v7 (Schwer · MCTS) auf (für Backprop-Learning)
       const seatCtrl = app.seats[action.playerId]?.controller;
       if (
         action.type !== ActionType.RESOLVE_CHOICE &&
-        (isHuman(action.playerId) || seatCtrl === "lookahead")
+        (isHuman(action.playerId) || seatCtrl === "hard")
       ) {
         const psi = aiManager.captureStateStep(app.state, action.playerId, app.catalog);
         if (psi) {
@@ -545,14 +546,14 @@ function initBrowserApp() {
         }
       }
 
-      // Am Spielende: KI v5 (2-Ply Vorausschau) direkt aus dieser Partie lernen lassen & in localStorage speichern
+      // Am Spielende: KI v7 (Schwer · AlphaZero-MCTS) direkt aus dieser Partie lernen lassen & in localStorage speichern
       if (app.state.phase === GamePhase.GAME_END && !app.aiLearnedForMatch && app.state.finalScores) {
         app.aiLearnedForMatch = true;
         const aiTrajectories = [];
         const humanTrajectories = [];
         for (let seat = 0; seat < app.seats.length; seat += 1) {
           const traj = app.humanTrajectories[seat] ?? [];
-          if (app.seats[seat]?.controller === "lookahead") {
+          if (app.seats[seat]?.controller === "hard") {
             aiTrajectories.push({ seat, trajectory: traj });
           } else if (isHuman(seat) && traj.length > 0) {
             humanTrajectories.push({ seat, trajectory: traj });
@@ -565,7 +566,7 @@ function initBrowserApp() {
             aiTrajectories,
             humanTrajectories,
           });
-          showToast(`🧠 KI v6 (Mini-AlphaZero) hat per Backprop gelernt (${learned.gamesTrained} Partien)!`);
+          showToast(`🧠 KI v7 (Schwer · MCTS) hat per Backprop gelernt (${learned.gamesTrained} Partien)!`);
         }
       }
 
@@ -3397,7 +3398,7 @@ function initBrowserApp() {
       const i = app.seats.length;
       app.seats.push({
         name: DEFAULT_NAMES[i] ?? `Spieler ${i + 1}`,
-        controller: i === 0 ? "human" : i === 1 ? "lookahead" : "learning",
+        controller: i === 0 ? "human" : i === 1 ? "hard" : "medium",
       });
     }
     app.seats.length = count;
@@ -3412,9 +3413,10 @@ function initBrowserApp() {
       const sel = /** @type {HTMLSelectElement} */ (make("select"));
       for (const [val, label] of [
         ["human", "Mensch"],
-        ["lookahead", "Bot: KI v6 (Mini-AlphaZero, 2-Ply + MLP)"],
-        ["learning", "Bot: KI v4 (Linear)"],
-        ["heuristic", "Bot: Heuristik"],
+        ["hard", "Bot: Schwer (KI v7 · AlphaZero-MCTS)"],
+        ["medium", "Bot: Mittel (KI v6 · 2-Ply + MLP)"],
+        ["easy", "Bot: Leicht (KI v4 · Linear)"],
+        ["heuristic", "Bot: Einsteiger (Heuristik)"],
         ["random", "Bot: Zufall"],
       ]) {
         const opt = make("option", "", label);
@@ -3500,17 +3502,27 @@ function initBrowserApp() {
     app.bots = app.seats.map((s, idx) => {
       if (s.controller === "human") return null;
       const b =
-        s.controller === "lookahead"
-          ? aiManager.createPlayingBot(`lookahead#${idx}`, app.gameSeed)
-          : s.controller === "learning"
-            ? (() => {
-                const lin = createLinearTdBot({ id: `linear#${idx}`, epsilon: 0, recordTrajectory: false });
-                if (app.linearModel) lin.importModel(app.linearModel);
-                return lin;
-              })()
-            : s.controller === "random"
-              ? createRandomBot({ id: `random#${idx}`, seed: app.gameSeed })
-              : createHeuristicBot({ id: `heuristic#${idx}`, seed: app.gameSeed });
+        s.controller === "hard"
+          ? aiManager.createPlayingBot(`mcts-v7#${idx}`, app.gameSeed)
+          : s.controller === "medium"
+            ? createLookaheadBot({
+                id: `v6-med#${idx}`,
+                modelJson: app.mediumModel,
+                depth: 2,
+                maxPly1: 18,
+                beamWidth: 5,
+                maxPly2: 7,
+                seed: app.gameSeed,
+              })
+            : s.controller === "easy"
+              ? (() => {
+                  const lin = createLinearTdBot({ id: `v4-easy#${idx}`, epsilon: 0, recordTrajectory: false });
+                  if (app.linearModel) lin.importModel(app.linearModel);
+                  return lin;
+                })()
+              : s.controller === "random"
+                ? createRandomBot({ id: `random#${idx}`, seed: app.gameSeed })
+                : createHeuristicBot({ id: `heuristic#${idx}`, seed: app.gameSeed });
       b.reset?.(idx, app.gameSeed);
       return b;
     });
@@ -3885,8 +3897,8 @@ function initBrowserApp() {
     const maxAbs = Math.max(0.25, ...entries.map(([, v]) => Math.abs(v)));
 
     openModal({
-      title: "🧠 KI v6 (Mini-AlphaZero) — Lern-Monitor",
-      desc: `${model.algorithm} (${model.architecture?.totalParams ?? 949} Parameter) · lernt nach jeder Partie per Backpropagation & speichert lokal im Browser.`,
+      title: "🧠 KI v7 (Schwer · AlphaZero-MCTS) — Lern-Monitor",
+      desc: `${model.algorithm} (${model.architecture?.totalParams ?? 1275} Parameter) · lernt nach jeder Partie per Backpropagation & speichert lokal im Browser.`,
       cancellable: true,
       confirmText: null,
       onConfirm: null,
@@ -3943,15 +3955,15 @@ function initBrowserApp() {
         );
 
         const actionsRow = make("div", "ai-monitor-actions");
-        const trainBtn = make("button", "btn btn-primary btn-sm", "⚡ +8 2-Ply Self-Play-Spiele trainieren");
+        const trainBtn = make("button", "btn btn-primary btn-sm", "⚡ +4 MCTS Self-Play-Spiele trainieren");
         trainBtn.type = "button";
         trainBtn.addEventListener("click", () => {
           if (!app.catalog) return;
           trainBtn.disabled = true;
-          trainBtn.textContent = "Trainiere 8 2-Ply-Partien…";
+          trainBtn.textContent = "Trainiere 4 MCTS-Partien…";
           setTimeout(() => {
-            const res = aiManager.runQuickSelfPlay(app.catalog, 8);
-            showToast(`🧠 8 2-Ply Self-Play-Partien abgeschlossen (${res.gamesTrained} Partien)!`);
+            const res = aiManager.runQuickSelfPlay(app.catalog, 4);
+            showToast(`🧠 4 MCTS Self-Play-Partien abgeschlossen (${res.gamesTrained} Partien)!`);
             openAiMonitorModal();
           }, 30);
         });
@@ -3963,7 +3975,7 @@ function initBrowserApp() {
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
-          a.download = "eichental_ai_v6_mlp.json";
+          a.download = "eichental_ai_v7_mcts.json";
           a.click();
           URL.revokeObjectURL(url);
         });
@@ -3972,7 +3984,7 @@ function initBrowserApp() {
         resetBtn.type = "button";
         resetBtn.addEventListener("click", () => {
           aiManager.resetToBase();
-          showToast("KI v6 (Mini-AlphaZero) auf Basismodell zurückgesetzt.");
+          showToast("KI v7 (Schwer · MCTS) auf Basismodell zurückgesetzt.");
           openAiMonitorModal();
         });
 
@@ -3991,12 +4003,16 @@ function initBrowserApp() {
   Promise.all([
     loadCatalogFromUrls("./data"),
     aiManager.init("./data"),
+    fetch("./data/ai_mlp_value_v6.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null),
     fetch("./data/ai_linear_weights.json")
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null),
   ])
-    .then(([cat, , linearJson]) => {
+    .then(([cat, , mediumJson, linearJson]) => {
       app.catalog = cat;
+      app.mediumModel = mediumJson;
       app.linearModel = linearJson;
     })
     .catch((err) => {
