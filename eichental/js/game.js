@@ -1885,9 +1885,94 @@ function initBrowserApp() {
   }
 
   // --- Card Rendering (Eichental-Aufbau im Hochformat 5:7 mit eigenem Waldtal-Stil) ---
+  /**
+   * Berechnet für die Endwertung exakt, wie viele Gesamtpunkte eine einzelne Stadtkarte
+   * beigesteuert hat (Basispunkte + Punkte-Marker auf der Karte + Wohlstandsbonus).
+   */
+  function computeCityCardEndgamePoints(player, card, cardIndex) {
+    const def = app.catalog.cardsById.get(card.cardId);
+    const base = def?.points ?? 0;
+    const tokens = card.pointTokens ?? 0;
+    let prosperity = 0;
+
+    let husbands = 0;
+    let prosperityCards = 0;
+    let uniqueConstructions = 0;
+    let commonConstructions = 0;
+    let uniqueCritters = 0;
+    let commonCritters = 0;
+
+    for (const c of player.city) {
+      const d = app.catalog.cardsById.get(c.cardId);
+      if (!d) continue;
+      if (c.cardId === "critter_ehemann") husbands += 1;
+      if (d.card_type === "Wohlstandskarte") prosperityCards += 1;
+      if (d.category === "construction") {
+        if (d.unique) uniqueConstructions += 1;
+        else commonConstructions += 1;
+      } else if (d.category === "critter") {
+        if (d.unique) uniqueCritters += 1;
+        else commonCritters += 1;
+      }
+    }
+
+    switch (card.cardId) {
+      case "critter_ehefrau": {
+        let wifeOrdinal = 0;
+        for (let idx = 0; idx <= cardIndex; idx += 1) {
+          if (player.city[idx].cardId === "critter_ehefrau") wifeOrdinal += 1;
+        }
+        if (wifeOrdinal <= husbands) prosperity = 3;
+        break;
+      }
+      case "critter_architekt":
+        prosperity = Math.min(6, (player.resources.harz ?? 0) + (player.resources.kiesel ?? 0));
+        break;
+      case "critter_koenig":
+        prosperity = player.basicEventsClaimed.length * 1 + player.specialEventsClaimed.length * 2;
+        break;
+      case "construction_immerbaum":
+        prosperity = prosperityCards;
+        break;
+      case "construction_palast":
+        prosperity = uniqueConstructions;
+        break;
+      case "construction_schloss":
+        prosperity = commonConstructions;
+        break;
+      case "construction_schule":
+        prosperity = commonCritters;
+        break;
+      case "construction_theater":
+        prosperity = uniqueCritters;
+        break;
+      default:
+        break;
+    }
+
+    const total = base + tokens + prosperity;
+    const parts = [`${base} Basis`];
+    if (tokens > 0) parts.push(`+${tokens} Marker`);
+    if (prosperity > 0) parts.push(`+${prosperity} Wohlstand`);
+    return {
+      total,
+      base,
+      tokens,
+      prosperity,
+      breakdown: `Gesamt: ${total} Pkt. (${parts.join(" ")})`,
+    };
+  }
+
   function buildWoodlandCardElement(
     cardInst,
-    { playable = false, freeTag = false, extraTags = [], inspect = false, workerSlotInfo = null } = {},
+    {
+      playable = false,
+      freeTag = false,
+      extraTags = [],
+      inspect = false,
+      workerSlotInfo = null,
+      endgamePoints = null,
+    } = {},
   ) {
     const def = app.catalog.cardsById.get(cardInst.cardId);
     const tag = inspect ? "div" : "button";
@@ -2010,6 +2095,15 @@ function initBrowserApp() {
 
     // Live-Status-Badges (⭐ Marker auf Karte, Besetzt, Kostenlos, Lager, 🐾 Ort nutzen) direkt sichtbar über dem Artwork
     const foot = make("div", "ev-card-status-row");
+    if (endgamePoints !== null) {
+      const eg = make(
+        "span",
+        `ev-card-endgame-badge${endgamePoints.total < 0 ? " is-negative" : ""}`,
+        `🏆 ${endgamePoints.total} Pkt.`,
+      );
+      eg.title = endgamePoints.breakdown;
+      foot.appendChild(eg);
+    }
     if (freeTag) {
       const ft = make("span", "mini-tag mini-tag-free");
       ft.append(createIcon("occupied"), make("span", "", "Kostenlos"));
@@ -2058,9 +2152,23 @@ function initBrowserApp() {
 
   function renderCardTile(
     cardInst,
-    { playable = false, freeTag = false, extraTags = [], workerSlotInfo = null, onClick = null },
+    {
+      playable = false,
+      freeTag = false,
+      extraTags = [],
+      workerSlotInfo = null,
+      endgamePoints = null,
+      onClick = null,
+    },
   ) {
-    const elCard = buildWoodlandCardElement(cardInst, { playable, freeTag, extraTags, workerSlotInfo, inspect: false });
+    const elCard = buildWoodlandCardElement(cardInst, {
+      playable,
+      freeTag,
+      extraTags,
+      workerSlotInfo,
+      endgamePoints,
+      inspect: false,
+    });
     elCard.addEventListener("click", onClick ?? (() => openCardInspectModal(cardInst)));
     return elCard;
   }
@@ -2712,11 +2820,13 @@ function initBrowserApp() {
     if (self.city.length === 0) {
       dom.selfCity.appendChild(make("p", "muted", "Noch keine Karten in deiner Stadt."));
     }
-    for (const card of self.city) {
+    const isGameEnd = obs.phase === GamePhase.GAME_END;
+    for (let cIdx = 0; cIdx < self.city.length; cIdx += 1) {
+      const card = self.city[cIdx];
       const canWork = humanTurn && legalOwnDest.has(card.instanceId);
       const tags = [];
       if (card.occupiedToken) tags.push("Besetzt");
-      if (card.pointTokens > 0) tags.push(`⭐ ${card.pointTokens}`);
+      if (card.pointTokens > 0 && !isGameEnd) tags.push(`⭐ ${card.pointTokens}`);
       const storedText = formatCostShort(card.storedResources);
       if (storedText !== "0") tags.push(`Vorrat: ${storedText}`);
       if (card.tuckedCount > 0) tags.push(`Darunter: ${card.tuckedCount}`);
@@ -2727,6 +2837,7 @@ function initBrowserApp() {
           playable: canWork,
           extraTags: tags,
           workerSlotInfo: getCardWorkerSlotInfo(card, self.city),
+          endgamePoints: isGameEnd ? computeCityCardEndgamePoints(self, card, cIdx) : null,
           onClick: canWork
             ? () => {
               if (card.cardId === "construction_ausguck") {
@@ -2989,7 +3100,8 @@ function initBrowserApp() {
       if (p.city.length === 0) {
         miniGrid.appendChild(make("span", "muted small", "Noch keine Karten in der Stadt."));
       }
-      for (const c of p.city) {
+      for (let cIdx = 0; cIdx < p.city.length; cIdx += 1) {
+        const c = p.city[cIdx];
         const canVisit =
           humanTurn &&
           obs.legalActions.some(
@@ -3000,13 +3112,14 @@ function initBrowserApp() {
           );
         const tags = [];
         if (c.occupiedToken) tags.push("Besetzt");
-        if (c.pointTokens > 0) tags.push(`⭐ ${c.pointTokens}`);
+        if (c.pointTokens > 0 && !isGameEnd) tags.push(`⭐ ${c.pointTokens}`);
         if (canVisit) tags.push("🐾 Besuchen");
 
         const miniCard = renderCardTile(c, {
           playable: canVisit,
           extraTags: tags,
           workerSlotInfo: getCardWorkerSlotInfo(c, p.city),
+          endgamePoints: isGameEnd ? computeCityCardEndgamePoints(p, c, cIdx) : null,
           onClick: canVisit
             ? () =>
                 dispatch({
