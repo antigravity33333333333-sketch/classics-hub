@@ -414,6 +414,20 @@ function resolveChoiceForBot(obs, choice, catalog, nextFloat, greedy, pickBestRe
       };
     }
 
+    case ChoiceType.UNDERTAKER_TAKE_MEADOW: {
+      return {
+        ...base,
+        takeMeadowInstanceId: obs.meadow[0]?.instanceId ?? null,
+      };
+    }
+
+    case ChoiceType.RANGER_MOVE_WORKER: {
+      const list = choice.placedWorkers ?? [];
+      if (list.length === 0) return { ...base, skip: true };
+      const pick = greedy ? list[0] : list[Math.floor(nextFloat() * list.length)];
+      return { ...base, from: pick.from };
+    }
+
     case ChoiceType.POST_OFFICE_EXCHANGE: {
       const giveCount = Math.min(2, self.hand.length);
       return {

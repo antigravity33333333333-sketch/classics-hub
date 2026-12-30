@@ -1630,6 +1630,32 @@ function initBrowserApp() {
         break;
       }
 
+      case ChoiceType.RANGER_MOVE_WORKER: {
+        const list = choice.placedWorkers ?? [];
+        openModal({
+          title: "🌲 Forsthüter — 1 eingesetzten Arbeiter umsetzen",
+          desc: "Wähle einen deiner aktuell eingesetzten Arbeiter, um ihn zurückzunehmen und sofort an einem beliebigen freien Ort neu einzusetzen:",
+          cancellable: false,
+          confirmText: null,
+          onConfirm: null,
+          buildBody(container) {
+            const btnList = make("div", "choice-btn-list");
+            for (const item of list) {
+              const btn = make("button", "btn btn-primary", `🐾 ${item.label}`);
+              btn.type = "button";
+              btn.addEventListener("click", () => dispatch({ ...base, from: item.from }));
+              btnList.appendChild(btn);
+            }
+            const skipBtn = make("button", "btn btn-ghost", "Keinen Arbeiter umsetzen");
+            skipBtn.type = "button";
+            skipBtn.addEventListener("click", () => dispatch({ ...base, skip: true }));
+            btnList.appendChild(skipBtn);
+            container.appendChild(btnList);
+          },
+        });
+        break;
+      }
+
       case ChoiceType.SPECIAL_EVENT_TUCK_HAND:
       case ChoiceType.SPECIAL_EVENT_TUCK_CITY: {
         const isHand = choice.type === ChoiceType.SPECIAL_EVENT_TUCK_HAND;
@@ -2092,6 +2118,9 @@ function initBrowserApp() {
         dom.resultOverlay.hidden = false;
       });
       dom.turnBanner.appendChild(showResBtn);
+    } else if (obs.rangerBonusTurn === obs.viewerId) {
+      dom.turnBanner.textContent =
+        "🌲 Forsthüter-Bonus: Setze deinen zurückgenommenen Arbeiter jetzt direkt auf dem Spielbrett an einem freien Ort ein!";
     } else {
       dom.turnBanner.textContent = humanTurn
         ? "Du bist am Zug: Setze 1 Arbeiter ein, spiele 1 Karte aus oder bereite dich auf die nächste Jahreszeit vor."

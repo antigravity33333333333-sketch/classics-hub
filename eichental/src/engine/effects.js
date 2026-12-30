@@ -621,6 +621,14 @@ export function resolvePendingChoice(state, action, catalog, rng, helpers, event
       break;
     }
 
+    case ChoiceType.RANGER_MOVE_WORKER: {
+      if (!action.skip && action.from) {
+        helpers.recallSingleWorker(state, choice.playerId, action.from);
+        state.rangerBonusTurn = choice.playerId;
+      }
+      break;
+    }
+
     case ChoiceType.POST_OFFICE_EXCHANGE: {
       const giveIds = /** @type {string[]} */ (action.giveInstanceIds ?? []);
       const activeOpps = getActiveOpponents(state, choice.playerId);

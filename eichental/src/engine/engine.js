@@ -252,6 +252,75 @@ function recallNonPermanentWorkers(state, playerId) {
 }
 
 /**
+ * Sammelt alle aktuell beweglichen (nicht-permanenten) eigenen Arbeiter eines Spielers
+ * für die Forsthüter-Aktion (`ChoiceType.RANGER_MOVE_WORKER`).
+ * @param {GameState} state
+ * @param {number} playerId
+ * @param {Readonly<CardCatalog>} catalog
+ */
+function listRecallableWorkers(state, playerId, catalog) {
+  /** @type {Array<{ from: Record<string, any>, label: string }>} */
+  const list = [];
+
+  for (const loc of BASIC_LOCATIONS) {
+    const arr = state.board.basicLocations[loc.id] ?? [];
+    if (arr.includes(playerId)) {
+      list.push({ from: { zone: "basic", locationId: loc.id }, label: `Standardort: ${loc.name ?? loc.id}` });
+    }
+  }
+
+  for (const fl of state.board.forestLocations) {
+    if (fl.workers.includes(playerId)) {
+      const fDef = catalog.forestById.get(fl.cardId);
+      list.push({
+        from: { zone: "forest", forestCardId: fl.cardId },
+        label: `Zusatzort: ${fDef?.name ?? fl.cardId}`,
+      });
+    }
+  }
+
+  if (state.board.havenWorkers.includes(playerId)) {
+    list.push({ from: { zone: "haven" }, label: "Das Lagerfeuer" });
+  }
+
+  for (const [evId, slot] of Object.entries(state.board.basicEvents)) {
+    if (slot.workerPlayerId === playerId) {
+      const evDef = catalog.basicEventsById.get(evId);
+      list.push({
+        from: { zone: "basic_event", eventId: evId },
+        label: `Spektakel: ${evDef?.name ?? evId}`,
+      });
+    }
+  }
+
+  for (const [evId, slot] of Object.entries(state.board.specialEvents)) {
+    if (slot.workerPlayerId === playerId) {
+      const evDef = catalog.specialEventsById.get(evId);
+      list.push({
+        from: { zone: "special_event", eventId: evId },
+        label: `Bonuskarte: ${evDef?.name ?? evId}`,
+      });
+    }
+  }
+
+  for (const owner of state.players) {
+    for (const cityCard of owner.city) {
+      const movable = cityCard.workers.some((w) => w.playerId === playerId && !w.permanent);
+      if (movable) {
+        const cDef = catalog.cardsById.get(cityCard.cardId);
+        const ownerSuffix = owner.playerId === playerId ? "eigene Stadt" : `Spieler ${owner.playerId + 1}`;
+        list.push({
+          from: { zone: "card", ownerPlayerId: owner.playerId, cardInstanceId: cityCard.instanceId },
+          label: `Zielkarte: ${cDef?.name ?? cityCard.cardId} (${ownerSuffix})`,
+        });
+      }
+    }
+  }
+
+  return list;
+}
+
+/**
  * Entfernt genau 1 nicht-permanenten Arbeiter von einem angegebenen Ort
  * (für Waldläufer und „Eine erfolgreiche Stadt“).
  * @param {GameState} state
@@ -568,6 +637,19 @@ function addCardInstanceToCityAndTrigger(state, playerId, inst, catalog, rng, ev
         } else {
           throw new Error(`Ungültige Waldläufer-Zielzone: "${dest.zone}".`);
         }
+      } else {
+        const placedWorkers = listRecallableWorkers(state, playerId, catalog);
+        if (placedWorkers.length > 0) {
+          state.effectQueue.push({
+            kind: "choice",
+            choice: {
+              type: ChoiceType.RANGER_MOVE_WORKER,
+              playerId,
+              sourceCardId: inst.cardId,
+              placedWorkers,
+            },
+          });
+        }
       }
       break;
     }
@@ -842,6 +924,7 @@ export function createGame({ numPlayers, seed, catalog = loadCatalogFromDisk() }
     players,
     pendingChoice: null,
     effectQueue: [],
+    rangerBonusTurn: null,
     finalScores: null,
     winners: [],
   };
@@ -1008,6 +1091,11 @@ export function getLegalActions(state, catalog = loadCatalogFromDisk()) {
     }
   }
 
+  // Bei aktivem Forsthüter-Bonus-Zug sind ausschließlich Arbeiter-Einsatzaktionen erlaubt
+  if (state.rangerBonusTurn === playerId) {
+    return actions;
+  }
+
   // 2) Karte ausspielen (Hand oder Wiese)
   /** @param {"hand" | "meadow"} source @param {CardInstance[]} list */
   const collectPlayable = (source, list) => {
@@ -1100,7 +1188,7 @@ export function applyAction(prevState, action, catalog = loadCatalogFromDisk()) 
     }
     resolvePendingChoice(state, action, catalog, rng, effectHelpers, events);
     state.rngState = rng.getState();
-    if (state.pendingChoice === null) {
+    if (state.pendingChoice === null && state.rangerBonusTurn !== state.currentPlayer) {
       advanceTurnOrEndGame(state, catalog, events);
     }
     return { state, events };
@@ -1664,8 +1752,13 @@ export function applyAction(prevState, action, catalog = loadCatalogFromDisk()) 
       throw new Error(`Unbekannter Aktionstyp: "${action.type}".`);
   }
 
+  // Forsthüter-Bonus-Zug ist nach dem Einsetzen des zurückgenommenen Arbeiters verbraucht
+  if (state.rangerBonusTurn === playerId) {
+    state.rangerBonusTurn = null;
+  }
+
   state.rngState = rng.getState();
-  if (state.pendingChoice === null) {
+  if (state.pendingChoice === null && state.rangerBonusTurn !== state.currentPlayer) {
     advanceTurnOrEndGame(state, catalog, events);
   }
   return { state, events };
