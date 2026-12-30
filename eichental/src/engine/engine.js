@@ -1600,6 +1600,12 @@ export function applyAction(prevState, action, catalog = loadCatalogFromDisk()) 
       // Sonderfall Narr: landet in fremder Stadt (auch wenn Gegner gepasst hat)
       const isFool = inst.cardId === "critter_narr";
       let targetOwnerId = playerId;
+      const freesCitySlot =
+        action.paymentMode === "resources" &&
+        (action.playAbility?.type === "dungeon" ||
+          action.playAbility?.type === "crane" ||
+          action.playAbility?.type === "innkeeper");
+
       if (isFool) {
         const oppId = action.targetOpponentId;
         if (
@@ -1622,7 +1628,7 @@ export function applyAction(prevState, action, catalog = loadCatalogFromDisk()) 
           if (!hasOtherConstruction) {
             throw new Error("Ruine darf nicht gespielt werden, wenn kein anderes Bauwerk ausliegt.");
           }
-        } else if (!canAddCardToCity(player.city, def)) {
+        } else if (!freesCitySlot && !canAddCardToCity(player.city, def)) {
           throw new Error(
             `Karte "${def.name}" kann nicht in die Stadt gelegt werden (Limitierung/Platz).`,
           );
@@ -1644,6 +1650,13 @@ export function applyAction(prevState, action, catalog = loadCatalogFromDisk()) 
         host.occupiedToken = true;
       } else if (action.paymentMode === "resources") {
         const finalCost = resolvePlayAbilityCost(state, player, def, action, catalog);
+        if (freesCitySlot && !isFool && inst.cardId !== "construction_ruine") {
+          if (!canAddCardToCity(player.city, def)) {
+            throw new Error(
+              `Karte "${def.name}" kann nicht in die Stadt gelegt werden (Limitierung/Platz).`,
+            );
+          }
+        }
         spendResources(player, finalCost);
 
         // Sonderregel Hirtin (Eichental-Katalog S. 6): Gezahlte Ressourcen gehen an 1 andere Person!

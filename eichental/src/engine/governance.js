@@ -186,6 +186,13 @@ export function resolvePlayAbilityCost(state, player, cardDef, action, catalog) 
         throw new Error("Der Waldläufer darf nicht als zweites Wesen unter das Verlies gelegt werden.");
       }
       player.city.splice(prisonerIdx, 1);
+      // Falls auf dem eingesperrten Wesen (z. B. Waldkönigin) ein nicht-permanenter Arbeiter stand,
+      // auf den Kerker retten, damit er beim nächsten Saisonwechsel sauber zurückkehrt.
+      for (const w of prisoner.workers ?? []) {
+        if (!w.permanent) {
+          dungeon.workers.push({ playerId: w.playerId, permanent: false });
+        }
+      }
       dungeon.tuckedCards.push({ instanceId: prisoner.instanceId, cardId: prisoner.cardId });
       return applyResourceDiscount(baseCost, ability.discountAllocation ?? {}, 3);
     }
