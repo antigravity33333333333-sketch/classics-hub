@@ -896,62 +896,11 @@ function initBrowserApp() {
           }
         }
 
-        let rangerFromSel = null;
-        let rangerToSel = null;
-        const rangerWorkers = def.id === "critter_waldlaeufer" ? listRecallableOwnWorkers(obs) : [];
-        const rangerTargets = [];
-        if (def.id === "critter_waldlaeufer" && rangerWorkers.length > 0) {
-          for (const bl of BASIC_LOCATIONS) {
-            const occ = obs.board.basicLocations[bl.id] ?? [];
-            if (bl.shared || occ.length === 0) {
-              rangerTargets.push({ label: `Standardort: ${bl.name}`, to: { zone: "basic", locationId: bl.id } });
-            }
-          }
-          for (const fl of obs.board.forestLocations) {
-            if (fl.workers.length < fl.maxSlots && !fl.workers.includes(obs.viewerId)) {
-              const fDef = app.catalog.forestById.get(fl.cardId);
-              if (
-                fl.cardId !== "forest_01_kopiere_einfachen_ort" &&
-                fl.cardId !== "forest_04_abwerfen_fuer_ressourcen" &&
-                fl.cardId !== "forest_05_zwei_karten_eine_ressource" &&
-                fl.cardId !== "forest_06_zwei_beliebige_ressourcen" &&
-                fl.cardId !== "forest_08_abwerfen_und_doppelt_ziehen"
-              ) {
-                rangerTargets.push({ label: `Zusatzort: ${fDef?.name ?? fl.cardId}`, to: { zone: "forest", forestCardId: fl.cardId } });
-              }
-            }
-          }
-          if (rangerTargets.length > 0) {
-            rangerFromSel = make("select");
-            const noMove = make("option", "", "Keinen Arbeiter umsetzen");
-            noMove.value = "";
-            rangerFromSel.appendChild(noMove);
-            rangerWorkers.forEach((w, idx) => {
-              const o = make("option", "", `Umsetzen von: ${w.label}`);
-              o.value = String(idx);
-              rangerFromSel.appendChild(o);
-            });
-            rangerToSel = make("select");
-            rangerTargets.forEach((t, idx) => {
-              const o = make("option", "", `→ Ziel: ${t.label}`);
-              o.value = String(idx);
-              rangerToSel.appendChild(o);
-            });
-            wrap.append(make("div", "muted small", "Forsthüter — Optional 1 Arbeiter umsetzen:"), rangerFromSel, rangerToSel);
-          }
-        }
-
         const extraFields = (isFree) => {
           const extra = {};
           if (narrSel) extra.targetOpponentId = Number(narrSel.value);
           if (ruinsSel) extra.ruinsTargetInstanceId = ruinsSel.value;
           if (hirtinSel && !isFree) extra.payToOpponentId = Number(hirtinSel.value);
-          if (rangerFromSel && rangerFromSel.value !== "" && rangerToSel) {
-            extra.rangerMove = {
-              from: rangerWorkers[Number(rangerFromSel.value)].from,
-              to: rangerTargets[Number(rangerToSel.value)].to,
-            };
-          }
           return extra;
         };
 
@@ -2919,18 +2868,20 @@ function initBrowserApp() {
         if (!self.city.some((c) => app.catalog.cardsById.get(c.cardId)?.category === "construction")) return false;
       } else {
         if (def.unique && self.city.some((c) => c.cardId === def.id)) return false;
-        const usedSpaces = getUsedCitySpaces(self.city);
-        const takesNoSpace =
-          def.id === "critter_wanderin" ||
-          (def.id === "critter_ehefrau" &&
-            self.city.filter((c) => c.cardId === "critter_ehemann").length >
-              self.city.filter((c) => c.cardId === "critter_ehefrau").length) ||
-          (def.id === "critter_ehemann" &&
-            self.city.filter((c) => c.cardId === "critter_ehefrau").length >
-              self.city.filter((c) => c.cardId === "critter_ehemann").length);
-        if (!takesNoSpace && usedSpaces >= 15) return false;
       }
+      const usedSpaces = getUsedCitySpaces(self.city);
+      const takesNoSpace =
+        def.id === "critter_wanderin" ||
+        (def.id === "critter_ehefrau" &&
+          self.city.filter((c) => c.cardId === "critter_ehemann").length >
+            self.city.filter((c) => c.cardId === "critter_ehefrau").length) ||
+        (def.id === "critter_ehemann" &&
+          self.city.filter((c) => c.cardId === "critter_ehefrau").length >
+            self.city.filter((c) => c.cardId === "critter_ehemann").length);
+      const cityFull = def.id !== "critter_narr" && !takesNoSpace && usedSpaces >= 15;
+
       const { affordable: aff3 } = computeOptimalDiscount(def.cost, self.resources, 3);
+      // Schankwirt, Holzkran & Kerker machen beim Ausspielen 1 Stadtplatz frei -> auch bei 15/15 erlaubt!
       if (aff3 && def.category === "critter" && self.city.some((c) => c.cardId === "critter_gastwirt")) return true;
       if (aff3 && def.category === "construction" && self.city.some((c) => c.cardId === "construction_kran")) return true;
       const dungeon = self.city.find((c) => c.cardId === "construction_verlies");
@@ -2944,6 +2895,7 @@ function initBrowserApp() {
         });
         if (hasPrisoner) return true;
       }
+      if (cityFull) return false;
       if (self.city.some((c) => c.cardId === "critter_richterin")) {
         let deficit = 0;
         let surplus = 0;
