@@ -513,6 +513,15 @@ function renderPortTileCompact(tile) {
   return tile.name;
 }
 
+function renderDestBonus(tile, isFirst) {
+  const val = isFirst ? tile.first : tile.other;
+  if (tile.kind === "instant_reward") {
+    return `⚡+${val}${renderIconHtml("reward")}`;
+  }
+  const sym = tile.per === "building" ? "🏛️" : tile.per === "ship" ? "⛵" : renderIconHtml("amphora");
+  return `+${val}/${sym}`;
+}
+
 function renderMap(viewIdx, localTurn) {
   const st = app.state;
   const nodes = app.catalog.board.map.nodes;
@@ -580,10 +589,28 @@ function renderMap(viewIdx, localTurn) {
       let subHtml = "";
       if (n.kind === "destination") {
         const dest = st.board.destinations[n.destSlot];
-        const arrivalsHtml = dest.arrivals
-          .map((pi, idx) => `<span class="disc-pip" style="background:${st.players[pi].color}" title="${idx === 0 ? "1. Platz" : "2.+"}: ${st.players[pi].name}"></span>`)
-          .join("");
-        subHtml = `<div class="node-sub" title="${dest.tile.desc}">🏆 ${dest.tile.kind === "instant_reward" ? "+3/+2 Bel." : `+3/+2 ${dest.tile.per.slice(0, 3)}`} ${arrivalsHtml}</div>`;
+        const firstIdx = dest.arrivals.length > 0 ? dest.arrivals[0] : null;
+        const otherIdxs = dest.arrivals.slice(1);
+        const firstPip = firstIdx !== null
+          ? `<span class="dest-player-tag" style="background:${st.players[firstIdx].color}" title="1. Platz: ${escapeHtml(st.players[firstIdx].name)}">${escapeHtml(st.players[firstIdx].name.slice(0, 3))}</span>`
+          : `<span class="dest-slot-empty">○</span>`;
+        const otherPips = otherIdxs.length > 0
+          ? otherIdxs.map((pi) => `<span class="dest-player-tag" style="background:${st.players[pi].color}" title="2.+ Platz: ${escapeHtml(st.players[pi].name)}">${escapeHtml(st.players[pi].name.slice(0, 3))}</span>`).join("")
+          : `<span class="dest-slot-empty">○</span>`;
+        subHtml = `
+          <div class="dest-split" data-tip-title="🏆 Zielfeld: ${escapeHtml(n.name)}" data-tip-sub="1. Ankunft oben · Weitere unten" data-tip-body="${escapeHtml(dest.tile.desc)}">
+            <div class="dest-tier dest-tier-1">
+              <span class="dest-tier-rank">1.</span>
+              <span class="dest-tier-val">${renderDestBonus(dest.tile, true)}</span>
+              <span class="dest-tier-players">${firstPip}</span>
+            </div>
+            <div class="dest-tier dest-tier-2">
+              <span class="dest-tier-rank">2.+</span>
+              <span class="dest-tier-val">${renderDestBonus(dest.tile, false)}</span>
+              <span class="dest-tier-players">${otherPips}</span>
+            </div>
+          </div>
+        `;
       }
 
       const portIds = [...(n.startPorts || []), ...(n.tradePorts || [])];
