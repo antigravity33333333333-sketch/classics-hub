@@ -445,26 +445,24 @@ function initBrowserApp() {
       if (!summary) continue;
 
       const isActor = pid === action.playerId;
+      const handTag = cardDiff !== 0 ? ` [Hand: ${b.handCount} → ${a.hand.length}]` : "";
       if (!isActor) {
-        // Ein anderer Spieler erhielt etwas (z. B. Einsiedler, Abtei, Lehrer, offene Zielkarte)
-        app.logs.unshift(`🎁 ${playerName(pid)}: ${summary}${sourceTag}.`);
+        // Ein anderer Spieler erhielt/verlor etwas (z. B. Einsiedler, Abtei, Lehrer, offene Zielkarte)
+        app.logs.unshift(`🎁 ${playerName(pid)}: ${summary}${handTag}${sourceTag}.`);
       } else if (action.type === ActionType.RESOLVE_CHOICE) {
         const prefix = tokDiff > 0 || cardTokDiff > 0 ? "⭐" : "✨";
-        app.logs.unshift(`${prefix} ${playerName(pid)}${sourceTag}: ${summary}.`);
+        app.logs.unshift(`${prefix} ${playerName(pid)}${sourceTag}: ${summary}${handTag}.`);
       } else if (action.type === ActionType.PREPARE_FOR_SEASON) {
-        app.logs.unshift(`🌿 Ertrag ${playerName(pid)}: ${summary}.`);
+        app.logs.unshift(`🌿 Ertrag ${playerName(pid)}: ${summary}${handTag}.`);
       } else if (tokDiff > 0 || cardTokDiff > 0) {
-        app.logs.unshift(`⭐ ${playerName(pid)}: ${summary}${sourceTag}.`);
-      } else if (
-        action.type === ActionType.PLACE_WORKER_BASIC ||
-        action.type === ActionType.PLACE_WORKER_FOREST ||
-        action.type === ActionType.PLACE_WORKER_HAVEN ||
-        action.type === ActionType.PLACE_WORKER_CARD
-      ) {
-        app.logs.unshift(`↳ ${playerName(pid)}: ${summary}.`);
+        app.logs.unshift(`⭐ ${playerName(pid)}: ${summary}${handTag}${sourceTag}.`);
+      } else {
+        // Lückenlos für ALLE Aktionen: PLAY_CARD (inkl. Chronist/Pfadfinderin/Rummelplatz/Kosten),
+        // PLACE_WORKER_JOURNEY (-Karten), CLAIM_EVENT, BASIC/FOREST/HAVEN/CARD!
+        app.logs.unshift(`↳ ${playerName(pid)}: ${summary}${handTag}.`);
       }
     }
-    if (app.logs.length > 120) app.logs.length = 120;
+    if (app.logs.length > 400) app.logs.length = 400;
   }
 
   function appendEvents(events) {
@@ -495,7 +493,7 @@ function initBrowserApp() {
       }
       if (text) app.logs.unshift(text);
     }
-    if (app.logs.length > 120) app.logs.length = 120;
+    if (app.logs.length > 400) app.logs.length = 400;
   }
 
   function dispatch(action) {
