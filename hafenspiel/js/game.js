@@ -627,7 +627,7 @@ function renderMap(viewIdx, localTurn) {
             p.constructionBuilt < app.catalog.board.constructionTrack.length &&
             !port.discs.includes(viewIdx) &&
             hasReachedOrPassed(st, app.catalog, viewIdx, port.nodeId);
-          return `<div class="port-tile-badge${buildable ? " buildable" : ""}" data-map-port="${port.slotId}" data-tip-title="⚓ ${escapeHtml(port.tile.name)}" data-tip-sub="${escapeHtml(n.name)}${discs ? ` · ${port.discs.length} Scheibe(n)` : " · noch frei"}" data-tip-body="${escapeHtml(port.tile.desc)}">
+          return `<div class="port-tile-badge${buildable ? " buildable" : ""}" data-map-port="${port.slotId}" data-tip-title="⚓ ${escapeHtml(n.name)}" data-tip-sub="${discs ? `${port.discs.length} Scheibe(n)` : "Noch frei"}" data-tip-body="${escapeHtml(port.tile.desc)}">
             <span class="port-tile-sym">${renderPortTileCompact(port.tile)}</span>
             ${discs ? `<span class="port-tile-discs">${discs}</span>` : ""}
           </div>`;
@@ -793,9 +793,12 @@ function renderActionPanel(viewIdx, localTurn) {
       <div class="action-controls">
         ${freePorts
         .map(
-          (sp) => `<button type="button" class="btn btn-primary" data-sp="${sp.slotId}">
-              ${sp.tile.name} (${sp.tile.desc})
-            </button>`
+          (sp) => {
+            const cityName = app.catalog.nodesById[sp.nodeId]?.name || sp.nodeId;
+            return `<button type="button" class="btn btn-primary" data-sp="${sp.slotId}">
+              ${cityName} (${sp.tile.desc})
+            </button>`;
+          }
         )
         .join("")}
       </div>
@@ -929,9 +932,12 @@ function renderActionPanel(viewIdx, localTurn) {
           ? `<span class="muted small">Keine weiteren erreichbaren Häfen frei.</span>`
           : buildable
             .map(
-              (port) => `<button type="button" class="btn btn-sm btn-primary" data-bport="${port.slotId}">
-                    ⚓ ${port.tile.name} (${app.catalog.nodesById[port.nodeId]?.name})
-                  </button>`
+              (port) => {
+                const cityName = app.catalog.nodesById[port.nodeId]?.name || port.nodeId;
+                return `<button type="button" class="btn btn-sm btn-primary" data-bport="${port.slotId}">
+                    ⚓ ${cityName} (${port.tile.desc})
+                  </button>`;
+              }
             )
             .join("")}
           </div>`}
@@ -958,8 +964,9 @@ function renderActionPanel(viewIdx, localTurn) {
         .map((port) => {
           const used = ctx.tradePortUses[port.slotId] || 0;
           const disabled = p.resources.gold < port.tile.goldCost || used >= port.tile.maxTimes;
+          const cityName = app.catalog.nodesById[port.nodeId]?.name || port.nodeId;
           return `<button type="button" class="btn btn-sm btn-primary" data-tport="${port.slotId}" ${disabled ? "disabled" : ""}>
-              ${port.tile.name}: ${port.tile.desc} (${used}/${port.tile.maxTimes === 99 ? "∞" : port.tile.maxTimes})
+              ${cityName}: ${port.tile.desc} (${used}/${port.tile.maxTimes === 99 ? "∞" : port.tile.maxTimes})
             </button>`;
         })
         .join("")}
@@ -1391,9 +1398,10 @@ function openPlotChoiceModal(portSlotId) {
   const st = app.state;
   const p = st.players[getPerspectivePlayerIdx()];
   const port = st.board.startPorts[portSlotId] || st.board.tradePorts[portSlotId];
+  const cityName = app.catalog.nodesById[port.nodeId]?.name || port.nodeId;
   const freePlots = app.catalog.board.buildingPlots.filter((pl) => !p.builtPlots.includes(pl.id));
 
-  $("choice-title").innerHTML = `${renderIconHtml("stone")} Bauen in „${port.tile.name}“`;
+  $("choice-title").innerHTML = `${renderIconHtml("stone")} Bauen in ${cityName}`;
   $("choice-desc").textContent = `${port.tile.desc} — Wähle jetzt einen freien Bauplatz auf deinem Ostia-Hafenplan für das Gebäude:`;
   $("choice-body").innerHTML = freePlots
     .map(
@@ -1453,7 +1461,7 @@ function openNodeInfoModal(node) {
     const port = st.board.startPorts[pid] || st.board.tradePorts[pid];
     if (!port) continue;
     const owners = port.discs.map((i) => st.players[i].name).join(", ") || "noch frei";
-    lines.push(`<div class="plot-card"><strong>⚓ ${port.tile.name}</strong><span>${port.tile.desc}</span><span>Bauscheiben: ${owners}</span></div>`);
+    lines.push(`<div class="plot-card"><strong>⚓ ${node.name}</strong><span>${port.tile.desc}</span><span>Bauscheiben: ${owners}</span></div>`);
   }
   $("choice-title").textContent = `${node.name}${node.coastal ? " (Küstenbereich)" : ""}`;
   $("choice-desc").textContent = lines.length ? "Details zu diesem Ort auf dem Mittelmeer-Spielplan:" : "Wegpunkt auf dem Mittelmeer.";
