@@ -2349,6 +2349,7 @@ function initBrowserApp() {
       showResBtn.type = "button";
       showResBtn.addEventListener("click", () => {
         app.resultDismissed = false;
+        hideHoverTip();
         dom.resultOverlay.hidden = false;
       });
       dom.turnBanner.appendChild(showResBtn);
@@ -3340,6 +3341,7 @@ function initBrowserApp() {
       newBtn.addEventListener("click", showSetup);
       dom.resultActions.append(replayBtn, newBtn);
     }
+    if (!app.resultDismissed) hideHoverTip();
     dom.resultOverlay.hidden = app.resultDismissed;
   }
 
