@@ -1081,9 +1081,9 @@ function renderMancalaWheel(viewIdx, localTurn) {
 
     const seaPts = `${hx1.toFixed(1)},${hy1.toFixed(1)} ${sx1.toFixed(1)},${sy1.toFixed(1)} ${sx2.toFixed(1)},${sy2.toFixed(1)} ${hx2.toFixed(1)},${hy2.toFixed(1)}`;
 
-    // Kai-Label direkt am Beckenrand, Schiffe im Wasser
-    const [dx, dy] = pt(200, aMid);
-    const [wx, wy] = pt(124, aMid);
+    // Kai-Label weiter nach außen auf den Kai-Ring, damit im Wasserbecken voller Platz für Schiffe bleibt
+    const [dx, dy] = pt(244, aMid);
+    const [wx, wy] = pt(132, aMid);
 
     // 5er-Schiffe (je 5 Corbitae gebündelt) + einzelne Corbitae + Pontos klar voneinander abgegrenzt!
     const fiveCount = Math.floor(sec.corbita / 5);
@@ -1160,14 +1160,14 @@ function renderMancalaWheel(viewIdx, localTurn) {
   const [bABx, bABy] = pt(rSea, -30);
   const [bCDx, bCDy] = pt(rSea, 90);
   const plotCoords = {
-    reward_bonus: { x: 260, y: 38, anchor: pt(rSea, -110) },
-    start: { x: 540, y: 38, anchor: pt(rSea, -70) },
-    prod_permit_wood: { x: 710, y: 150, anchor: [bABx, bABy], isBorder: true },
-    disc_shipbuilding: { x: 726, y: 320, anchor: pt(rSea, 8) },
-    disc_orders: { x: 696, y: 486, anchor: pt(rSea, 54) },
-    prod_wheat_stone: { x: 400, y: 562, anchor: [bCDx, bCDy], isBorder: true },
-    disc_building: { x: 104, y: 486, anchor: pt(rSea, 126) },
-    gold_exchange: { x: 74, y: 300, anchor: pt(rSea, 180) },
+    reward_bonus: { x: 245, y: 36, anchor: pt(rSea, -110) },
+    start: { x: 555, y: 36, anchor: pt(rSea, -70) },
+    prod_permit_wood: { x: 716, y: 126, anchor: [bABx, bABy], isBorder: true },
+    disc_shipbuilding: { x: 724, y: 398, anchor: pt(rSea, 16) },
+    disc_orders: { x: 696, y: 530, anchor: pt(rSea, 54) },
+    prod_wheat_stone: { x: 400, y: 564, anchor: [bCDx, bCDy], isBorder: true },
+    disc_building: { x: 104, y: 530, anchor: pt(rSea, 126) },
+    gold_exchange: { x: 76, y: 204, anchor: pt(rSea, 172) },
   };
 
   let plotsSvg = "";
