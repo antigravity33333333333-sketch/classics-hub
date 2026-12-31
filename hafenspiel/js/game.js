@@ -675,7 +675,7 @@ function renderActionPanel(viewIdx, localTurn) {
     const cost = Math.max(0, slot.cost - disc);
     const coastalBlocked = slot.shipType === "ponto" && hasCoastalCorbita(st, app.catalog, viewIdx);
     panel.innerHTML = `
-      <h3 class="panel-title">${renderIconHtml("wood")} Aktion B: Schiffbau — Nächstes Schiff: ${slot.shipType === "ponto" ? "Ponto (ersetzt 1 Corbita → Ostia)" : "Corbita"} (${cost} Holz${slot.reward ? ", +1 Bel." : ""})</h3>
+      <h3 class="panel-title">${renderIconHtml("wood")} Aktion B: Schiffbau — Nächstes Schiff: ${slot.shipType === "ponto" ? "Ponto (ersetzt 1 Corbita → Ostia)" : "Corbita"} (${cost} Holz${slot.reward ? `, +${slot.reward} Bel.` : ""})</h3>
       ${coastalBlocked
         ? `<p class="muted">⚠️ Ponto gesperrt: Du hast noch eine Corbita im Küstenbereich (Ostia / Athen / Carthago).</p>`
         : `<div class="action-controls">
@@ -716,7 +716,7 @@ function renderActionPanel(viewIdx, localTurn) {
       (port) => !port.discs.includes(viewIdx) && hasReachedOrPassed(st, app.catalog, viewIdx, port.nodeId)
     );
     panel.innerHTML = `
-      <h3 class="panel-title">${renderIconHtml("stone")} Aktion D: Bauen — Kosten: ${cost} Stein${slot.reward ? " (+1 Bel.)" : ""}</h3>
+      <h3 class="panel-title">${renderIconHtml("stone")} Aktion D: Bauen — Kosten: ${cost} Stein${slot.reward ? ` (+${slot.reward} Bel.)` : ""}</h3>
       <div class="action-controls">
         ${buildable.length === 0
         ? `<span class="muted small">Keine weiteren erreichbaren Häfen frei.</span>`
@@ -985,7 +985,7 @@ function renderTracks(viewIdx) {
         const next = sl.slot === p.constructionBuilt;
         return `<div class="track-slot${built ? " built" : ""}${next ? " next-slot" : ""}">
             <span class="ico-inline">#${sl.slot + 1} · ${sl.cost} ${renderIconHtml("stone")}</span>
-            <span>${built ? "✓ 🏛️" : sl.reward ? "🌿+1" : "○"}</span>
+            <span>${built ? "✓ 🏛️" : sl.reward ? `🌿+${sl.reward}` : "○"}</span>
           </div>`;
       })
       .join("")}
@@ -998,7 +998,7 @@ function renderTracks(viewIdx) {
         const next = sl.slot === p.shipbuildingBuilt;
         return `<div class="track-slot${built ? " built" : ""}${next ? " next-slot" : ""}">
             <span class="ico-inline">${sl.shipType === "ponto" ? "⛵P" : "⛵C"} · ${sl.cost} ${renderIconHtml("wood")}</span>
-            <span>${built ? "✓ ⛵" : sl.reward ? "🌿+1" : "○"}</span>
+            <span>${built ? "✓ ⛵" : sl.reward ? `🌿+${sl.reward}` : "○"}</span>
           </div>`;
       })
       .join("")}

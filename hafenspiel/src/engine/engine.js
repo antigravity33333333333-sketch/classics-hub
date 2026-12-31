@@ -691,7 +691,7 @@ export function applyAction(state, catalog, playerIdx, action) {
       const secName = catalog.board.sectors[sectorIdx].name;
       pushLog(
         state,
-        `${p.name} baut ${slot.shipType === "ponto" ? "Ponto (+1 Corbita nach Ostia)" : "Corbita"} in ${secName} (-${woodCost} Holz${slot.reward ? ", +1 Bel." : ""}).`
+        `${p.name} baut ${slot.shipType === "ponto" ? "Ponto (+1 Corbita nach Ostia)" : "Corbita"} in ${secName} (-${woodCost} Holz${slot.reward ? `, +${slot.reward} Bel.` : ""}).`
       );
       checkEndTriggers(state, catalog);
       return { ok: true };
