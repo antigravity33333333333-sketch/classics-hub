@@ -81,11 +81,10 @@
     { "id": "honor_reward", "name": "Günstling des Kaisers", "condition": "reward_level", "threshold": 5, "sp": 12, "desc": "Belohnungsmarker auf Feld 5 oder höher (4 Gold → 12 SP)" }
   ],
   "startingPlacements": [
-    { "id": "sp_card_1", "sectors": [0, 1, 3], "label": "Bewegung · Schiffbau · Bauen" },
-    { "id": "sp_card_2", "sectors": [0, 2, 4], "label": "Bewegung · Aufträge · Handel" },
-    { "id": "sp_card_3", "sectors": [1, 2, 5], "label": "Schiffbau · Aufträge · Verwaltung" },
-    { "id": "sp_card_4", "sectors": [1, 3, 4], "label": "Schiffbau · Bauen · Handel" },
-    { "id": "sp_card_5", "sectors": [2, 3, 5], "label": "Aufträge · Bauen · Verwaltung" },
-    { "id": "sp_card_6", "sectors": [0, 4, 5], "label": "Bewegung · Handel · Verwaltung" }
+    { "id": "sp_card_1", "sectors": [1, 2, 4], "label": "Schiffbau · Aufträge · Handel" },
+    { "id": "sp_card_2", "sectors": [0, 4, 5], "label": "Bewegung · Handel · Verwaltung" },
+    { "id": "sp_card_3", "sectors": [1, 4, 5], "label": "Schiffbau · Handel · Verwaltung" },
+    { "id": "sp_card_4", "sectors": [2, 4, 5], "label": "Aufträge · Handel · Verwaltung" },
+    { "id": "sp_card_5", "sectors": [0, 2, 4], "label": "Bewegung · Aufträge · Handel" }
   ]
 }
