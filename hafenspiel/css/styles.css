@@ -252,30 +252,30 @@ body {
   border-color: #78350f;
 }
 .map-node.kind-transit {
-  background: linear-gradient(180deg, rgba(245, 226, 184, 0.94) 0%, rgba(214, 178, 118, 0.94) 100%);
+  background: linear-gradient(180deg, #1b4657 0%, #0f2b38 100%);
   border: none;
   border-radius: 0;
-  width: 56px;
-  min-width: 56px;
-  height: 50px;
-  padding: 4px;
+  width: 72px;
+  min-width: 72px;
+  height: 62px;
+  padding: 5px;
   justify-content: center;
   clip-path: polygon(25% 4%, 75% 4%, 98% 50%, 75% 96%, 25% 96%, 2% 50%);
-  filter: drop-shadow(0 0 1.5px rgba(92, 56, 18, 0.95)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.42));
+  filter: drop-shadow(0 0 2px rgba(254, 240, 138, 0.92)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
 }
 .map-node.kind-transit.can-move-target {
-  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
-  filter: drop-shadow(0 0 4px #4ade80) drop-shadow(0 0 10px rgba(74, 222, 128, 0.85));
+  background: linear-gradient(180deg, #16a34a 0%, #14532d 100%);
+  filter: drop-shadow(0 0 4px #4ade80) drop-shadow(0 0 12px rgba(74, 222, 128, 0.9));
 }
 .transit-hex-icons {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
 }
 .transit-hex-icons .ico {
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   vertical-align: middle;
 }
 .map-node.kind-destination {
@@ -324,7 +324,7 @@ body {
 }
 .dest-tier-rank { font-size: 0.66rem; opacity: 0.85; min-width: 18px; }
 .dest-tier-val { display: inline-flex; align-items: center; gap: 2px; }
-.dest-tier-val .ico { width: 15px; height: 15px; vertical-align: middle; }
+.dest-tier-val .ico { width: 19px; height: 19px; vertical-align: middle; }
 .dest-tier-players { display: inline-flex; align-items: center; gap: 2px; }
 .dest-player-tag {
   padding: 1px 4px;
@@ -366,9 +366,9 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 9px;
+  padding: 4px 10px;
   border-radius: 8px;
-  font-size: 0.84rem;
+  font-size: 0.92rem;
   font-weight: 800;
   background: linear-gradient(180deg, rgba(252, 245, 227, 0.94) 0%, rgba(232, 212, 168, 0.94) 100%);
   border: 1.5px solid #9a6b24;
@@ -388,8 +388,8 @@ body {
   gap: 3px;
 }
 .port-tile-sym .ico {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   vertical-align: middle;
 }
 .port-tile-discs {
@@ -403,9 +403,9 @@ body {
 .discovery-badge {
   position: absolute;
   transform: translate(-50%, -50%);
-  padding: 2px 6px;
+  padding: 3px 8px;
   border-radius: 999px;
-  font-size: 0.68rem;
+  font-size: 0.84rem;
   font-weight: 800;
   background: rgba(254, 240, 138, 0.96);
   color: #1c1502;
@@ -416,8 +416,8 @@ body {
 }
 .discovery-badge.claimed { opacity: 0.22; background: #334155; color: #94a3b8; }
 
-.ship-svg { width: 20px; height: 16px; display: inline-block; }
-.ship-svg.ship-ponto { width: 24px; height: 19px; }
+.ship-svg { width: 32px; height: 26px; display: inline-block; }
+.ship-svg.ship-ponto { width: 38px; height: 30px; }
 
 .map-legend {
   display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); padding: 0 4px;
