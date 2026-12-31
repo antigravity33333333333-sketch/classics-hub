@@ -592,16 +592,17 @@ body {
 .order-actions { display: flex; gap: 5px; margin-top: 3px; flex-wrap: wrap; }
 .order-actions .btn { flex: 1; padding: 5px 6px; font-size: 0.74rem; }
 
-.honors-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 9px; }
+.honors-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 9px; }
 .honor-card {
   background:
-    linear-gradient(180deg, rgba(24, 12, 36, 0.52) 0%, rgba(20, 10, 32, 0.72) 55%, rgba(16, 8, 26, 0.86) 100%),
+    linear-gradient(180deg, rgba(24, 12, 36, 0.44) 0%, rgba(20, 10, 32, 0.68) 55%, rgba(16, 8, 26, 0.84) 100%),
     url("../assets/art/honor-card-bg.jpg") center / cover no-repeat;
-  border: 1.5px solid rgba(216, 180, 254, 0.6);
+  border: 1.5px solid rgba(216, 180, 254, 0.62);
   border-radius: 14px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 .honor-card.eligible {
@@ -609,46 +610,46 @@ body {
   box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.45), 0 8px 22px rgba(34, 197, 94, 0.24);
 }
 .honor-card.claimed { opacity: 0.5; filter: saturate(0.65); }
-.honor-pediment {
-  display: flex; align-items: center; gap: 6px; padding: 7px 10px;
-  background: linear-gradient(90deg, rgba(107, 33, 168, 0.55), rgba(88, 28, 135, 0.25));
-  border-bottom: 1px solid rgba(233, 213, 255, 0.24);
-}
-.honor-emblem { font-size: 0.95rem; }
-.honor-title { color: #f5f3ff; font-size: 0.83rem; font-family: Georgia, serif; }
 .honor-body {
-  display: grid; grid-template-columns: 48px 1fr; gap: 8px; align-items: center;
-  padding: 9px 10px; flex: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 12px 8px 8px; flex: 1; justify-content: center;
 }
 .honor-sp-coin {
-  width: 46px; height: 46px; border-radius: 50%;
+  width: 44px; height: 44px; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #fef08a, #ca8a04 70%, #854d0e);
   color: #1c1502; border: 2px solid #fef9c3;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   line-height: 1; font-weight: 900; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
 }
 .honor-sp-coin span { font-size: 1.05rem; }
-.honor-sp-coin small { font-size: 0.62rem; letter-spacing: 0.05em; }
-.honor-cond-box { display: flex; flex-direction: column; gap: 4px; }
-.honor-cond-text { font-size: 0.74rem; color: #e2d9f3; line-height: 1.3; }
-.honor-progress {
-  align-self: flex-start; font-size: 0.69rem; font-weight: 800;
-  padding: 2px 7px; border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08); color: #cbd5e1;
+.honor-sp-coin small { font-size: 0.6rem; letter-spacing: 0.05em; }
+.honor-cond-box { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.honor-sym-req {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(15, 8, 24, 0.82); border: 1px solid rgba(233, 213, 255, 0.45);
+  color: #fef9c3; font-size: 0.92rem; font-weight: 800;
 }
-.honor-progress.met { background: rgba(34, 197, 94, 0.25); color: #86efac; border: 1px solid rgba(74, 222, 128, 0.5); }
+.honor-sym-req .ico { width: 18px; height: 18px; vertical-align: middle; }
+.honor-progress {
+  font-size: 0.72rem; font-weight: 800;
+  padding: 2px 8px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1); color: #e2e8f0;
+}
+.honor-progress.met { background: rgba(34, 197, 94, 0.28); color: #86efac; border: 1px solid rgba(74, 222, 128, 0.55); }
 .honor-footer {
-  padding: 6px 10px 9px; display: flex; justify-content: center;
+  padding: 6px 8px 10px; display: flex; justify-content: center;
 }
 .honor-cost-seal {
-  font-size: 0.72rem; font-weight: 700; color: #fde68a;
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 0.8rem; font-weight: 800; color: #fde68a;
   padding: 3px 10px; border-radius: 999px;
-  background: rgba(250, 204, 21, 0.12); border: 1px solid rgba(250, 204, 21, 0.3);
+  background: rgba(250, 204, 21, 0.14); border: 1px solid rgba(250, 204, 21, 0.38);
 }
 .honor-owner {
   font-size: 0.75rem; font-weight: 800; padding: 2px 9px; border-radius: 999px; border: 1px solid;
 }
-.honor-claim-btn { width: 100%; }
+.honor-claim-btn { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
 
 /* Opponents */
 .opponents-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }

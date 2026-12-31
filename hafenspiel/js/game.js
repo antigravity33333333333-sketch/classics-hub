@@ -1046,12 +1046,12 @@ function renderHonorsRow(viewIdx, localTurn) {
   const p = st.players[viewIdx];
   const inTrade = localTurn && st.phase === "action_phase" && st.actionCtx.sectorIndex === 4;
 
-  const honorIcons = {
-    honor_buildings: "🏛️",
-    honor_ships: "⛵",
-    honor_voyage: "🧭",
-    honor_amphorae: "🏺",
-    honor_reward: "🌿",
+  const honorCondSymbol = {
+    honor_buildings: `<span class="honor-sym-req">🏛️ <strong>≥ 4</strong></span>`,
+    honor_ships: `<span class="honor-sym-req">⛵ <strong>≥ 4</strong></span>`,
+    honor_voyage: `<span class="honor-sym-req">⛵→🌊 <strong>≥ 2</strong></span>`,
+    honor_amphorae: `<span class="honor-sym-req">${renderIconHtml("amphora")} <strong>≥ 4</strong></span>`,
+    honor_reward: `<span class="honor-sym-req">${renderIconHtml("reward")} <strong>≥ 5</strong></span>`,
   };
 
   $("honors-row").innerHTML = app.catalog.tiles.honors
@@ -1060,27 +1060,23 @@ function renderHonorsRow(viewIdx, localTurn) {
       const owner = st.players.find((pl) => pl.honors.includes(h.id));
       const prog = getHonorProgress(st, p, h);
       const eligible = avail && inTrade && p.resources.gold >= 4 && meetsHonorCondition(st, app.catalog, viewIdx, h.id);
-      return `<article class="honor-card${eligible ? " eligible" : ""}${!avail ? " claimed" : ""}">
-        <div class="honor-pediment">
-          <span class="honor-emblem">${honorIcons[h.id] || "🏅"}</span>
-          <strong class="honor-title">${h.name}</strong>
-        </div>
+      return `<article class="honor-card${eligible ? " eligible" : ""}${!avail ? " claimed" : ""}" title="${h.name}: ${h.desc}">
         <div class="honor-body">
-          <div class="honor-sp-coin" title="12 Siegpunkte bei Spielende">
+          <div class="honor-sp-coin" title="12 Siegpunkte">
             <span>12</span>
             <small>SP</small>
           </div>
           <div class="honor-cond-box">
-            <span class="honor-cond-text">${h.desc.replace(" (4 Gold → 12 SP)", "")}</span>
-            <span class="honor-progress${prog.met ? " met" : ""}">${prog.met ? "✓ Erfüllt" : `${prog.cur} / ${prog.req}`}</span>
+            ${honorCondSymbol[h.id] || ""}
+            <span class="honor-progress${prog.met ? " met" : ""}">${prog.met ? "✓" : `${prog.cur} / ${prog.req}`}</span>
           </div>
         </div>
         <div class="honor-footer">
           ${!avail && owner
           ? `<span class="honor-owner" style="border-color:${owner.color};color:${owner.color}">✓ ${escapeHtml(owner.name)}</span>`
           : eligible
-            ? `<button type="button" class="btn btn-sm btn-primary honor-claim-btn" data-honor="${h.id}">${renderIconHtml("gold")} 4 Gold → Sichern</button>`
-            : `<span class="honor-cost-seal">${renderIconHtml("gold")} 4 Gold (Aktion E)</span>`}
+            ? `<button type="button" class="btn btn-sm btn-primary honor-claim-btn" data-honor="${h.id}">${renderIconHtml("gold")} 4 → 🏅</button>`
+            : `<span class="honor-cost-seal">${renderIconHtml("gold")} <strong>4</strong></span>`}
         </div>
       </article>`;
     })
