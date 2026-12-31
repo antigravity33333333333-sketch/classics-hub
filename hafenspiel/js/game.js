@@ -20,7 +20,7 @@ import { scorePlayer } from "../src/engine/scoring.js";
 import { chooseBotAction } from "../src/bots/bot.js";
 import { createMultiplayerManager } from "../src/network/PeerMultiplayer.js";
 import { createSoundManager } from "../src/ui/SoundManager.js";
-import { ICON_GLOSSARY, renderResMap, renderResPill, renderShipSvg, RES_META } from "../src/ui/icons.js";
+import { ICON_GLOSSARY, renderIconHtml, renderResMap, renderResPill, renderShipSvg, renderSvgResInner, RES_META } from "../src/ui/icons.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -306,7 +306,7 @@ function scheduleBotIfNeeded() {
     if (!app.state || app.state.phase === "game_over") return;
     const p = app.state.players[app.state.currentPlayer];
     if (p.type === "human") return;
-    const act = chooseBotAction(app.state, app.catalog, p.index, /** @type {any} */ (p.type));
+    const act = chooseBotAction(app.state, app.catalog, p.index, /** @type {any} */(p.type));
     const res = applyAction(app.state, app.catalog, p.index, act);
     if (!res.ok) {
       applyAction(app.state, app.catalog, p.index, { type: "end_action" });
@@ -348,7 +348,7 @@ function renderAll() {
   const inAction = st.phase === "action_phase";
   const exchCost = hasPlot(vp, "gold_exchange") ? 2 : 3;
   $("btn-free-exchange").hidden = !(localTurn && inAction);
-  $("btn-free-exchange").textContent = `🪙 Tausch (${exchCost}→1)`;
+  $("btn-free-exchange").innerHTML = `${renderIconHtml("gold")} Tausch (${exchCost}→1)`;
   $("btn-free-exchange").disabled = vp.resources.gold < exchCost;
 
   $("btn-end-action").hidden = !(localTurn && inAction && !(st.actionCtx?.sectorIndex === 5 && st.actionCtx?.adminStep === "choose_side"));
@@ -455,7 +455,7 @@ function renderMap(viewIdx, localTurn) {
       const arrivalsHtml = dest.arrivals
         .map((pi, idx) => `<span class="disc-pip" style="background:${st.players[pi].color}" title="${idx === 0 ? "1. Platz" : "2.+"}: ${st.players[pi].name}"></span>`)
         .join("");
-      subHtml = `<div class="node-sub" title="${dest.tile.desc}">🏆 ${dest.tile.kind === "instant_reward" ? "+3/+2 Bel." : `+3/+2 ${dest.tile.per.slice(0,3)}`} ${arrivalsHtml}</div>`;
+      subHtml = `<div class="node-sub" title="${dest.tile.desc}">🏆 ${dest.tile.kind === "instant_reward" ? "+3/+2 Bel." : `+3/+2 ${dest.tile.per.slice(0, 3)}`} ${arrivalsHtml}</div>`;
     }
 
     const portIds = [...(n.startPorts || []), ...(n.tradePorts || [])];
@@ -556,12 +556,12 @@ function renderActionPanel(viewIdx, localTurn) {
       <h3 class="panel-title">⚓ Vorbereitung: Wähle deinen Start-Handelshafen</h3>
       <div class="action-controls">
         ${freePorts
-          .map(
-            (sp) => `<button type="button" class="btn btn-primary" data-sp="${sp.slotId}">
+        .map(
+          (sp) => `<button type="button" class="btn btn-primary" data-sp="${sp.slotId}">
               ${sp.tile.name} (${sp.tile.desc})
             </button>`
-          )
-          .join("")}
+        )
+        .join("")}
       </div>
     `;
     panel.querySelectorAll("[data-sp]").forEach((btn) => {
@@ -581,14 +581,14 @@ function renderActionPanel(viewIdx, localTurn) {
       <div class="action-controls">
         <span class="muted small">Schiff wählen, dann grün pulsierendes Ziel auf der Karte anklicken:</span>
         ${p.mapShips
-          .map((s, i) => {
-            const nodeName = app.catalog.nodesById[s.nodeId]?.name || s.nodeId;
-            const active = s.id === app.selectedShipId;
-            return `<button type="button" class="btn btn-sm ${active ? "btn-primary" : ""}" data-sel-ship="${s.id}">
+        .map((s, i) => {
+          const nodeName = app.catalog.nodesById[s.nodeId]?.name || s.nodeId;
+          const active = s.id === app.selectedShipId;
+          return `<button type="button" class="btn btn-sm ${active ? "btn-primary" : ""}" data-sel-ship="${s.id}">
               ⛵ Corbita #${i + 1} (${nodeName})
             </button>`;
-          })
-          .join("")}
+        })
+        .join("")}
       </div>
     `;
     panel.querySelectorAll("[data-sel-ship]").forEach((btn) => {
@@ -603,7 +603,7 @@ function renderActionPanel(viewIdx, localTurn) {
   // B: Schiffbau
   if (ctx.sectorIndex === 1) {
     if (p.shipbuildingBuilt >= 7) {
-      panel.innerHTML = `<h3 class="panel-title">🪵 Aktion B: Schiffbau</h3><p class="muted">Alle Schiffe auf deiner Schiffbauleiste sind bereits gebaut.</p>`;
+      panel.innerHTML = `<h3 class="panel-title">${renderIconHtml("wood")} Aktion B: Schiffbau</h3><p class="muted">Alle Schiffe auf deiner Schiffbauleiste sind bereits gebaut.</p>`;
       return;
     }
     const slot = app.catalog.board.shipbuildingTrack[p.shipbuildingBuilt];
@@ -611,19 +611,19 @@ function renderActionPanel(viewIdx, localTurn) {
     const cost = Math.max(0, slot.cost - disc);
     const coastalBlocked = slot.shipType === "ponto" && hasCoastalCorbita(st, app.catalog, viewIdx);
     panel.innerHTML = `
-      <h3 class="panel-title">🪵 Aktion B: Schiffbau — Nächstes Schiff: ${slot.shipType === "ponto" ? "Ponto (ersetzt 1 Corbita → Ostia)" : "Corbita"} (${cost} Holz${slot.reward ? ", +1 Bel." : ""})</h3>
+      <h3 class="panel-title">${renderIconHtml("wood")} Aktion B: Schiffbau — Nächstes Schiff: ${slot.shipType === "ponto" ? "Ponto (ersetzt 1 Corbita → Ostia)" : "Corbita"} (${cost} Holz${slot.reward ? ", +1 Bel." : ""})</h3>
       ${coastalBlocked
         ? `<p class="muted">⚠️ Ponto gesperrt: Du hast noch eine Corbita im Küstenbereich (Ostia / Athen / Carthago).</p>`
         : `<div class="action-controls">
             <span class="muted small">Ziel-Abschnitt wählen:</span>
             ${app.catalog.board.sectors
-              .map((sec) => {
-                const disabled = p.resources.wood < cost || (slot.shipType === "ponto" && p.sectors[sec.index].corbita <= 0);
-                return `<button type="button" class="btn btn-sm btn-primary" data-bship="${sec.index}" ${disabled ? "disabled" : ""}>
+          .map((sec) => {
+            const disabled = p.resources.wood < cost || (slot.shipType === "ponto" && p.sectors[sec.index].corbita <= 0);
+            return `<button type="button" class="btn btn-sm btn-primary" data-bship="${sec.index}" ${disabled ? "disabled" : ""}>
                   ${sec.letter}. ${sec.name}
                 </button>`;
-              })
-              .join("")}
+          })
+          .join("")}
           </div>`}
     `;
     panel.querySelectorAll("[data-bship]").forEach((btn) => {
@@ -642,7 +642,7 @@ function renderActionPanel(viewIdx, localTurn) {
   // D: Bauen
   if (ctx.sectorIndex === 3) {
     if (p.constructionBuilt >= 7) {
-      panel.innerHTML = `<h3 class="panel-title">🪨 Aktion D: Bauen</h3><p class="muted">Alle Bauscheiben wurden bereits platziert.</p>`;
+      panel.innerHTML = `<h3 class="panel-title">${renderIconHtml("stone")} Aktion D: Bauen</h3><p class="muted">Alle Bauscheiben wurden bereits platziert.</p>`;
       return;
     }
     const slot = app.catalog.board.constructionTrack[p.constructionBuilt];
@@ -652,17 +652,17 @@ function renderActionPanel(viewIdx, localTurn) {
       (port) => !port.discs.includes(viewIdx) && hasReachedOrPassed(st, app.catalog, viewIdx, port.nodeId)
     );
     panel.innerHTML = `
-      <h3 class="panel-title">🪨 Aktion D: Bauen — Kosten: ${cost} Stein${slot.reward ? " (+1 Bel.)" : ""}</h3>
+      <h3 class="panel-title">${renderIconHtml("stone")} Aktion D: Bauen — Kosten: ${cost} Stein${slot.reward ? " (+1 Bel.)" : ""}</h3>
       <div class="action-controls">
         ${buildable.length === 0
-          ? `<span class="muted small">Keine weiteren erreichbaren Häfen frei.</span>`
-          : buildable
-              .map(
-                (port) => `<button type="button" class="btn btn-sm btn-primary" data-bport="${port.slotId}" ${p.resources.stone < cost ? "disabled" : ""}>
+        ? `<span class="muted small">Keine weiteren erreichbaren Häfen frei.</span>`
+        : buildable
+          .map(
+            (port) => `<button type="button" class="btn btn-sm btn-primary" data-bport="${port.slotId}" ${p.resources.stone < cost ? "disabled" : ""}>
                   ⚓ ${port.tile.name} (${app.catalog.nodesById[port.nodeId]?.name})
                 </button>`
-              )
-              .join("")}
+          )
+          .join("")}
       </div>
     `;
     panel.querySelectorAll("[data-bport]").forEach((btn) => {
@@ -677,17 +677,17 @@ function renderActionPanel(viewIdx, localTurn) {
       (port) => port.discs.includes(viewIdx) && port.tile.kind === "trade"
     );
     panel.innerHTML = `
-      <h3 class="panel-title">🪙 Aktion E: Handel (Eigene Handelshäfen &amp; Ehrenkarten für 4 Gold)</h3>
+      <h3 class="panel-title">${renderIconHtml("gold")} Aktion E: Handel (Eigene Handelshäfen &amp; Ehrenkarten für 4 Gold)</h3>
       <div class="action-controls">
         ${ownedTrade
-          .map((port) => {
-            const used = ctx.tradePortUses[port.slotId] || 0;
-            const disabled = p.resources.gold < port.tile.goldCost || used >= port.tile.maxTimes;
-            return `<button type="button" class="btn btn-sm btn-primary" data-tport="${port.slotId}" ${disabled ? "disabled" : ""}>
+        .map((port) => {
+          const used = ctx.tradePortUses[port.slotId] || 0;
+          const disabled = p.resources.gold < port.tile.goldCost || used >= port.tile.maxTimes;
+          return `<button type="button" class="btn btn-sm btn-primary" data-tport="${port.slotId}" ${disabled ? "disabled" : ""}>
               ${port.tile.name}: ${port.tile.desc} (${used}/${port.tile.maxTimes === 99 ? "∞" : port.tile.maxTimes})
             </button>`;
-          })
-          .join("")}
+        })
+        .join("")}
       </div>
     `;
     panel.querySelectorAll("[data-tport]").forEach((btn) => {
@@ -807,7 +807,6 @@ function renderMancalaWheel(viewIdx, localTurn) {
       shipsSvg += `<text x="${wx.toFixed(1)}" y="${(wy + 28).toFixed(1)}" text-anchor="middle" fill="#fef08a" font-size="13" font-weight="900">+${shipTypes.length - 6}</text>`;
     }
 
-    const resEmoji = def.resource ? RES_META[def.resource].emoji : "🏛️";
     const resVal = def.resource ? p.resources[def.resource] : "—";
     const previewTxt = landedDef ? `+${prod} → ${landedDef.letter}` : "";
 
@@ -820,7 +819,8 @@ function renderMancalaWheel(viewIdx, localTurn) {
         <g transform="translate(${dx.toFixed(1)},${dy.toFixed(1)})">
           <rect x="-56" y="-21" width="112" height="42" rx="10" fill="rgba(9,24,32,0.92)" stroke="${isActiveAction ? "#facc15" : "rgba(250,204,21,0.65)"}" stroke-width="${isActiveAction ? 2.6 : 1.4}"/>
           <text x="0" y="-4" text-anchor="middle" fill="#fef9c3" font-size="11.5" font-weight="800">${def.letter}. ${def.name}</text>
-          <text x="0" y="14" text-anchor="middle" fill="#fde047" font-size="13.5" font-weight="900">${resEmoji} ${resVal}</text>
+          <g transform="translate(-20, 1)">${renderSvgResInner(def.resource)}</g>
+          <text x="6" y="14.5" text-anchor="start" fill="#fde047" font-size="13.5" font-weight="900">${resVal}</text>
         </g>
       </g>
     `;
@@ -874,7 +874,7 @@ function renderMancalaWheel(viewIdx, localTurn) {
           <feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#000" flood-opacity="0.8"/>
         </filter>
       </defs>
-      <image href="./assets/art/ostia-hex-board.jpg" x="0" y="0" width="800" height="600" preserveAspectRatio="xMidYMid slice"/>
+      <image href="./assets/art/ostia-hex-board.jpg?v=4" x="0" y="0" width="800" height="600" preserveAspectRatio="xMidYMid slice"/>
       ${wedgesSvg}
       ${plotsSvg}
     </svg>
@@ -914,30 +914,30 @@ function renderTracks(viewIdx) {
 
   $("player-tracks").innerHTML = `
     <div class="track-col">
-      <h4>🪨 Bauleiste (${p.constructionBuilt}/7)</h4>
+      <h4>${renderIconHtml("stone")} Bauleiste (${p.constructionBuilt}/7)</h4>
       ${bSlots
-        .map((sl) => {
-          const built = sl.slot < p.constructionBuilt;
-          const next = sl.slot === p.constructionBuilt;
-          return `<div class="track-slot${built ? " built" : ""}${next ? " next-slot" : ""}">
-            <span>#${sl.slot + 1} · ${sl.cost} 🪨</span>
+      .map((sl) => {
+        const built = sl.slot < p.constructionBuilt;
+        const next = sl.slot === p.constructionBuilt;
+        return `<div class="track-slot${built ? " built" : ""}${next ? " next-slot" : ""}">
+            <span class="ico-inline">#${sl.slot + 1} · ${sl.cost} ${renderIconHtml("stone")}</span>
             <span>${built ? "✓ 🏛️" : sl.reward ? "🌿+1" : "○"}</span>
           </div>`;
-        })
-        .join("")}
+      })
+      .join("")}
     </div>
     <div class="track-col">
-      <h4>🪵 Schiffbau (${p.shipbuildingBuilt}/7)</h4>
+      <h4>${renderIconHtml("wood")} Schiffbau (${p.shipbuildingBuilt}/7)</h4>
       ${sSlots
-        .map((sl) => {
-          const built = sl.slot < p.shipbuildingBuilt;
-          const next = sl.slot === p.shipbuildingBuilt;
-          return `<div class="track-slot${built ? " built" : ""}${next ? " next-slot" : ""}">
-            <span>${sl.shipType === "ponto" ? "⛵P" : "⛵C"} · ${sl.cost} 🪵</span>
+      .map((sl) => {
+        const built = sl.slot < p.shipbuildingBuilt;
+        const next = sl.slot === p.shipbuildingBuilt;
+        return `<div class="track-slot${built ? " built" : ""}${next ? " next-slot" : ""}">
+            <span class="ico-inline">${sl.shipType === "ponto" ? "⛵P" : "⛵C"} · ${sl.cost} ${renderIconHtml("wood")}</span>
             <span>${built ? "✓ ⛵" : sl.reward ? "🌿+1" : "○"}</span>
           </div>`;
-        })
-        .join("")}
+      })
+      .join("")}
     </div>
   `;
 }
@@ -980,11 +980,11 @@ function renderOrderRow(viewIdx, localTurn) {
             <div class="order-cost-label">Pflicht</div>
             <div class="order-cost-main">${renderResPill("wheat", wCost)}</div>
             ${o.extraCost
-              ? `<div class="order-extra-box">
+          ? `<div class="order-extra-box">
                   <span class="order-cost-label">+ Bonus</span>
                   <div class="order-extra-pills">${renderResMap(o.extraCost)}</div>
                 </div>`
-              : `<div class="order-extra-none">Kein Bonus</div>`}
+          : `<div class="order-extra-none">Kein Bonus</div>`}
           </div>
 
           <div class="order-amph-col">
@@ -1004,8 +1004,8 @@ function renderOrderRow(viewIdx, localTurn) {
           ? `<div class="order-actions">
               <button type="button" class="btn btn-sm btn-primary" data-ord="${o.id}" data-bonus="0" ${!canBase ? "disabled" : ""}>Erfüllen</button>
               ${o.extraCost && o.bonusAmphora > 0
-                ? `<button type="button" class="btn btn-sm btn-primary" data-ord="${o.id}" data-bonus="1" ${!canBonus ? "disabled" : ""}>+ Bonus 🏺</button>`
-                : ""}
+            ? `<button type="button" class="btn btn-sm btn-primary" data-ord="${o.id}" data-bonus="1" ${!canBonus ? "disabled" : ""}>+ Bonus 🏺</button>`
+            : ""}
             </div>`
           : ""}
       </article>`;
@@ -1070,10 +1070,10 @@ function renderHonorsRow(viewIdx, localTurn) {
         </div>
         <div class="honor-footer">
           ${!avail && owner
-            ? `<span class="honor-owner" style="border-color:${owner.color};color:${owner.color}">✓ ${escapeHtml(owner.name)}</span>`
-            : eligible
-              ? `<button type="button" class="btn btn-sm btn-primary honor-claim-btn" data-honor="${h.id}">🪙 4 Gold → Sichern</button>`
-              : `<span class="honor-cost-seal">🪙 4 Gold (Aktion E)</span>`}
+          ? `<span class="honor-owner" style="border-color:${owner.color};color:${owner.color}">✓ ${escapeHtml(owner.name)}</span>`
+          : eligible
+            ? `<button type="button" class="btn btn-sm btn-primary honor-claim-btn" data-honor="${h.id}">${renderIconHtml("gold")} 4 Gold → Sichern</button>`
+            : `<span class="honor-cost-seal">${renderIconHtml("gold")} 4 Gold (Aktion E)</span>`}
         </div>
       </article>`;
     })
@@ -1115,7 +1115,7 @@ function openPlotChoiceModal(portSlotId) {
   const port = st.board.startPorts[portSlotId] || st.board.tradePorts[portSlotId];
   const freePlots = app.catalog.board.buildingPlots.filter((pl) => !p.builtPlots.includes(pl.id));
 
-  $("choice-title").textContent = `🪨 Bauen in „${port.tile.name}“`;
+  $("choice-title").innerHTML = `${renderIconHtml("stone")} Bauen in „${port.tile.name}“`;
   $("choice-desc").textContent = `${port.tile.desc} — Wähle jetzt einen freien Bauplatz auf deinem Ostia-Hafenplan für das Gebäude:`;
   $("choice-body").innerHTML = freePlots
     .map(
@@ -1139,12 +1139,12 @@ function openPlotChoiceModal(portSlotId) {
 function openFreeExchangeModal() {
   const p = app.state.players[getPerspectivePlayerIdx()];
   const cost = hasPlot(p, "gold_exchange") ? 2 : 3;
-  $("choice-title").textContent = `🪙 Freie Aktion: ${cost} Gold → 1 Ressource`;
+  $("choice-title").innerHTML = `${renderIconHtml("gold")} Freie Aktion: ${cost} Gold → 1 Ressource`;
   $("choice-desc").textContent = "Jederzeit während deiner Aktionsphase nutzbar.";
   $("choice-body").innerHTML = ["permit", "wood", "wheat", "stone"]
     .map(
       (k) => `<button type="button" class="btn btn-primary" data-exch="${k}" ${p.resources.gold < cost ? "disabled" : ""}>
-        ${RES_META[k].emoji} +1 ${resLabel(k)} (für ${cost} Gold)
+        ${renderIconHtml(k)} +1 ${resLabel(k)} (für ${cost} Gold)
       </button>`
     )
     .join("");
@@ -1194,13 +1194,13 @@ function openIconGlossaryModal() {
         <h4 class="glossary-group-title">${sec.group}</h4>
         <div class="glossary-list">
           ${sec.items
-            .map(
-              (it) => `<div class="glossary-item">
-                <span class="glossary-ico">${it.icon}</span>
+        .map(
+          (it) => `<div class="glossary-item">
+                <span class="glossary-ico">${it.iconHtml || it.icon}</span>
                 <div><strong>${it.name}</strong><div class="muted small">${it.desc}</div></div>
               </div>`
-            )
-            .join("")}
+        )
+        .join("")}
         </div>
       </div>
     `
@@ -1216,10 +1216,10 @@ function openGlossaryModal() {
   $("choice-body").innerHTML = `
     <div class="plot-card"><strong>1. Mancala-Zug</strong><span>Wähle 1 Abschnitt mit Schiff(en) → produziere dessen Ressource (Corbita = 1, Ponto = 2; Verwaltung = 0) → verteile alle Schiffe im Uhrzeigersinn → führe die Aktion des Ziel-Abschnitts aus.</span></div>
     <div class="plot-card"><strong>A. Bewegung (📜)</strong><span>1–6 Schritte kosten 0/2/4/6/10/15 Genehmigungen. Jede eigene Corbita fährt zu einem anderen Ziel (max. 2 über Athen). Entdeckungen beim Überqueren, Transit bei Halt.</span></div>
-    <div class="plot-card"><strong>B. Schiffbau (🪵)</strong><span>Von unten nach oben bauen. Ponto ersetzt 1 Corbita auf dem Hafenplan (diese geht nach Ostia), aber nur wenn keine eigene Corbita mehr im Küstenbereich liegt!</span></div>
-    <div class="plot-card"><strong>C. Aufträge (🌾)</strong><span>Auftrag mit Weizen (+ optional Bonus-Kosten) erfüllen → Amphoren, Sofort-Belohnung & Adligen-Symbole sichern.</span></div>
-    <div class="plot-card"><strong>D. Bauen (🪨)</strong><span>Bauscheibe auf erreichten Handelshafen setzen (Mitspieler dort erhalten +1 Gold) & Gebäude auf freien Bauplatz legen.</span></div>
-    <div class="plot-card"><strong>E. Handel (🪙)</strong><span>Eigene Handelshäfen mit Gold nutzen und/oder Ehrenkarten für je 4 Gold (12 SP) sichern.</span></div>
+    <div class="plot-card"><strong>B. Schiffbau (${renderIconHtml("wood")})</strong><span>Von unten nach oben bauen. Ponto ersetzt 1 Corbita auf dem Hafenplan (diese geht nach Ostia), aber nur wenn keine eigene Corbita mehr im Küstenbereich liegt!</span></div>
+    <div class="plot-card"><strong>C. Aufträge (${renderIconHtml("wheat")})</strong><span>Auftrag mit Weizen (+ optional Bonus-Kosten) erfüllen → Amphoren, Sofort-Belohnung & Adligen-Symbole sichern.</span></div>
+    <div class="plot-card"><strong>D. Bauen (${renderIconHtml("stone")})</strong><span>Bauscheibe auf erreichten Handelshafen setzen (Mitspieler dort erhalten +1 Gold) & Gebäude auf freien Bauplatz legen.</span></div>
+    <div class="plot-card"><strong>E. Handel (${renderIconHtml("gold")})</strong><span>Eigene Handelshäfen mit Gold nutzen und/oder Ehrenkarten für je 4 Gold (12 SP) sichern.</span></div>
     <div class="plot-card"><strong>F. Verwaltung (🏛️)</strong><span>Erst Nebenaktion (A–D), danach alle Schiffe aus Verwaltung per Mancala verteilen und Zielaktion ausführen!</span></div>
     <div class="plot-card"><strong>Spielende &amp; Wertung</strong><span>Ausgelöst bei Belohnung 12, 3 Schiffen auf Zielen, leerer Bau-/Schiffbauleiste oder leerem Amphoren-Vorrat. Wertung: Belohnungsleiste × (Gebäude, Schiffe, Amphoren) + 12 SP je 4er-Set (🦁🦜🟢🟣) + Handelshäfen + Zielfelder + Ehrenkarten (12 SP).</span></div>
   `;
@@ -1254,8 +1254,8 @@ function renderResultModal() {
       </thead>
       <tbody>
         ${rows
-          .map(
-            (r) => `<tr>
+      .map(
+        (r) => `<tr>
               <td><span class="color-dot" style="background:${r.color}"></span> <strong>${escapeHtml(r.name)}</strong></td>
               <td>${r.buildingPoints}</td>
               <td>${r.shipPoints}</td>
@@ -1266,8 +1266,8 @@ function renderResultModal() {
               <td>${r.honorPoints}</td>
               <td><strong>${r.total} SP</strong></td>
             </tr>`
-          )
-          .join("")}
+      )
+      .join("")}
       </tbody>
     </table>
   `;

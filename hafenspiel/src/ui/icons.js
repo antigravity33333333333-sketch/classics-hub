@@ -1,27 +1,85 @@
 // @ts-check
 /**
- * Einheitliche SVG-Icons & Ressourcen-Badges für Hafenspiel.
+ * Einheitliche Vektor-SVG-Icons & Ressourcen-Badges für Hafenspiel.
+ * Alle 5 Ressourcen (Genehmigung, Holz, Weizen, Stein, Gold) sind echte SVGs
+ * (keine Emoji-Darstellungsprobleme auf Windows/älteren Systemen).
  */
+
+/** @param {string | null | undefined} key */
+export function renderSvgResInner(key) {
+  if (key === "permit") {
+    return `<rect x="3" y="2" width="12" height="14" rx="2" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.4"/>
+      <line x1="6" y1="6" x2="12" y2="6" stroke="#0369a1" stroke-width="1.3" stroke-linecap="round"/>
+      <line x1="6" y1="9" x2="12" y2="9" stroke="#0369a1" stroke-width="1.3" stroke-linecap="round"/>
+      <line x1="6" y1="12" x2="10" y2="12" stroke="#0369a1" stroke-width="1.3" stroke-linecap="round"/>`;
+  }
+  if (key === "wood") {
+    return `<rect x="2" y="5" width="14" height="8" rx="3" fill="#b45309" stroke="#fde68a" stroke-width="1.2"/>
+      <ellipse cx="14" cy="9" rx="2.2" ry="3.8" fill="#d97706" stroke="#fef3c7" stroke-width="1"/>
+      <line x1="4.5" y1="7.5" x2="10.5" y2="7.5" stroke="#78350f" stroke-width="1" stroke-linecap="round"/>
+      <line x1="5" y1="10.5" x2="10" y2="10.5" stroke="#78350f" stroke-width="1" stroke-linecap="round"/>`;
+  }
+  if (key === "wheat") {
+    return `<path d="M9 16 L9 2.5" stroke="#eab308" stroke-width="1.7" stroke-linecap="round"/>
+      <ellipse cx="6.2" cy="5.5" rx="2" ry="1.1" transform="rotate(-32 6.2 5.5)" fill="#fde047"/>
+      <ellipse cx="11.8" cy="5.5" rx="2" ry="1.1" transform="rotate(32 11.8 5.5)" fill="#fde047"/>
+      <ellipse cx="6" cy="9" rx="2.1" ry="1.1" transform="rotate(-32 6 9)" fill="#facc15"/>
+      <ellipse cx="12" cy="9" rx="2.1" ry="1.1" transform="rotate(32 12 9)" fill="#facc15"/>
+      <ellipse cx="6.3" cy="12.5" rx="2" ry="1.1" transform="rotate(-32 6.3 12.5)" fill="#eab308"/>
+      <ellipse cx="11.7" cy="12.5" rx="2" ry="1.1" transform="rotate(32 11.7 12.5)" fill="#eab308"/>`;
+  }
+  if (key === "stone") {
+    return `<polygon points="2.5,12 5.5,4.5 13.5,4.5 15.8,10.5 12,14.8 3.5,14.8" fill="#94a3b8" stroke="#e2e8f0" stroke-width="1.2" stroke-linejoin="round"/>
+      <polygon points="5.5,4.5 13.5,4.5 11.2,9.2 4.2,9.2" fill="#cbd5e1" opacity="0.7"/>
+      <line x1="11.2" y1="9.2" x2="12" y2="14.8" stroke="#64748b" stroke-width="1.1"/>`;
+  }
+  if (key === "gold") {
+    return `<circle cx="9" cy="9" r="7" fill="#eab308" stroke="#fef9c3" stroke-width="1.3"/>
+      <circle cx="9" cy="9" r="4.6" fill="#facc15" stroke="#a16207" stroke-width="1"/>
+      <path d="M9 6 L10.2 9 L9 12 L7.8 9 Z" fill="#fef9c3"/>`;
+  }
+  if (key === "amphora") {
+    return `<path d="M7 2.5 H11 L10.3 5 C12.6 6.4 13.2 9.5 11.4 12.8 L10 15.5 H8 L6.6 12.8 C4.8 9.5 5.4 6.4 7.7 5 Z" fill="#ea580c" stroke="#fed7aa" stroke-width="1.1"/>
+      <path d="M7 4.2 C4.6 4.2 4.6 7.5 6.4 7.8 M11 4.2 C13.4 4.2 13.4 7.5 11.6 7.8" fill="none" stroke="#fdba74" stroke-width="1.1"/>`;
+  }
+  if (key === "reward") {
+    return `<path d="M9 15.5 C4.5 13.5 3.5 8.5 6.5 3.5 C7 7 7.8 9.5 9 11.5 C10.2 9.5 11 7 11.5 3.5 C14.5 8.5 13.5 13.5 9 15.5 Z" fill="#22c55e" stroke="#bbf7d0" stroke-width="1.1"/>
+      <circle cx="9" cy="4.5" r="2" fill="#facc15"/>`;
+  }
+  // Verwaltung / Tempel
+  return `<polygon points="2.5,7 9,2.5 15.5,7" fill="#c084fc" stroke="#f3e8ff" stroke-width="1"/>
+    <rect x="4" y="7" width="2" height="6.5" fill="#e9d5ff"/>
+    <rect x="8" y="7" width="2" height="6.5" fill="#e9d5ff"/>
+    <rect x="12" y="7" width="2" height="6.5" fill="#e9d5ff"/>
+    <rect x="2.5" y="13.5" width="13" height="2" rx="0.5" fill="#c084fc"/>`;
+}
+
+/** @param {string | null | undefined} key */
+export function renderIconHtml(key) {
+  const meta = key ? RES_META[key] : null;
+  const title = meta ? meta.label : "Verwaltung";
+  return `<svg class="ico ico-${key || "admin"}" viewBox="0 0 18 18" aria-hidden="true" title="${title}">${renderSvgResInner(key)}</svg>`;
+}
 
 export const RES_META = {
   permit: { label: "Genehmigung", short: "Gen.", color: "#60a5fa", emoji: "📜", desc: "Ressource aus Abschnitt A (Bewegung) – bezahlt Schritte deiner Schiffe auf dem Mittelmeer (0/2/4/6/10/15)." },
-  wood: { label: "Holz", short: "Holz", color: "#b45309", emoji: "🪵", desc: "Ressource aus Abschnitt B (Schiffbau) – bezahlt neue Corbita- und Ponto-Schiffe." },
+  wood: { label: "Holz", short: "Holz", color: "#b45309", emoji: "Holz", desc: "Ressource aus Abschnitt B (Schiffbau) – bezahlt neue Corbita- und Ponto-Schiffe." },
   wheat: { label: "Weizen", short: "Weiz.", color: "#eab308", emoji: "🌾", desc: "Ressource aus Abschnitt C (Aufträge) – erfüllt Auftragskarten für Amphoren & Adlige." },
-  stone: { label: "Stein", short: "Stein", color: "#94a3b8", emoji: "🪨", desc: "Ressource aus Abschnitt D (Bauen) – platziert Bauscheiben auf Handelshäfen & Gebäude auf Bauplätzen." },
-  gold: { label: "Gold", short: "Gold", color: "#facc15", emoji: "🪙", desc: "Ressource aus Abschnitt E (Handel) – für Handelshäfen, Ehrenkarten (4 Gold) und Freien Tausch (3 bzw. 2 → 1)." },
+  stone: { label: "Stein", short: "Stein", color: "#94a3b8", emoji: "Stein", desc: "Ressource aus Abschnitt D (Bauen) – platziert Bauscheiben auf Handelshäfen & Gebäude auf Bauplätzen." },
+  gold: { label: "Gold", short: "Gold", color: "#facc15", emoji: "Gold", desc: "Ressource aus Abschnitt E (Handel) – für Handelshäfen, Ehrenkarten (4 Gold) und Freien Tausch (3 bzw. 2 → 1)." },
   amphora: { label: "Amphore", short: "Amph.", color: "#f97316", emoji: "🏺", desc: "Wird durch Aufträge & Handel gesammelt. Zählt am Spielende × Belohnungsleiste. Leerer Vorrat löst Spielende aus." },
   reward: { label: "Belohnung", short: "Bel.", color: "#34d399", emoji: "🌿", desc: "Rückt deinen Marker auf der Belohnungsleiste (0–12) vor und erhöht den SP-Wert aller Gebäude, Schiffe & Amphoren." },
 };
 
 export const ICON_GLOSSARY = [
   { group: "Ressourcen & Werte", items: [
-    { icon: "📜", name: "Genehmigung", desc: RES_META.permit.desc },
-    { icon: "🪵", name: "Holz", desc: RES_META.wood.desc },
-    { icon: "🌾", name: "Weizen", desc: RES_META.wheat.desc },
-    { icon: "🪨", name: "Stein", desc: RES_META.stone.desc },
-    { icon: "🪙", name: "Gold", desc: RES_META.gold.desc },
-    { icon: "🏺", name: "Amphore", desc: RES_META.amphora.desc },
-    { icon: "🌿", name: "Belohnung", desc: RES_META.reward.desc },
+    { iconHtml: renderIconHtml("permit"), name: "Genehmigung", desc: RES_META.permit.desc },
+    { iconHtml: renderIconHtml("wood"), name: "Holz", desc: RES_META.wood.desc },
+    { iconHtml: renderIconHtml("wheat"), name: "Weizen", desc: RES_META.wheat.desc },
+    { iconHtml: renderIconHtml("stone"), name: "Stein", desc: RES_META.stone.desc },
+    { iconHtml: renderIconHtml("gold"), name: "Gold", desc: RES_META.gold.desc },
+    { iconHtml: renderIconHtml("amphora"), name: "Amphore", desc: RES_META.amphora.desc },
+    { iconHtml: renderIconHtml("reward"), name: "Belohnung", desc: RES_META.reward.desc },
     { icon: "★", name: "Siegpunkte (SP)", desc: "Aktuelle Hochrechnung bzw. Endpunktzahl deiner Handelsfamilie." },
   ]},
   { group: "Schiffe & Leisten", items: [
@@ -44,9 +102,9 @@ export const ICON_GLOSSARY = [
 
 /** @param {string} key @param {number} [amount] */
 export function renderResPill(key, amount) {
-  const m = RES_META[key] || { label: key, short: key, color: "#cbd5e1", emoji: "•" };
+  const m = RES_META[key] || { label: key, short: key, color: "#cbd5e1" };
   const val = amount !== undefined ? `<strong>${amount}</strong>` : "";
-  return `<span class="res-pill res-${key}" title="${m.label}"><span class="res-ico">${m.emoji}</span>${val}</span>`;
+  return `<span class="res-pill res-${key}" title="${m.label}">${renderIconHtml(key)}${val}</span>`;
 }
 
 /** @param {Record<string, number> | null | undefined} obj */

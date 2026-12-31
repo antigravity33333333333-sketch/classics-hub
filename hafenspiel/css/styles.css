@@ -176,6 +176,23 @@ body {
   background: rgba(0,0,0,0.32); border: 1px solid var(--border);
 }
 .res-pill strong { color: #fef9c3; }
+.ico {
+  width: 17px;
+  height: 17px;
+  display: inline-block;
+  vertical-align: -3px;
+  flex-shrink: 0;
+}
+.ico-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.glossary-ico .ico {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+}
 
 .turn-banner {
   background: linear-gradient(90deg, rgba(234, 179, 8, 0.16), rgba(20, 47, 60, 0.92));
