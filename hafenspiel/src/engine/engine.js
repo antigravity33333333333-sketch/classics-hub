@@ -208,8 +208,8 @@ export function hasReachedOrPassed(state, catalog, playerIdx, nodeId) {
   const p = state.players[playerIdx];
   for (const ship of p.mapShips) {
     if (ship.visited.includes(nodeId)) return true;
-    // Regel: Palmyra zählt als Damaskus passiert
-    if (nodeId === "damaskus" && ship.visited.includes("palmyra")) return true;
+    // Regel: Palmyra zählt als Damascus passiert
+    if (nodeId === "damascus" && ship.visited.includes("palmyra")) return true;
   }
   return false;
 }
@@ -245,13 +245,13 @@ export function getValidNextNodes(state, catalog, playerIdx, shipId) {
     const nextNode = catalog.nodesById[nextId];
     if (!nextNode) return false;
     // Routenbeschränkung laut Regelbuch:
-    // 1. Auf der gemeinsamen Strecke über Athen (Armenia & Parthia) dürfen max. 2 eigene Corbitae sein
-    if (nextNode.route === "athen_fork") {
-      const othersOnAthen = otherShips.filter((s) => {
+    // 1. Auf der gemeinsamen Strecke über Athene (Sarmatia & Armenia) dürfen max. 2 eigene Corbitae sein
+    if (nextNode.route === "athene_fork") {
+      const othersOnAthene = otherShips.filter((s) => {
         const n = catalog.nodesById[s.nodeId];
-        return n && (n.route === "athen_fork" || n.route === "armenia" || n.route === "parthia");
+        return n && (n.route === "athene_fork" || n.route === "sarmatia" || n.route === "armenia");
       });
-      return othersOnAthen.length < 2;
+      return othersOnAthene.length < 2;
     }
     // 2. Auf exklusiven Routen (sarmatia, armenia, parthia, india) darf maximal 1 eigenes Schiff fahren
     if (["sarmatia", "armenia", "parthia", "india"].includes(nextNode.route)) {
