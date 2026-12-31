@@ -245,15 +245,23 @@ export function getValidNextNodes(state, catalog, playerIdx, shipId) {
     const nextNode = catalog.nodesById[nextId];
     if (!nextNode) return false;
     // Routenbeschränkung:
-    // 1. Auf athen (gemeinsamer Stamm für Armenia & Parthia) dürfen max. 2 eigene Corbitae sein/gewesen sein
-    if (nextId === "athen") {
-      const othersUsingAthenBranch = otherShips.filter((s) => {
+    // 1. Nord-Stamm (Athen → Sarmatia & Armenia): max. 2 eigene Corbitae
+    if (nextNode.route === "north_fork") {
+      const othersOnNorth = otherShips.filter((s) => {
         const n = catalog.nodesById[s.nodeId];
-        return n && (n.id === "athen" || n.route === "armenia" || n.route === "parthia");
+        return n && (n.route === "north_fork" || n.route === "sarmatia" || n.route === "armenia");
       });
-      return othersUsingAthenBranch.length < 2;
+      return othersOnNorth.length < 2;
     }
-    // 2. Auf exklusiven Routen (sarmatia, armenia, parthia, india) darf maximal 1 eigenes Schiff fahren
+    // 2. Süd-Stamm (Carthago → Cyrenaica → Parthia & India): max. 2 eigene Corbitae
+    if (nextNode.route === "south_fork") {
+      const othersOnSouth = otherShips.filter((s) => {
+        const n = catalog.nodesById[s.nodeId];
+        return n && (n.route === "south_fork" || n.route === "parthia" || n.route === "india");
+      });
+      return othersOnSouth.length < 2;
+    }
+    // 3. Auf exklusiven Routen (sarmatia, armenia, parthia, india) darf maximal 1 eigenes Schiff fahren
     if (["sarmatia", "armenia", "parthia", "india"].includes(nextNode.route)) {
       const alreadyOnRoute = otherShips.some((s) => {
         const n = catalog.nodesById[s.nodeId];

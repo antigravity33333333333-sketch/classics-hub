@@ -739,11 +739,28 @@ function renderMancalaWheel(viewIdx, localTurn) {
   const canSelect = localTurn && st.phase === "select_sector";
   const wrap = $("mancala-wheel");
 
-  // Visuelle Reihenfolge (Uhrzeigersinn-Paare: oben links 5, oben rechts 0, links 4, rechts 1, unten links 3, unten rechts 2)
-  const displayOrder = [5, 0, 4, 1, 3, 2];
-  wrap.innerHTML = "";
+  const cx = 220;
+  const cy = 200;
+  const rOut = 186;
+  const rSea = 124;
+  const rHub = 28;
 
-  for (const sIdx of displayOrder) {
+  const sectorColors = [
+    { dock: "#1e3a5f", stroke: "#60a5fa", sea: "#114659" }, // 0: Bewegung (Gen.)
+    { dock: "#4a2c18", stroke: "#d97706", sea: "#124b5a" }, // 1: Schiffbau (Holz)
+    { dock: "#524113", stroke: "#eab308", sea: "#104754" }, // 2: Aufträge (Weizen)
+    { dock: "#334155", stroke: "#94a3b8", sea: "#114454" }, // 3: Bauen (Stein)
+    { dock: "#5c430e", stroke: "#facc15", sea: "#134a5c" }, // 4: Handel (Gold)
+    { dock: "#3b224f", stroke: "#c084fc", sea: "#143e52" }, // 5: Verwaltung
+  ];
+
+  const pt = (r, deg) => {
+    const rad = (deg * Math.PI) / 180;
+    return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+  };
+
+  let wedgesSvg = "";
+  for (let sIdx = 0; sIdx < 6; sIdx++) {
     const def = app.catalog.board.sectors[sIdx];
     const sec = p.sectors[sIdx];
     const total = sec.corbita + sec.ponto;
@@ -751,35 +768,116 @@ function renderMancalaWheel(viewIdx, localTurn) {
     const landed = total > 0 ? (sIdx + total) % 6 : null;
     const landedDef = landed !== null ? app.catalog.board.sectors[landed] : null;
     const isActiveAction = st.phase === "action_phase" && st.actionCtx?.sectorIndex === sIdx;
+    const clickable = canSelect && total > 0;
+    const col = sectorColors[sIdx];
 
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = `sector-card${isActiveAction ? " sector-active" : ""}${canSelect && total > 0 ? " sector-selectable" : ""}`;
-    btn.disabled = !(canSelect && total > 0);
+    // Uhrzeigersinn ab oben rechts: -90..-30, -30..30, 30..90, 90..150, 150..210, 210..270
+    const a1 = -90 + sIdx * 60;
+    const a2 = a1 + 60;
+    const aMid = a1 + 30;
 
-    const shipsHtml = [
-      ...Array.from({ length: sec.ponto }, () => renderShipSvg(p.color, "ponto")),
-      ...Array.from({ length: sec.corbita }, () => renderShipSvg(p.color, "corbita")),
-    ].join("");
+    const [ox1, oy1] = pt(rOut, a1);
+    const [ox2, oy2] = pt(rOut, a2);
+    const [sx1, sy1] = pt(rSea, a1);
+    const [sx2, sy2] = pt(rSea, a2);
+    const [hx1, hy1] = pt(rHub, a1);
+    const [hx2, hy2] = pt(rHub, a2);
 
-    btn.innerHTML = `
-      <div class="sector-head">
-        <span>${def.letter}. ${def.name}</span>
-        <span>${def.resource ? renderResPill(def.resource, p.resources[def.resource]) : `<span class="muted small">Keine Res.</span>`}</span>
-      </div>
-      <div class="sector-ships">${shipsHtml || `<span class="muted small">Leer</span>`}</div>
-      <div class="sector-foot">
-        <span>${def.resource ? `Prod.: +${prod}` : "Prod.: 0"}</span>
-        <span class="sector-preview">${landedDef ? `→ ${landedDef.letter}. ${landedDef.name}` : ""}</span>
-      </div>
+    const dockPts = `${sx1.toFixed(1)},${sy1.toFixed(1)} ${ox1.toFixed(1)},${oy1.toFixed(1)} ${ox2.toFixed(1)},${oy2.toFixed(1)} ${sx2.toFixed(1)},${sy2.toFixed(1)}`;
+    const seaPts = `${hx1.toFixed(1)},${hy1.toFixed(1)} ${sx1.toFixed(1)},${sy1.toFixed(1)} ${sx2.toFixed(1)},${sy2.toFixed(1)} ${hx2.toFixed(1)},${hy2.toFixed(1)}`;
+
+    const [dx, dy] = pt((rOut + rSea) / 2 - 2, aMid);
+    const [wx, wy] = pt(74, aMid);
+
+    // Schiffe im Meeresbereich als kompakte SVGs positionieren
+    const shipTypes = [
+      ...Array.from({ length: sec.ponto }, () => "ponto"),
+      ...Array.from({ length: sec.corbita }, () => "corbita"),
+    ];
+    let shipsSvg = "";
+    const maxDraw = Math.min(shipTypes.length, 6);
+    for (let k = 0; k < maxDraw; k++) {
+      const cols = Math.min(3, maxDraw);
+      const row = Math.floor(k / 3);
+      const colIdx = k % 3;
+      const sx = wx + (colIdx - (cols - 1) / 2) * 18;
+      const sy = wy + (row - (maxDraw > 3 ? 0.5 : 0)) * 16 - 4;
+      if (shipTypes[k] === "ponto") {
+        shipsSvg += `<g transform="translate(${(sx - 10).toFixed(1)},${(sy - 8).toFixed(1)})">
+          <path d="M1 10 L19 10 L16 15 L4 15 Z" fill="${p.color}" stroke="#fff" stroke-width="1"/>
+          <path d="M10 1 L10 10" stroke="#fef3c7" stroke-width="1.4"/>
+          <path d="M10 1 Q17 5 15 9 L10 9 Z" fill="#fef3c7"/>
+          <path d="M9 3 Q4 6 5 9 L9 9 Z" fill="#fde68a"/>
+        </g>`;
+      } else {
+        shipsSvg += `<g transform="translate(${(sx - 8).toFixed(1)},${(sy - 7).toFixed(1)})">
+          <path d="M2 9 L14 9 L12 13 L4 13 Z" fill="${p.color}" stroke="#fff" stroke-width="0.9"/>
+          <path d="M8 2 L8 9" stroke="#fef3c7" stroke-width="1.2"/>
+          <path d="M8 2 Q13 5 12 8 L8 8 Z" fill="#fef3c7"/>
+        </g>`;
+      }
+    }
+    if (shipTypes.length > 6) {
+      shipsSvg += `<text x="${wx.toFixed(1)}" y="${(wy + 20).toFixed(1)}" text-anchor="middle" fill="#fef08a" font-size="10" font-weight="800">+${shipTypes.length - 6}</text>`;
+    }
+
+    const resEmoji = def.resource ? RES_META[def.resource].emoji : "🏛️";
+    const resVal = def.resource ? p.resources[def.resource] : "—";
+    const previewTxt = landedDef ? `→ ${landedDef.letter}` : "";
+
+    wedgesSvg += `
+      <g class="hex-wedge${clickable ? " clickable" : ""}${isActiveAction ? " active-action" : ""}" data-sector="${sIdx}" data-landed="${landed ?? ""}">
+        <polygon class="hex-dock" points="${dockPts}" fill="${col.dock}" stroke="${isActiveAction ? "#facc15" : col.stroke}" stroke-width="${isActiveAction ? 3 : 1.6}"/>
+        <polygon class="hex-sea" points="${seaPts}" fill="${col.sea}" stroke="rgba(254,243,199,0.28)" stroke-width="1.2"/>
+        <text x="${dx.toFixed(1)}" y="${(dy - 7).toFixed(1)}" text-anchor="middle" fill="#fef9c3" font-size="10.5" font-weight="800">${def.letter}. ${def.name}</text>
+        <text x="${dx.toFixed(1)}" y="${(dy + 9).toFixed(1)}" text-anchor="middle" fill="#fde68a" font-size="11.5" font-weight="800">${resEmoji} ${resVal}</text>
+        ${shipsSvg}
+        <text x="${wx.toFixed(1)}" y="${(wy + 22).toFixed(1)}" text-anchor="middle" fill="${clickable ? "#86efac" : "#94a3b8"}" font-size="9.5" font-weight="700">${def.resource ? `+${prod}` : "0"} ${previewTxt}</text>
+      </g>
     `;
+  }
 
-    btn.addEventListener("click", () => {
+  wrap.innerHTML = `
+    <svg class="hex-harbor-svg" viewBox="0 0 440 400" role="group" aria-label="Ostia-Hafenplan Sechseck">
+      <defs>
+        <radialGradient id="hexHubGrad" cx="50%" cy="40%" r="60%">
+          <stop offset="0%" stop-color="#fde047"/>
+          <stop offset="100%" stop-color="#a16207"/>
+        </radialGradient>
+      </defs>
+      ${wedgesSvg}
+      <!-- Mittel-Leuchtturm / Kompass -->
+      <circle cx="${cx}" cy="${cy}" r="${rHub}" fill="#0b222d" stroke="url(#hexHubGrad)" stroke-width="3"/>
+      <text x="${cx}" y="${cy - 3}" text-anchor="middle" fill="#fef08a" font-size="10" font-weight="800" font-family="Georgia, serif">OSTIA</text>
+      <text x="${cx}" y="${cy + 10}" text-anchor="middle" fill="#9eb7c2" font-size="8">↻ Mancala</text>
+    </svg>
+    <div id="hex-hover-hint" class="hex-hover-hint muted small">${canSelect ? "Klicke auf einen Abschnitt mit Schiff(en), um zu produzieren & zu verteilen." : "Übersicht deiner Schiffe & Ressourcen im Hafen von Ostia."}</div>
+  `;
+
+  wrap.querySelectorAll(".hex-wedge.clickable").forEach((el) => {
+    const sIdx = Number(el.getAttribute("data-sector"));
+    const landed = Number(el.getAttribute("data-landed"));
+    el.addEventListener("mouseenter", () => {
+      wrap.querySelectorAll(".hex-wedge.landing-preview").forEach((n) => n.classList.remove("landing-preview"));
+      const target = wrap.querySelector(`.hex-wedge[data-sector="${landed}"]`);
+      if (target) target.classList.add("landing-preview");
+      const sDef = app.catalog.board.sectors[sIdx];
+      const lDef = app.catalog.board.sectors[landed];
+      const sec = p.sectors[sIdx];
+      const prod = sDef.resource ? sec.corbita + sec.ponto * 2 : 0;
+      const hint = $("hex-hover-hint");
+      if (hint) {
+        hint.textContent = `Aktiviert ${sDef.letter}. ${sDef.name} (${sDef.resource ? `+${prod} ${sDef.resourceName}` : "0 Res."}) → landet auf ${lDef.letter}. ${lDef.name}!`;
+      }
+    });
+    el.addEventListener("mouseleave", () => {
+      wrap.querySelectorAll(".hex-wedge.landing-preview").forEach((n) => n.classList.remove("landing-preview"));
+    });
+    el.addEventListener("click", () => {
       const order = /** @type {HTMLSelectElement} */ ($("ship-order-select")).value;
       dispatchAction({ type: "select_sector", sectorIndex: sIdx, shipOrder: order });
     });
-    wrap.appendChild(btn);
-  }
+  });
 }
 
 function renderTracks(viewIdx) {
@@ -839,7 +937,7 @@ function renderOrderRow(viewIdx, localTurn) {
   $("order-row").innerHTML = st.board.orderRow
     .map((o) => {
       if (!o) {
-        return `<div class="order-card" style="opacity:0.38;justify-content:center;align-items:center;"><span class="muted small">Erfüllt (wird am Aktionsende aufgefüllt)</span></div>`;
+        return `<div class="order-card order-empty"><span class="muted small">📜 Erfüllt<br/>(wird am Aktionsende aufgefüllt)</span></div>`;
       }
       const wCost = Math.max(0, o.wheatCost - disc);
       const canBase = inOrders && p.resources.wheat >= wCost;
@@ -850,18 +948,44 @@ function renderOrderRow(viewIdx, localTurn) {
           if (p.resources[k] < req) canBonus = false;
         }
       }
-      const nobles = `${o.nobles.green ? `🟢×${o.nobles.green} ` : ""}${o.nobles.purple ? `🟣×${o.nobles.purple}` : ""}`;
-      return `<div class="order-card${canBase ? " can-fulfill" : ""}">
-        <div class="order-title">${o.title}</div>
-        <div class="order-line">
-          <span>Kosten: ${renderResPill("wheat", wCost)}</span>
-          <span>🏺 ${o.baseAmphora}${o.bonusAmphora ? ` (+${o.bonusAmphora})` : ""}</span>
+      const baseAmphs = Array.from({ length: o.baseAmphora }, () => `<span class="amph-pip base" title="Basis-Amphore">🏺</span>`).join("");
+      const bonusAmphs = Array.from({ length: o.bonusAmphora || 0 }, () => `<span class="amph-pip bonus" title="Bonus-Amphore (mit Zusatzkosten)">🏺</span>`).join("");
+      const nobleBadges = [
+        ...(o.nobles.green ? Array.from({ length: o.nobles.green }, () => `<span class="noble-crest noble-green" title="Grüner Adliger (für 12-SP-Set)">🌿 Patrizier</span>`) : []),
+        ...(o.nobles.purple ? Array.from({ length: o.nobles.purple }, () => `<span class="noble-crest noble-purple" title="Lila Adliger (für 12-SP-Set)">👑 Senator</span>`) : []),
+      ].join("");
+
+      return `<article class="order-card${canBase ? " can-fulfill" : ""}">
+        <header class="order-card-head">
+          <span class="order-crest">📜</span>
+          <span class="order-title">${o.title}</span>
+        </header>
+
+        <div class="order-card-body">
+          <div class="order-cost-col">
+            <div class="order-cost-label">Pflicht</div>
+            <div class="order-cost-main">${renderResPill("wheat", wCost)}</div>
+            ${o.extraCost
+              ? `<div class="order-extra-box">
+                  <span class="order-cost-label">+ Bonus</span>
+                  <div class="order-extra-pills">${renderResMap(o.extraCost)}</div>
+                </div>`
+              : `<div class="order-extra-none">Kein Bonus</div>`}
+          </div>
+
+          <div class="order-amph-col">
+            <div class="order-cost-label">Amphoren</div>
+            <div class="amph-strip">${baseAmphs}${bonusAmphs}</div>
+          </div>
         </div>
-        ${o.extraCost ? `<div class="order-line"><span class="muted small">Bonus-Kosten:</span> ${renderResMap(o.extraCost)}</div>` : ""}
-        <div class="order-line">
-          <span>Belohnung: ${renderResMap(o.reward)}</span>
-          <span title="Adligen-Symbole für 12-SP-Sets">${nobles}</span>
+
+        <div class="order-reward-strip">
+          <span class="order-reward-tag">Sofort:</span>
+          <span class="order-reward-val">${renderResMap(o.reward)}</span>
         </div>
+
+        <footer class="order-nobles-bar">${nobleBadges}</footer>
+
         ${inOrders
           ? `<div class="order-actions">
               <button type="button" class="btn btn-sm btn-primary" data-ord="${o.id}" data-bonus="0" ${!canBase ? "disabled" : ""}>Erfüllen</button>
@@ -870,7 +994,7 @@ function renderOrderRow(viewIdx, localTurn) {
                 : ""}
             </div>`
           : ""}
-      </div>`;
+      </article>`;
     })
     .join("");
 
@@ -885,22 +1009,59 @@ function renderOrderRow(viewIdx, localTurn) {
   });
 }
 
+function getHonorProgress(st, p, h) {
+  let cur = 0;
+  if (h.condition === "buildings_track") cur = p.constructionBuilt;
+  else if (h.condition === "ships_track") cur = p.shipbuildingBuilt;
+  else if (h.condition === "open_sea_ships") {
+    cur = p.mapShips.filter((s) => !app.catalog.nodesById[s.nodeId]?.coastal).length;
+  } else if (h.condition === "amphorae") cur = p.amphorae;
+  else if (h.condition === "reward_level") cur = p.rewardLevel;
+  return { cur, req: h.threshold, met: cur >= h.threshold };
+}
+
 function renderHonorsRow(viewIdx, localTurn) {
   const st = app.state;
   const p = st.players[viewIdx];
   const inTrade = localTurn && st.phase === "action_phase" && st.actionCtx.sectorIndex === 4;
 
+  const honorIcons = {
+    honor_buildings: "🏛️",
+    honor_ships: "⛵",
+    honor_voyage: "🧭",
+    honor_amphorae: "🏺",
+    honor_reward: "🌿",
+  };
+
   $("honors-row").innerHTML = app.catalog.tiles.honors
     .map((h) => {
       const avail = st.board.honorsAvailable.includes(h.id);
       const owner = st.players.find((pl) => pl.honors.includes(h.id));
+      const prog = getHonorProgress(st, p, h);
       const eligible = avail && inTrade && p.resources.gold >= 4 && meetsHonorCondition(st, app.catalog, viewIdx, h.id);
-      return `<div class="honor-card${eligible ? " eligible" : ""}${!avail ? " claimed" : ""}">
-        <strong>🏅 ${h.name} (12 SP)</strong>
-        <span class="muted small">${h.desc}</span>
-        ${!avail && owner ? `<span class="small" style="color:${owner.color}">✓ ${owner.name}</span>` : ""}
-        ${eligible ? `<button type="button" class="btn btn-sm btn-primary" data-honor="${h.id}">Für 4 Gold sichern</button>` : ""}
-      </div>`;
+      return `<article class="honor-card${eligible ? " eligible" : ""}${!avail ? " claimed" : ""}">
+        <div class="honor-pediment">
+          <span class="honor-emblem">${honorIcons[h.id] || "🏅"}</span>
+          <strong class="honor-title">${h.name}</strong>
+        </div>
+        <div class="honor-body">
+          <div class="honor-sp-coin" title="12 Siegpunkte bei Spielende">
+            <span>12</span>
+            <small>SP</small>
+          </div>
+          <div class="honor-cond-box">
+            <span class="honor-cond-text">${h.desc.replace(" (4 Gold → 12 SP)", "")}</span>
+            <span class="honor-progress${prog.met ? " met" : ""}">${prog.met ? "✓ Erfüllt" : `${prog.cur} / ${prog.req}`}</span>
+          </div>
+        </div>
+        <div class="honor-footer">
+          ${!avail && owner
+            ? `<span class="honor-owner" style="border-color:${owner.color};color:${owner.color}">✓ ${escapeHtml(owner.name)}</span>`
+            : eligible
+              ? `<button type="button" class="btn btn-sm btn-primary honor-claim-btn" data-honor="${h.id}">🪙 4 Gold → Sichern</button>`
+              : `<span class="honor-cost-seal">🪙 4 Gold (Aktion E)</span>`}
+        </div>
+      </article>`;
     })
     .join("");
 
