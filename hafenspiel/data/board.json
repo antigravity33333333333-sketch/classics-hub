@@ -54,8 +54,8 @@
   ],
   "map": {
     "nodes": [
-      { "id": "ostia", "name": "Ostia", "kind": "start", "coastal": true, "route": "shared", "x": 7, "y": 44, "next": ["athene", "t_caes0", "carthago"], "startPorts": ["sp_0"] },
-      { "id": "athene", "name": "Athene", "kind": "city", "coastal": true, "route": "athene_fork", "x": 18, "y": 27, "next": ["t_athene1"], "startPorts": ["sp_1"] },
+      { "id": "ostia", "name": "Ostia", "kind": "start", "coastal": true, "route": "shared", "x": 7, "y": 44, "next": ["athene", "t_caes0", "carthago"] },
+      { "id": "athene", "name": "Athene", "kind": "city", "coastal": true, "route": "athene_fork", "x": 18, "y": 27, "next": ["t_athene1"], "startPorts": ["sp_0"] },
       { "id": "t_athene1", "name": "Transit Athen", "kind": "transit", "coastal": false, "route": "athene_fork", "x": 30, "y": 27, "next": ["t_byz", "angora"], "transitSlot": 0 },
 
       { "id": "t_byz", "name": "Transit Byzanz", "kind": "transit", "coastal": false, "route": "sarmatia", "x": 40, "y": 15, "next": ["byzantium"], "transitSlot": 1 },
@@ -71,21 +71,21 @@
       { "id": "dest_armenia", "name": "Armenia", "kind": "destination", "coastal": false, "route": "armenia", "x": 92, "y": 38, "next": [], "destSlot": 1 },
 
       { "id": "t_caes0", "name": "Transit Küste", "kind": "transit", "coastal": true, "route": "parthia", "x": 15, "y": 57, "next": ["caesarea"], "transitSlot": 5 },
-      { "id": "caesarea", "name": "Caesarea", "kind": "city", "coastal": true, "route": "parthia", "x": 25, "y": 58, "next": ["t_caes1"], "startPorts": ["sp_2"] },
+      { "id": "caesarea", "name": "Caesarea", "kind": "city", "coastal": true, "route": "parthia", "x": 25, "y": 58, "next": ["t_caes1"], "startPorts": ["sp_1"] },
       { "id": "t_caes1", "name": "Transit Levant I", "kind": "transit", "coastal": false, "route": "parthia", "x": 37, "y": 58, "next": ["t_palm", "damascus"], "transitSlot": 6 },
       { "id": "t_palm", "name": "Transit Levant II", "kind": "transit", "coastal": false, "route": "parthia", "x": 49, "y": 52, "next": ["palmyra"], "transitSlot": 7 },
-      { "id": "damascus", "name": "Damascus", "kind": "city", "coastal": false, "route": "parthia", "x": 49, "y": 66, "next": ["palmyra"], "tradePorts": ["tp_4"] },
-      { "id": "palmyra", "name": "Palmyra", "kind": "city", "coastal": false, "route": "parthia", "x": 61, "y": 58, "next": ["t_ctes"], "tradePorts": ["tp_5"], "impliesPassed": ["damascus"] },
+      { "id": "damascus", "name": "Damascus", "kind": "city", "coastal": false, "route": "parthia", "x": 49, "y": 66, "next": ["palmyra"], "startPorts": ["sp_3"] },
+      { "id": "palmyra", "name": "Palmyra", "kind": "city", "coastal": false, "route": "parthia", "x": 61, "y": 58, "next": ["t_ctes"], "tradePorts": ["tp_4"], "impliesPassed": ["damascus"] },
       { "id": "t_ctes", "name": "Transit Euphrat", "kind": "transit", "coastal": false, "route": "parthia", "x": 71, "y": 61, "next": ["ctesiphon"], "transitSlot": 8 },
-      { "id": "ctesiphon", "name": "Ctesiphon", "kind": "city", "coastal": false, "route": "parthia", "x": 81, "y": 58, "next": ["dest_parthia"], "tradePorts": ["tp_6"] },
+      { "id": "ctesiphon", "name": "Ctesiphon", "kind": "city", "coastal": false, "route": "parthia", "x": 81, "y": 58, "next": ["dest_parthia"], "tradePorts": ["tp_5"] },
       { "id": "dest_parthia", "name": "Parthia", "kind": "destination", "coastal": false, "route": "parthia", "x": 92, "y": 60, "next": [], "destSlot": 2 },
 
-      { "id": "carthago", "name": "Carthago", "kind": "city", "coastal": true, "route": "india", "x": 16, "y": 82, "next": ["t_alex1"], "startPorts": ["sp_3"] },
+      { "id": "carthago", "name": "Carthago", "kind": "city", "coastal": true, "route": "india", "x": 16, "y": 82, "next": ["t_alex1"], "startPorts": ["sp_2"] },
       { "id": "t_alex1", "name": "Transit Süd I", "kind": "transit", "coastal": false, "route": "india", "x": 29, "y": 84, "next": ["t_alex2"], "transitSlot": 9 },
       { "id": "t_alex2", "name": "Transit Süd II", "kind": "transit", "coastal": false, "route": "india", "x": 42, "y": 85, "next": ["alexandria"], "transitSlot": 10 },
-      { "id": "alexandria", "name": "Alexandria", "kind": "city", "coastal": false, "route": "india", "x": 55, "y": 83, "next": ["t_cana"], "tradePorts": ["tp_7"] },
+      { "id": "alexandria", "name": "Alexandria", "kind": "city", "coastal": false, "route": "india", "x": 55, "y": 83, "next": ["t_cana"], "tradePorts": ["tp_6"] },
       { "id": "t_cana", "name": "Transit Rotes Meer", "kind": "transit", "coastal": false, "route": "india", "x": 68, "y": 85, "next": ["cana"], "transitSlot": 11 },
-      { "id": "cana", "name": "Cana", "kind": "city", "coastal": false, "route": "india", "x": 80, "y": 83, "next": ["dest_india"], "tradePorts": ["tp_8"] },
+      { "id": "cana", "name": "Cana", "kind": "city", "coastal": false, "route": "india", "x": 80, "y": 83, "next": ["dest_india"], "tradePorts": ["tp_7"] },
       { "id": "dest_india", "name": "India", "kind": "destination", "coastal": false, "route": "india", "x": 92, "y": 84, "next": [], "destSlot": 3 }
     ],
     "discoverySlots": [
