@@ -112,8 +112,9 @@ export const ICON_GLOSSARY = [
     { icon: "★", name: "Siegpunkte (SP)", desc: "Aktuelle Hochrechnung bzw. Endpunktzahl deiner Handelsfamilie." },
   ]},
   { group: "Schiffe & Leisten", items: [
-    { icon: "⛵C", name: "Corbita (Kleines Schiff)", desc: "Produziert 1 Ressource im Hafenplan und kann auf dem Mittelmeer-Spielplan segeln." },
-    { icon: "⛵P", name: "Ponto (Großes Schiff)", desc: "Produziert 2 Ressourcen im Hafenplan! Ersetzt 1 Corbita (diese geht nach Ostia), nur baubar ohne eigene Corbita im Küstenbereich." },
+    { icon: "⛵C", name: "Corbita (1er-Schiff)", desc: "Produziert 1 Ressource im Hafenplan und kann auf dem Mittelmeer-Spielplan segeln." },
+    { icon: "⛵5", name: "5er-Schiff (5 Corbitae)", desc: "Gold umrandete Galeere mit „5“-Siegel im Hafenplan – bündelt übersichtlich 5 Corbitae (= 5 Produktion & 5 Mancala-Schritte)." },
+    { icon: "⛵P", name: "Ponto (Großes Schiff, blaues „P“)", desc: "Blau umrandetes Doppelsegel-Schiff (Plätze 3, 5 & 7 der Schiffbauleiste). Produziert 2 Ressourcen! Ersetzt 1 Corbita (diese geht nach Ostia), nur baubar ohne eigene Corbita im Küstenbereich." },
     { icon: "🏛️", name: "Gebäude-Symbol", desc: "Jede entfernte Bauscheibe auf deiner Bauleiste (+ Bonus-Häfen) zählt am Spielende × Belohnungsleiste." },
     { icon: "⛵", name: "Schiff-Symbol", desc: "Jedes gebaute Schiff auf deiner Schiffbauleiste (+ Bonus-Häfen) zählt am Spielende × Belohnungsleiste." },
   ]},

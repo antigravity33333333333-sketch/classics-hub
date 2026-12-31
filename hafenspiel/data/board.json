@@ -26,12 +26,12 @@
   "shipbuildingTrack": [
     { "slot": 0, "shipType": "corbita", "cost": 0, "reward": 0, "setupUsed": true, "label": "Start" },
     { "slot": 1, "shipType": "corbita", "cost": 2, "reward": 0 },
-    { "slot": 2, "shipType": "corbita", "cost": 3, "reward": 0 },
-    { "slot": 3, "shipType": "ponto", "cost": 4, "reward": 0 },
-    { "slot": 4, "shipType": "corbita", "cost": 4, "reward": 0 },
-    { "slot": 5, "shipType": "ponto", "cost": 5, "reward": 1 },
-    { "slot": 6, "shipType": "corbita", "cost": 5, "reward": 0 },
-    { "slot": 7, "shipType": "ponto", "cost": 6, "reward": 2 }
+    { "slot": 2, "shipType": "ponto", "cost": 3, "reward": 0 },
+    { "slot": 3, "shipType": "corbita", "cost": 4, "reward": 0 },
+    { "slot": 4, "shipType": "ponto", "cost": 4, "reward": 0 },
+    { "slot": 5, "shipType": "corbita", "cost": 5, "reward": 1 },
+    { "slot": 6, "shipType": "ponto", "cost": 5, "reward": 0 },
+    { "slot": 7, "shipType": "corbita", "cost": 6, "reward": 2 }
   ],
   "movementCosts": [0, 0, 2, 4, 6, 10, 15],
   "sectors": [

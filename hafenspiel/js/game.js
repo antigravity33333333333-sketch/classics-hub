@@ -1086,26 +1086,46 @@ function renderMancalaWheel(viewIdx, localTurn) {
     const [dx, dy] = pt(200, aMid);
     const [wx, wy] = pt(124, aMid);
 
-    const shipTypes = [
+    // 5er-Schiffe (je 5 Corbitae gebündelt) + einzelne Corbitae + Pontos klar voneinander abgegrenzt!
+    const fiveCount = Math.floor(sec.corbita / 5);
+    const singleCorbita = sec.corbita % 5;
+    const shipTokens = [
       ...Array.from({ length: sec.ponto }, () => "ponto"),
-      ...Array.from({ length: sec.corbita }, () => "corbita"),
+      ...Array.from({ length: fiveCount }, () => "corbita5"),
+      ...Array.from({ length: singleCorbita }, () => "corbita"),
     ];
     let shipsSvg = "";
-    const maxDraw = Math.min(shipTypes.length, 6);
+    const maxDraw = Math.min(shipTokens.length, 6);
     for (let k = 0; k < maxDraw; k++) {
       const cols = Math.min(3, maxDraw);
       const row = Math.floor(k / 3);
       const colIdx = k % 3;
-      const sx = wx + (colIdx - (cols - 1) / 2) * 26;
-      const sy = wy + (row - (maxDraw > 3 ? 0.5 : 0)) * 22 - 6;
-      if (shipTypes[k] === "ponto") {
+      const sx = wx + (colIdx - (cols - 1) / 2) * 28;
+      const sy = wy + (row - (maxDraw > 3 ? 0.5 : 0)) * 24 - 6;
+      const kind = shipTokens[k];
+      if (kind === "ponto") {
+        // Ponto: Doppelsegel + türkis-weißes "P"-Abzeichen (produziert 2!)
         shipsSvg += `<g transform="translate(${(sx - 14).toFixed(1)},${(sy - 11).toFixed(1)})" filter="url(#shipShadow)">
-          <path d="M1 14 L27 14 L22 22 L6 22 Z" fill="${p.color}" stroke="#fff" stroke-width="1.5"/>
-          <path d="M14 1 L14 14" stroke="#fef3c7" stroke-width="1.9"/>
-          <path d="M14 1 Q24 6 22 13 L14 13 Z" fill="#fef3c7"/>
-          <path d="M13 4 Q5 7 6 13 L13 13 Z" fill="#fde68a"/>
+          <path d="M1 14 L27 14 L22 22 L6 22 Z" fill="${p.color}" stroke="#38bdf8" stroke-width="1.8"/>
+          <path d="M14 1 L14 14" stroke="#e0f2fe" stroke-width="1.9"/>
+          <path d="M14 1 Q24 6 22 13 L14 13 Z" fill="#e0f2fe"/>
+          <path d="M13 4 Q5 7 6 13 L13 13 Z" fill="#bae6fd"/>
+          <circle cx="22" cy="5" r="5.5" fill="#0284c7" stroke="#fff" stroke-width="1"/>
+          <text x="22" y="8" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="900">P</text>
+        </g>`;
+      } else if (kind === "corbita5") {
+        // 5er-Schiff (5 Corbitae): Breiter goldumrandeter Galeeren-Rumpf + goldenes "5"-Siegel
+        shipsSvg += `<g transform="translate(${(sx - 15).toFixed(1)},${(sy - 11).toFixed(1)})" filter="url(#shipShadow)">
+          <path d="M1 13 L29 13 L24 22 L6 22 Z" fill="${p.color}" stroke="#facc15" stroke-width="2"/>
+          <line x1="6" y1="17.5" x2="24" y2="17.5" stroke="#fef08a" stroke-width="1.2" stroke-dasharray="2.5 2"/>
+          <path d="M11 3 L11 13 M19 3 L19 13" stroke="#fef3c7" stroke-width="1.5"/>
+          <path d="M11 3 Q16 6 15 12 L11 12 Z" fill="#fef3c7"/>
+          <path d="M19 3 Q24 6 23 12 L19 12 Z" fill="#fde68a"/>
+          <circle cx="24" cy="5" r="6" fill="#ca8a04" stroke="#fef9c3" stroke-width="1.1"/>
+          <text x="24" y="8.2" text-anchor="middle" fill="#1c1502" font-size="8.5" font-weight="900">5</text>
         </g>`;
       } else {
+        // Einzelne Corbita
         shipsSvg += `<g transform="translate(${(sx - 11).toFixed(1)},${(sy - 10).toFixed(1)})" filter="url(#shipShadow)">
           <path d="M2 13 L20 13 L16 20 L6 20 Z" fill="${p.color}" stroke="#fff" stroke-width="1.3"/>
           <path d="M11 2 L11 13" stroke="#fef3c7" stroke-width="1.6"/>
@@ -1113,8 +1133,8 @@ function renderMancalaWheel(viewIdx, localTurn) {
         </g>`;
       }
     }
-    if (shipTypes.length > 6) {
-      shipsSvg += `<text x="${wx.toFixed(1)}" y="${(wy + 28).toFixed(1)}" text-anchor="middle" fill="#fef08a" font-size="13" font-weight="900">+${shipTypes.length - 6}</text>`;
+    if (shipTokens.length > 6) {
+      shipsSvg += `<text x="${wx.toFixed(1)}" y="${(wy + 28).toFixed(1)}" text-anchor="middle" fill="#fef08a" font-size="13" font-weight="900">+${shipTokens.length - 6}</text>`;
     }
 
     const resVal = def.resource ? p.resources[def.resource] : "—";
