@@ -3363,9 +3363,9 @@ function initBrowserApp() {
       const sel = /** @type {HTMLSelectElement} */ (make("select"));
       for (const [val, label] of [
         ["human", "Mensch"],
-        ["hard", "Bot: Schwer (AlphaZero v8 · MCTS + Policy/Value)"],
-        ["medium", "Bot: Mittel (KI v6 · 2-Ply + MLP)"],
-        ["easy", "Bot: Leicht (KI v4 · Linear)"],
+        ["hard", "Bot: Schwer (AlphaZero v8)"],
+        ["medium", "Bot: Mittel (KI v6)"],
+        ["easy", "Bot: Leicht (KI v4)"],
       ]) {
         const opt = make("option", "", label);
         opt.value = val;
@@ -3440,7 +3440,7 @@ function initBrowserApp() {
     disconnectMp();
     clearBotTimer();
     app.mode = "local";
-    app.botSpeedMs = Number(dom.botSpeed.value) || 480;
+    app.botSpeedMs = Number(dom.botSpeed?.value) || 480;
     app.gameSeed = overrideSeed ?? (dom.seedInput.value.trim() || `evd-${Date.now().toString(36)}`);
     app.logs = [];
     app.humanTrajectories = {};
@@ -3710,7 +3710,7 @@ function initBrowserApp() {
     app.mpHost = createHostController({
       bridge,
       hostName: dom.mpName.value.trim() || "Host",
-      botSpeedMs: Number(dom.mpBotSpeed.value) || 480,
+      botSpeedMs: Number(dom.mpBotSpeed?.value) || 480,
       catalog: app.catalog,
       onLobbyChange: syncMpLobby,
       onEvents: (evs) => { appendEvents(evs); },

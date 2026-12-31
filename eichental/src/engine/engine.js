@@ -104,27 +104,56 @@ function drawCardsForPlayer(state, playerId, amount, rng, events) {
 }
 
 /**
+ * Zieht eine einzelne Karte vom Nachziehstapel (mischt bei Bedarf die Ablage neu).
+ * @param {GameState} state
+ * @param {SeededRng} rng
+ * @param {GameEvent[]} events
+ * @returns {CardInstance | null}
+ */
+function drawOneForMeadow(state, rng, events) {
+  if (state.drawPile.length === 0) {
+    if (state.discardPile.length === 0) {
+      return null;
+    }
+    const recycled = state.discardPile.splice(0, state.discardPile.length);
+    rng.shuffleInPlace(recycled);
+    state.drawPile = recycled;
+    state.rngState = rng.getState();
+    events.push({
+      type: EventType.DECK_RESHUFFLED,
+      payload: { newDrawPileCount: state.drawPile.length },
+    });
+  }
+  return state.drawPile.pop() ?? null;
+}
+
+/**
  * Füllt die Wiese wieder auf bis zu 8 Karten auf.
+ * Freigewordene Plätze (null-Slots) werden an exakt derselben Position ersetzt,
+ * damit die übrigen Wiesenkarten ihre Position nicht verschieben.
  * @param {GameState} state
  * @param {SeededRng} rng
  * @param {GameEvent[]} events
  */
 function refillMeadow(state, rng, events) {
-  while (state.meadow.length < MEADOW_SIZE) {
-    if (state.drawPile.length === 0) {
-      if (state.discardPile.length === 0) {
-        break;
+  // 1. Leere Slots an Ort und Stelle auffüllen
+  for (let i = 0; i < state.meadow.length; i += 1) {
+    if (!state.meadow[i]) {
+      const next = drawOneForMeadow(state, rng, events);
+      if (next) {
+        state.meadow[i] = next;
       }
-      const recycled = state.discardPile.splice(0, state.discardPile.length);
-      rng.shuffleInPlace(recycled);
-      state.drawPile = recycled;
-      state.rngState = rng.getState();
-      events.push({
-        type: EventType.DECK_RESHUFFLED,
-        payload: { newDrawPileCount: state.drawPile.length },
-      });
     }
-    const next = state.drawPile.pop();
+  }
+  // Falls Nachzieh- und Ablagestapel komplett leer waren, verbleibende null-Slots entfernen
+  for (let i = state.meadow.length - 1; i >= 0; i -= 1) {
+    if (!state.meadow[i]) {
+      state.meadow.splice(i, 1);
+    }
+  }
+  // 2. Falls Wiese noch unter MEADOW_SIZE liegt, hinten auffüllen
+  while (state.meadow.length < MEADOW_SIZE) {
+    const next = drawOneForMeadow(state, rng, events);
     if (!next) break;
     state.meadow.push(next);
   }
@@ -1820,9 +1849,11 @@ export function applyAction(prevState, action, catalog = loadCatalogFromDisk()) 
         throw new Error(`Ungültiger paymentMode: "${action.paymentMode}".`);
       }
 
-      sourceList.splice(cardIdx, 1);
       if (source === "meadow") {
+        /** @type {any[]} */ (state.meadow)[cardIdx] = null;
         refillMeadow(state, rng, events);
+      } else {
+        sourceList.splice(cardIdx, 1);
       }
 
       events.push({
@@ -1907,11 +1938,12 @@ export function applyAction(prevState, action, catalog = loadCatalogFromDisk()) 
           if (player.hand.length >= HAND_LIMIT) {
             throw new Error("Handkartenlimit (8) überschritten.");
           }
-          const idx = state.meadow.findIndex((c) => c.instanceId === id);
+          const idx = state.meadow.findIndex((c) => c && c.instanceId === id);
           if (idx === -1) {
             throw new Error(`Wiesenkarte "${id}" nicht auf der Wiese vorhanden.`);
           }
-          const [taken] = state.meadow.splice(idx, 1);
+          const taken = state.meadow[idx];
+          /** @type {any[]} */ (state.meadow)[idx] = null;
           player.hand.push(taken);
         }
         if (meadowIds.length > 0) {

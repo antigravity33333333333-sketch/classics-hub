@@ -581,18 +581,20 @@ export function resolvePendingChoice(state, action, catalog, rng, helpers, event
       for (const id of discardIds) {
         if (seen.has(id)) throw new Error("Doppelte Wiesenkarte angegeben.");
         seen.add(id);
-        const idx = state.meadow.findIndex((c) => c.instanceId === id);
+        const idx = state.meadow.findIndex((c) => c && c.instanceId === id);
         if (idx === -1) throw new Error(`Wiesenkarte "${id}" nicht auf der Wiese.`);
-        const [removed] = state.meadow.splice(idx, 1);
+        const removed = state.meadow[idx];
+        /** @type {any[]} */ (state.meadow)[idx] = null;
         state.discardPile.push(removed);
       }
       helpers.refillMeadow(state, rng, events);
       if (action.takeMeadowInstanceId !== undefined) {
         const takeId = action.takeMeadowInstanceId;
         if (takeId && player.hand.length < HAND_LIMIT) {
-          const tIdx = state.meadow.findIndex((c) => c.instanceId === takeId);
+          const tIdx = state.meadow.findIndex((c) => c && c.instanceId === takeId);
           if (tIdx === -1) throw new Error(`Wiesenkarte "${takeId}" nicht auf der Wiese.`);
-          const [taken] = state.meadow.splice(tIdx, 1);
+          const taken = state.meadow[tIdx];
+          /** @type {any[]} */ (state.meadow)[tIdx] = null;
           player.hand.push(taken);
           helpers.refillMeadow(state, rng, events);
         }
@@ -612,9 +614,10 @@ export function resolvePendingChoice(state, action, catalog, rng, helpers, event
     case ChoiceType.UNDERTAKER_TAKE_MEADOW: {
       const takeId = action.takeMeadowInstanceId ?? null;
       if (takeId && player.hand.length < HAND_LIMIT) {
-        const tIdx = state.meadow.findIndex((c) => c.instanceId === takeId);
+        const tIdx = state.meadow.findIndex((c) => c && c.instanceId === takeId);
         if (tIdx === -1) throw new Error(`Wiesenkarte "${takeId}" nicht auf der Wiese.`);
-        const [taken] = state.meadow.splice(tIdx, 1);
+        const taken = state.meadow[tIdx];
+        /** @type {any[]} */ (state.meadow)[tIdx] = null;
         player.hand.push(taken);
         helpers.refillMeadow(state, rng, events);
       }
@@ -706,15 +709,19 @@ export function resolvePendingChoice(state, action, catalog, rng, helpers, event
       if (!canAddCardToCity(player.city, def)) {
         throw new Error(`Karte "${def.name}" passt nicht in die Stadt.`);
       }
-      list.splice(idx, 1);
-      if (source === "meadow") helpers.refillMeadow(state, rng, events);
+      if (source === "meadow") {
+        /** @type {any[]} */ (state.meadow)[idx] = null;
+        helpers.refillMeadow(state, rng, events);
+      } else {
+        list.splice(idx, 1);
+      }
       helpers.addCardInstanceToCityAndTrigger(state, choice.playerId, inst, catalog, rng, events);
       break;
     }
 
     case ChoiceType.INN_DISCOUNT_PLAY: {
       if (action.instanceId === null) break;
-      const idx = state.meadow.findIndex((c) => c.instanceId === action.instanceId);
+      const idx = state.meadow.findIndex((c) => c && c.instanceId === action.instanceId);
       if (idx === -1) throw new Error(`Wiesenkarte "${action.instanceId}" nicht gefunden.`);
       const inst = state.meadow[idx];
       const def = catalog.cardsById.get(inst.cardId);
@@ -723,7 +730,7 @@ export function resolvePendingChoice(state, action, catalog, rng, helpers, event
       }
       const discounted = applyResourceDiscount(def.cost ?? {}, action.discountAllocation ?? {}, 3);
       helpers.spendResources(player, discounted);
-      state.meadow.splice(idx, 1);
+      /** @type {any[]} */ (state.meadow)[idx] = null;
       helpers.refillMeadow(state, rng, events);
       helpers.addCardInstanceToCityAndTrigger(state, choice.playerId, inst, catalog, rng, events);
       break;
@@ -737,9 +744,10 @@ export function resolvePendingChoice(state, action, catalog, rng, helpers, event
       /** @type {CardInstance[]} */
       const taken = [];
       for (const id of takenIds) {
-        const idx = state.meadow.findIndex((c) => c.instanceId === id);
+        const idx = state.meadow.findIndex((c) => c && c.instanceId === id);
         if (idx === -1) throw new Error(`Wiesenkarte "${id}" nicht auf der Wiese.`);
-        taken.push(state.meadow.splice(idx, 1)[0]);
+        taken.push(state.meadow[idx]);
+        /** @type {any[]} */ (state.meadow)[idx] = null;
       }
       helpers.refillMeadow(state, rng, events);
 
