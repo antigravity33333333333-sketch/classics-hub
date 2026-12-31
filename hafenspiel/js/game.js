@@ -1182,13 +1182,8 @@ function renderMancalaWheel(viewIdx, localTurn) {
     const pos = plotCoords[pl.id];
     if (!pos) continue;
     const built = p.builtPlots.includes(pl.id);
-    const [ax, ay] = pos.anchor;
     plotsSvg += `
       <g class="hex-plot${built ? " built" : ""}" data-tip-title="${escapeHtml(pl.name)}" data-tip-sub="${built ? "Bebaut (Aktiv)" : "Freier Bauplatz (Aktion D)"}" data-tip-body="${escapeHtml(pl.desc)}">
-        <line x1="${pos.x}" y1="${pos.y}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}"
-          stroke="${built ? "#facc15" : pos.isBorder ? "rgba(96, 165, 250, 0.7)" : "rgba(254, 243, 199, 0.45)"}"
-          stroke-width="${pos.isBorder ? 2.4 : 1.6}" stroke-dasharray="${built ? "none" : "5 4"}"/>
-        <circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="${pos.isBorder ? 5.5 : 4}" fill="${built ? "#facc15" : pos.isBorder ? "#60a5fa" : "#fef08a"}"/>
         <g transform="translate(${pos.x},${pos.y})">
           <rect x="-64" y="-23" width="128" height="46" rx="10"
             fill="${built ? "rgba(120, 53, 15, 0.94)" : "rgba(9, 22, 30, 0.88)"}"
