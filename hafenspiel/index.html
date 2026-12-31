@@ -9,7 +9,7 @@
 </head>
 <body>
   <!-- Passwort-Gate (identisch mit Eichental) -->
-  <div id="gate-overlay" style="position:fixed;inset:0;z-index:200;background:#08161c;display:flex;align-items:center;justify-content:center;padding:20px;" hidden>
+  <div id="gate-overlay" style="position:fixed;inset:0;z-index:200;background:#08161c;display:none;align-items:center;justify-content:center;padding:20px;" hidden>
     <form id="gate-form" style="width:min(360px,100%);background:#102731;border:1.5px solid rgba(250,204,21,0.5);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px;color:#f3f7f4;font-family:system-ui,sans-serif;">
       <h2 style="margin:0;color:#facc15;font-size:1.2rem;">🔒 Hafenspiel — Passwort</h2>
       <p style="margin:0;font-size:0.86rem;color:#9eb5c0;">Dieses Spiel nutzt das Eichental-Passwort.</p>
@@ -25,12 +25,17 @@
     (function () {
       const KEY = "eichental_unlocked";
       const HASH = "f7d4d9582ce050c38143a8ca32faba24247f426db0063c0472e90e5b7f0a2438";
-      if (sessionStorage.getItem(KEY) === "1") return;
       const overlay = document.getElementById("gate-overlay");
+      if (sessionStorage.getItem(KEY) === "1") {
+        overlay.hidden = true;
+        overlay.style.display = "none";
+        return;
+      }
       const form = document.getElementById("gate-form");
       const input = document.getElementById("gate-input");
       const err = document.getElementById("gate-err");
       overlay.hidden = false;
+      overlay.style.display = "flex";
       setTimeout(() => input.focus(), 30);
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -39,6 +44,7 @@
         if (hex === HASH) {
           sessionStorage.setItem(KEY, "1");
           overlay.hidden = true;
+          overlay.style.display = "none";
         } else {
           err.textContent = "Falsches Passwort.";
           input.select();
