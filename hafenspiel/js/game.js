@@ -1202,7 +1202,7 @@ function renderMancalaWheel(viewIdx, localTurn) {
           <feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#000" flood-opacity="0.8"/>
         </filter>
       </defs>
-      <image href="./assets/art/ostia-hex-board.jpg?v=4" x="0" y="0" width="800" height="600" preserveAspectRatio="xMidYMid slice"/>
+      <image href="./assets/art/ostia-hex-board.jpg?v=5" x="0" y="0" width="800" height="600" preserveAspectRatio="xMidYMid slice"/>
       ${wedgesSvg}
       ${plotsSvg}
     </svg>
