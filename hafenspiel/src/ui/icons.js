@@ -103,9 +103,9 @@ export const ICON_GLOSSARY = [
     { icon: "🟠", name: "Transitfeld", desc: "Liefert sofort +2 Holz, Weizen, Stein oder Gold, wenn dein Schiff seine Bewegung dort beendet." },
     { icon: "🏆", name: "Zielfeld", desc: "Sarmatia, Armenia, Parthia & India – 1. Ankunft erhält den höheren, weitere den unteren Bonus." },
     { icon: "🦁", name: "Wildtier (Entdeckung)", desc: "Sofort +2 Gold & 1 Wildtier-Symbol für 12-SP-Sets." },
-    { icon: "🦜", name: "Exotisches Tier (Entdeckung)", desc: "Sofort +2 Gold & 1 Exot-Symbol für 12-SP-Sets." },
-    { iconHtml: renderIconHtml("noble_green"), name: "Grüner Adliger (Büste)", desc: "Auf Auftragskarten – Teil eines 4er-Sets (🦁 + 🦜 + Grüne Büste + Lila Büste = 12 SP)." },
-    { iconHtml: renderIconHtml("noble_purple"), name: "Lila Adliger (Büste)", desc: "Auf Auftragskarten – Teil eines 4er-Sets (🦁 + 🦜 + Grüne Büste + Lila Büste = 12 SP)." },
+    { icon: "🐴", name: "Exotisches Tier (Entdeckung)", desc: "Sofort +2 Gold & 1 Exot-Symbol für 12-SP-Sets." },
+    { iconHtml: renderIconHtml("noble_green"), name: "Grüner Adliger (Büste)", desc: "Auf Auftragskarten – Teil eines 4er-Sets (🦁 + 🐴 + Grüne Büste + Lila Büste = 12 SP)." },
+    { iconHtml: renderIconHtml("noble_purple"), name: "Lila Adliger (Büste)", desc: "Auf Auftragskarten – Teil eines 4er-Sets (🦁 + 🐴 + Grüne Büste + Lila Büste = 12 SP)." },
     { icon: "🏅", name: "Ehrenkarte", desc: "In Aktion E für 4 Gold kaufbar, sobald die Bedingung erfüllt ist (12 SP am Spielende)." },
   ]},
 ];

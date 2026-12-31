@@ -500,7 +500,7 @@ function renderPortTileCompact(tile) {
     return `🌙+${tile.amount}${sym}`;
   }
   if (tile.kind === "endgame_animals") {
-    return `🌙🦁🦜`;
+    return `🌙🦁🐴`;
   }
   if (tile.kind === "endgame_sp_per") {
     const sym =
@@ -698,7 +698,7 @@ function renderMap(viewIdx, localTurn) {
       badge.style.left = `${(a.x + b.x) / 2}%`;
       badge.style.top = `${(a.y + b.y) / 2 + offsetY}%`;
       badge.title = `Entdeckung: ${d.tile.label}`;
-      badge.textContent = d.tile.kind === "reward" ? "🌿+1" : d.tile.kind === "both" ? "🦁🦜" : d.tile.kind === "wild" ? "🦁" : "🦜";
+      badge.textContent = d.tile.kind === "reward" ? "🌿+1" : d.tile.kind === "both" ? "🦁🐴" : d.tile.kind === "wild" ? "🦁" : "🐴";
       discLayer.appendChild(badge);
     });
   }
@@ -1499,7 +1499,7 @@ function openGlossaryModal() {
     <div class="plot-card"><strong>D. Bauen (${renderIconHtml("stone")})</strong><span>Bauscheibe auf erreichten Handelshafen setzen (Mitspieler dort erhalten +1 Gold) & Gebäude auf freien Bauplatz legen.</span></div>
     <div class="plot-card"><strong>E. Handel (${renderIconHtml("gold")})</strong><span>Eigene Handelshäfen mit Gold nutzen und/oder Ehrenkarten für je 4 Gold (12 SP) sichern.</span></div>
     <div class="plot-card"><strong>F. Verwaltung (🏛️)</strong><span>Erst Nebenaktion (A–D), danach alle Schiffe aus Verwaltung per Mancala verteilen und Zielaktion ausführen!</span></div>
-    <div class="plot-card"><strong>Spielende &amp; Wertung</strong><span>Ausgelöst bei Belohnung 12, 3 Schiffen auf Zielen, leerer Bau-/Schiffbauleiste oder leerem Amphoren-Vorrat. Wertung: Belohnungsleiste × (Gebäude, Schiffe, Amphoren) + 12 SP je 4er-Set (🦁🦜🟢🟣) + Handelshäfen + Zielfelder + Ehrenkarten (12 SP).</span></div>
+    <div class="plot-card"><strong>Spielende &amp; Wertung</strong><span>Ausgelöst bei Belohnung 12, 3 Schiffen auf Zielen, leerer Bau-/Schiffbauleiste oder leerem Amphoren-Vorrat. Wertung: Belohnungsleiste × (Gebäude, Schiffe, Amphoren) + 12 SP je 4er-Set (🦁🐴🟢🟣) + Handelshäfen + Zielfelder + Ehrenkarten (12 SP).</span></div>
   `;
   $("choice-actions").innerHTML = `<button type="button" class="btn btn-primary" id="btn-ok-gloss">Verstanden</button>`;
   $("choice-overlay").hidden = false;
