@@ -305,10 +305,10 @@ function checkEndTriggers(state, catalog) {
     } else if (countDestinationShips(state, catalog, i) >= 3) {
       state.endTriggered = true;
       state.endTriggerReason = `${p.name} hat 3 Corbitae auf Zielfeldern`;
-    } else if (p.shipbuildingBuilt >= 7) {
+    } else if (p.shipbuildingBuilt >= catalog.board.shipbuildingTrack.length) {
       state.endTriggered = true;
       state.endTriggerReason = `${p.name} hat alle Schiffe der Schiffbauleiste gebaut`;
-    } else if (p.constructionBuilt >= 7) {
+    } else if (p.constructionBuilt >= catalog.board.constructionTrack.length) {
       state.endTriggered = true;
       state.endTriggerReason = `${p.name} hat alle Bauscheiben der Bauleiste platziert`;
     }
@@ -646,7 +646,7 @@ export function applyAction(state, catalog, playerIdx, action) {
 
     // Aktion B: Schiffbau
     if (ctx.sectorIndex === 1 && action.type === "build_ship") {
-      if (p.shipbuildingBuilt >= 7) {
+      if (p.shipbuildingBuilt >= catalog.board.shipbuildingTrack.length) {
         return { ok: false, error: "Alle Schiffe auf der Schiffbauleiste wurden bereits gebaut." };
       }
       const slot = catalog.board.shipbuildingTrack[p.shipbuildingBuilt];
@@ -752,7 +752,7 @@ export function applyAction(state, catalog, playerIdx, action) {
 
     // Aktion D: Bauen
     if (ctx.sectorIndex === 3 && action.type === "build_port") {
-      if (p.constructionBuilt >= 7) {
+      if (p.constructionBuilt >= catalog.board.constructionTrack.length) {
         return { ok: false, error: "Alle Bauscheiben wurden bereits platziert." };
       }
       const port = state.board.startPorts[action.slotId] || state.board.tradePorts[action.slotId];

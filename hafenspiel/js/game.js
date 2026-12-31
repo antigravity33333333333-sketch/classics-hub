@@ -666,7 +666,7 @@ function renderActionPanel(viewIdx, localTurn) {
 
   // B: Schiffbau
   if (ctx.sectorIndex === 1) {
-    if (p.shipbuildingBuilt >= 7) {
+    if (p.shipbuildingBuilt >= app.catalog.board.shipbuildingTrack.length) {
       panel.innerHTML = `<h3 class="panel-title">${renderIconHtml("wood")} Aktion B: Schiffbau</h3><p class="muted">Alle Schiffe auf deiner Schiffbauleiste sind bereits gebaut.</p>`;
       return;
     }
@@ -705,7 +705,7 @@ function renderActionPanel(viewIdx, localTurn) {
 
   // D: Bauen
   if (ctx.sectorIndex === 3) {
-    if (p.constructionBuilt >= 7) {
+    if (p.constructionBuilt >= app.catalog.board.constructionTrack.length) {
       panel.innerHTML = `<h3 class="panel-title">${renderIconHtml("stone")} Aktion D: Bauen</h3><p class="muted">Alle Bauscheiben wurden bereits platziert.</p>`;
       return;
     }
@@ -975,29 +975,37 @@ function renderTracks(viewIdx) {
   const p = app.state.players[viewIdx];
   const bSlots = app.catalog.board.constructionTrack.slice().reverse();
   const sSlots = app.catalog.board.shipbuildingTrack.slice().reverse();
+  const maxB = app.catalog.board.constructionTrack.length;
+  const maxS = app.catalog.board.shipbuildingTrack.length;
 
   $("player-tracks").innerHTML = `
     <div class="track-col">
-      <h4>${renderIconHtml("stone")} Bauleiste (${p.constructionBuilt}/7)</h4>
+      <h4>${renderIconHtml("stone")} Bauleiste (${p.constructionBuilt}/${maxB})</h4>
       ${bSlots
       .map((sl) => {
         const built = sl.slot < p.constructionBuilt;
         const next = sl.slot === p.constructionBuilt;
+        const leftLabel = sl.setupUsed
+          ? `<span class="ico-inline">Start</span>`
+          : `<span class="ico-inline">#${sl.slot} · ${sl.cost} ${renderIconHtml("stone")}</span>`;
         return `<div class="track-slot${built ? " built" : ""}${next ? " next-slot" : ""}">
-            <span class="ico-inline">#${sl.slot + 1} · ${sl.cost} ${renderIconHtml("stone")}</span>
+            ${leftLabel}
             <span>${built ? "✓ 🏛️" : sl.reward ? `🌿+${sl.reward}` : "○"}</span>
           </div>`;
       })
       .join("")}
     </div>
     <div class="track-col">
-      <h4>${renderIconHtml("wood")} Schiffbau (${p.shipbuildingBuilt}/7)</h4>
+      <h4>${renderIconHtml("wood")} Schiffbau (${p.shipbuildingBuilt}/${maxS})</h4>
       ${sSlots
       .map((sl) => {
         const built = sl.slot < p.shipbuildingBuilt;
         const next = sl.slot === p.shipbuildingBuilt;
+        const leftLabel = sl.setupUsed
+          ? `<span class="ico-inline">⛵C · Start</span>`
+          : `<span class="ico-inline">${sl.shipType === "ponto" ? "⛵P" : "⛵C"} · ${sl.cost} ${renderIconHtml("wood")}</span>`;
         return `<div class="track-slot${built ? " built" : ""}${next ? " next-slot" : ""}">
-            <span class="ico-inline">${sl.shipType === "ponto" ? "⛵P" : "⛵C"} · ${sl.cost} ${renderIconHtml("wood")}</span>
+            ${leftLabel}
             <span>${built ? "✓ ⛵" : sl.reward ? `🌿+${sl.reward}` : "○"}</span>
           </div>`;
       })
@@ -1155,7 +1163,7 @@ function renderOpponents() {
           <span class="badge badge-accent">★ ${sc.total} SP</span>
         </div>
         <div class="row-gap">${["permit", "wood", "wheat", "stone", "gold"].map((k) => renderResPill(k, pl.resources[k])).join("")}</div>
-        <div class="muted small">🌿 Bel. ${pl.rewardLevel} · 🏛️ ${pl.constructionBuilt}/7 · ⛵ ${pl.shipbuildingBuilt}/7 · 🏺 ${pl.amphorae} · Sets: ${sc.sets} · 🏅 ${pl.honors.length}</div>
+        <div class="muted small">🌿 Bel. ${pl.rewardLevel} · 🏛️ ${pl.constructionBuilt}/${app.catalog.board.constructionTrack.length} · ⛵ ${pl.shipbuildingBuilt}/${app.catalog.board.shipbuildingTrack.length} · 🏺 ${pl.amphorae} · Sets: ${sc.sets} · 🏅 ${pl.honors.length}</div>
       </div>`;
     })
     .join("");

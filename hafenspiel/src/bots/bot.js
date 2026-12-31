@@ -62,7 +62,7 @@ export function chooseBotAction(state, catalog, playerIdx, mode = "bot_heuristic
       // Bewerten, wie nützlich die Ziel-Aktion ist
       if (c.landed === 0) {
         sc += resSim.permit >= 2 ? 12 : 6;
-      } else if (c.landed === 1 && p.shipbuildingBuilt < 7) {
+      } else if (c.landed === 1 && p.shipbuildingBuilt < catalog.board.shipbuildingTrack.length) {
         const nextShip = catalog.board.shipbuildingTrack[p.shipbuildingBuilt];
         const canPonto = nextShip.shipType !== "ponto" || !hasCoastalCorbita(state, catalog, playerIdx);
         if (canPonto && resSim.wood >= nextShip.cost - (hasPlot(p, "disc_shipbuilding") ? 1 : 0)) {
@@ -73,7 +73,7 @@ export function chooseBotAction(state, catalog, playerIdx, mode = "bot_heuristic
           (o) => o && resSim.wheat >= Math.max(0, o.wheatCost - (hasPlot(p, "disc_orders") ? 1 : 0))
         );
         sc += affordable ? 20 : 2;
-      } else if (c.landed === 3 && p.constructionBuilt < 7) {
+      } else if (c.landed === 3 && p.constructionBuilt < catalog.board.constructionTrack.length) {
         const nextBld = catalog.board.constructionTrack[p.constructionBuilt];
         if (resSim.stone >= nextBld.cost - (hasPlot(p, "disc_building") ? 1 : 0)) {
           sc += 19 + nextBld.reward * 8;
@@ -128,7 +128,7 @@ export function chooseBotAction(state, catalog, playerIdx, mode = "bot_heuristic
         if (!isHeur) {
           return { type: "admin_choose_side", sideSector: Math.floor(Math.random() * 4) };
         }
-        if (p.constructionBuilt < 7) {
+        if (p.constructionBuilt < catalog.board.constructionTrack.length) {
           const bSlot = catalog.board.constructionTrack[p.constructionBuilt];
           if (p.resources.stone >= bSlot.cost && getBuildablePorts(state, catalog, playerIdx).length > 0) {
             return { type: "admin_choose_side", sideSector: 3 };
@@ -137,7 +137,7 @@ export function chooseBotAction(state, catalog, playerIdx, mode = "bot_heuristic
         if (state.board.orderRow.some((o) => o && p.resources.wheat >= o.wheatCost)) {
           return { type: "admin_choose_side", sideSector: 2 };
         }
-        if (p.shipbuildingBuilt < 7) {
+        if (p.shipbuildingBuilt < catalog.board.shipbuildingTrack.length) {
           const sSlot = catalog.board.shipbuildingTrack[p.shipbuildingBuilt];
           if (
             p.resources.wood >= sSlot.cost &&
@@ -193,7 +193,7 @@ export function chooseBotAction(state, catalog, playerIdx, mode = "bot_heuristic
 
     // B: Schiffbau
     if (ctx.sectorIndex === 1) {
-      if (p.shipbuildingBuilt < 7) {
+      if (p.shipbuildingBuilt < catalog.board.shipbuildingTrack.length) {
         const slot = catalog.board.shipbuildingTrack[p.shipbuildingBuilt];
         const disc = hasPlot(p, "disc_shipbuilding") && !ctx.shipbuildingDiscountUsed ? 1 : 0;
         const cost = Math.max(0, slot.cost - disc);
@@ -247,7 +247,7 @@ export function chooseBotAction(state, catalog, playerIdx, mode = "bot_heuristic
 
     // D: Bauen
     if (ctx.sectorIndex === 3) {
-      if (p.constructionBuilt < 7) {
+      if (p.constructionBuilt < catalog.board.constructionTrack.length) {
         const slot = catalog.board.constructionTrack[p.constructionBuilt];
         const disc = hasPlot(p, "disc_building") && !ctx.buildingDiscountUsed ? 1 : 0;
         const cost = Math.max(0, slot.cost - disc);
