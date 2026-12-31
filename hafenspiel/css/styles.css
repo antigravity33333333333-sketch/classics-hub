@@ -536,6 +536,17 @@ body {
 .hex-wedge { transition: filter 0.14s ease, opacity 0.14s ease; }
 .hex-wedge.clickable { cursor: pointer; }
 .hex-wedge.clickable:hover .hex-sea { fill: rgba(250, 204, 21, 0.24); stroke: #facc15; stroke-width: 2.8; }
+.hex-wedge.build-target { cursor: pointer; }
+.hex-wedge.build-target .hex-sea {
+  fill: rgba(34, 197, 94, 0.2);
+  stroke: #4ade80;
+  stroke-width: 3;
+}
+.hex-wedge.build-target:hover .hex-sea {
+  fill: rgba(74, 222, 128, 0.36);
+  stroke: #86efac;
+  stroke-width: 4;
+}
 .hex-wedge.landing-preview .hex-sea {
   fill: rgba(74, 222, 128, 0.26) !important;
   stroke: #4ade80 !important;

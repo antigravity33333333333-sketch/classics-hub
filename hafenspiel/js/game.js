@@ -906,21 +906,8 @@ function renderActionPanel(viewIdx, localTurn) {
         ? `<p class="muted small" style="margin:0">⚠️ Ponto gesperrt: Du hast noch eine Corbita im Küstenbereich (Ostia / Athene / Caesarea / Carthago).</p>`
         : notEnoughWood
           ? `<p class="muted small" style="margin:0">Du hast aktuell <strong>${p.resources.wood} Holz</strong> (benötigt ${cost}) — tausche Gold oder klicke oben rechts auf „${endBtnLabel}“.</p>`
-          : `<div class="action-controls">
-              <span class="muted small">Ziel-Abschnitt wählen:</span>
-              ${app.catalog.board.sectors
-            .map((sec) => {
-              const disabled = slot.shipType === "ponto" && p.sectors[sec.index].corbita <= 0;
-              return `<button type="button" class="btn btn-sm btn-primary" data-bship="${sec.index}" ${disabled ? "disabled" : ""}>
-                    ${sec.letter}. ${sec.name}
-                  </button>`;
-            })
-            .join("")}
-            </div>`}
+          : `<p class="muted small" style="margin:0">⛵ Klicke direkt auf einen <strong>grün markierten Wasser-Abschnitt</strong> im Ostia-Hafenplan, um ${slot.shipType === "ponto" ? "das Ponto (ersetzt 1 Corbita → Ostia)" : "die Corbita"} dort einzusetzen.</p>`}
     `;
-    panel.querySelectorAll("[data-bship]").forEach((btn) => {
-      btn.addEventListener("click", () => dispatchAction({ type: "build_ship", targetSector: Number(btn.getAttribute("data-bship")) }));
-    });
     bindInlineFooter();
     return;
   }
@@ -1047,6 +1034,17 @@ function renderMancalaWheel(viewIdx, localTurn) {
   const st = app.state;
   const p = st.players[viewIdx];
   const canSelect = localTurn && st.phase === "select_sector";
+  const inShipbuild = localTurn && st.phase === "action_phase" && st.actionCtx?.sectorIndex === 1;
+  let shipbuildReady = false;
+  let shipbuildIsPonto = false;
+  if (inShipbuild && p.shipbuildingBuilt < app.catalog.board.shipbuildingTrack.length) {
+    const sbSlot = app.catalog.board.shipbuildingTrack[p.shipbuildingBuilt];
+    const sbDisc = hasPlot(p, "disc_shipbuilding") && !st.actionCtx.shipbuildingDiscountUsed ? 1 : 0;
+    const sbCost = Math.max(0, sbSlot.cost - sbDisc);
+    shipbuildIsPonto = sbSlot.shipType === "ponto";
+    const blocked = shipbuildIsPonto && hasCoastalCorbita(st, app.catalog, viewIdx);
+    shipbuildReady = !blocked && p.resources.wood >= sbCost;
+  }
   const wrap = $("mancala-wheel");
 
   const cx = 400;
@@ -1069,6 +1067,7 @@ function renderMancalaWheel(viewIdx, localTurn) {
     const landedDef = landed !== null ? app.catalog.board.sectors[landed] : null;
     const isActiveAction = st.phase === "action_phase" && st.actionCtx?.sectorIndex === sIdx;
     const clickable = canSelect && total > 0;
+    const buildTarget = shipbuildReady && (!shipbuildIsPonto || sec.corbita > 0);
 
     // Exakte Winkel passend zum gemalten Sechseck (-90° = Nordspitze)
     const a1 = -90 + sIdx * 60;
@@ -1141,7 +1140,7 @@ function renderMancalaWheel(viewIdx, localTurn) {
     const previewTxt = landedDef ? `+${prod} → ${landedDef.letter}` : "";
 
     wedgesSvg += `
-      <g class="hex-wedge${clickable ? " clickable" : ""}${isActiveAction ? " active-action" : ""}" data-sector="${sIdx}" data-landed="${landed ?? ""}">
+      <g class="hex-wedge${clickable ? " clickable" : ""}${buildTarget ? " build-target" : ""}${isActiveAction ? " active-action" : ""}" data-sector="${sIdx}" data-landed="${landed ?? ""}">
         <polygon class="hex-sea" points="${seaPts}" fill="rgba(10,30,42,0.06)" stroke="${isActiveAction ? "#facc15" : "rgba(254,243,199,0.26)"}" stroke-width="${isActiveAction ? 4.2 : 1.5}"/>
         ${shipsSvg}
         ${previewTxt ? `<rect x="${(wx - 34).toFixed(1)}" y="${(wy + 18).toFixed(1)}" width="68" height="20" rx="10" fill="rgba(7,20,27,0.88)" stroke="rgba(134,239,172,0.55)" stroke-width="1.2"/>
@@ -1232,6 +1231,13 @@ function renderMancalaWheel(viewIdx, localTurn) {
     el.addEventListener("click", () => {
       app.selectedPontoSteps = [];
       dispatchAction({ type: "select_sector", sectorIndex: sIdx });
+    });
+  });
+
+  wrap.querySelectorAll(".hex-wedge.build-target").forEach((el) => {
+    const sIdx = Number(el.getAttribute("data-sector"));
+    el.addEventListener("click", () => {
+      dispatchAction({ type: "build_ship", targetSector: sIdx });
     });
   });
 }
