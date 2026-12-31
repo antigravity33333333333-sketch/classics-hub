@@ -187,15 +187,9 @@ body {
   color: #fef9c3;
 }
 
-/* Board Layout: Map + Reward Track */
+/* Board Layout: Map volle Breite */
 .board-layout {
-  display: grid;
-  grid-template-columns: 1fr 195px;
-  gap: 12px;
-  align-items: stretch;
-}
-@media (max-width: 980px) {
-  .board-layout { grid-template-columns: 1fr; }
+  display: block;
 }
 
 .map-stage-wrap { display: flex; flex-direction: column; gap: 6px; }
@@ -318,14 +312,18 @@ body {
 }
 .action-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-/* Harbor Grid: 4:3-6-Eck (-20 %, inkl. 8 Original-Bauplätzen) + Leisten */
+/* Harbor Grid: 4:3-6-Eck (-20 %) + Bau-/Schiffbauleiste + Belohnungsleiste */
 .harbor-grid {
   display: grid;
-  grid-template-columns: minmax(0, 730px) 1fr;
-  gap: 14px;
-  align-items: start;
+  grid-template-columns: minmax(0, 720px) minmax(250px, 1fr) minmax(195px, 230px);
+  gap: 12px;
+  align-items: stretch;
 }
-@media (max-width: 1040px) {
+@media (max-width: 1180px) {
+  .harbor-grid { grid-template-columns: 1fr 1fr; }
+  .harbor-wheel-panel { grid-column: 1 / -1; }
+}
+@media (max-width: 720px) {
   .harbor-grid { grid-template-columns: 1fr; }
 }
 
