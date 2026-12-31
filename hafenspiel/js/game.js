@@ -431,7 +431,7 @@ function renderAll() {
   $("self-sp").textContent = `★ ${score.total} SP`;
   $("self-reward").textContent = `🌿 Bel. ${vp.rewardLevel}`;
   $("self-amphora").textContent = `🏺 ${vp.amphorae}`;
-  $("self-sets").innerHTML = `🐾 ${score.wild}/${score.exotic} · ${renderIconHtml("noble_green")}${score.nobleGreen} ${renderIconHtml("noble_purple")}${score.noblePurple} (${score.sets} Set${score.sets === 1 ? "" : "s"})`;
+  $("self-sets").innerHTML = `${renderIconHtml("wild")}${score.wild} ${renderIconHtml("exotic")}${score.exotic} · ${renderIconHtml("noble_green")}${score.nobleGreen} ${renderIconHtml("noble_purple")}${score.noblePurple} (${score.sets} Set${score.sets === 1 ? "" : "s"})`;
   $("self-resources").innerHTML = ["permit", "wood", "wheat", "stone", "gold"]
     .map((k) => renderResPill(k, vp.resources[k]))
     .join("");
@@ -500,7 +500,7 @@ function renderPortTileCompact(tile) {
     return `🌙+${tile.amount}${sym}`;
   }
   if (tile.kind === "endgame_animals") {
-    return `🌙🦁🐴`;
+    return `🌙${renderIconHtml("wild")}${renderIconHtml("exotic")}`;
   }
   if (tile.kind === "endgame_sp_per") {
     const sym =
@@ -718,7 +718,14 @@ function renderMap(viewIdx, localTurn) {
       badge.style.left = `${px.toFixed(2)}%`;
       badge.style.top = `${py.toFixed(2)}%`;
       badge.title = `Entdeckung (${a.name} → ${b.name}): ${d.tile.label}`;
-      badge.textContent = d.tile.kind === "reward" ? "🌿+1" : d.tile.kind === "both" ? "🦁🐴" : d.tile.kind === "wild" ? "🦁" : "🐴";
+      badge.innerHTML =
+        d.tile.kind === "reward"
+          ? `${renderIconHtml("reward")}<b>+1</b>`
+          : d.tile.kind === "both"
+            ? `${renderIconHtml("wild")}${renderIconHtml("exotic")}`
+            : d.tile.kind === "wild"
+              ? renderIconHtml("wild")
+              : renderIconHtml("exotic");
       discLayer.appendChild(badge);
     });
   }

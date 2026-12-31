@@ -57,6 +57,22 @@ export function renderSvgResInner(key) {
       <path d="M4.2 13.2 C4.6 10.2 6.4 9.2 9 9.2 C11.6 9.2 13.4 10.2 13.8 13.2 Z" fill="#9333ea" stroke="#e9d5ff" stroke-width="1"/>
       <rect x="5.5" y="13.2" width="7" height="2.4" rx="0.8" fill="#4c1d95" stroke="#d8b4fe" stroke-width="0.9"/>`;
   }
+  if (key === "wild") {
+    // Antiker römischer Löwenkopf (heraldisch in Bronze & Gold)
+    return `<path d="M9 1.8 L11.4 3.4 L14.2 3.6 L14.8 6.4 L16.2 9 L14.6 11.8 L13.8 14.6 L11 15.2 L9 16.4 L7 15.2 L4.2 14.6 L3.4 11.8 L1.8 9 L3.2 6.4 L3.8 3.6 L6.6 3.4 Z" fill="#b45309" stroke="#2b1404" stroke-width="1" stroke-linejoin="round"/>
+      <circle cx="9" cy="9.2" r="4.3" fill="#fbbf24" stroke="#78350f" stroke-width="0.9"/>
+      <circle cx="7.4" cy="8.3" r="0.7" fill="#2b1404"/>
+      <circle cx="10.6" cy="8.3" r="0.7" fill="#2b1404"/>
+      <path d="M8.1 10.2 L9.9 10.2 L9 11.4 Z" fill="#451a03"/>
+      <path d="M7.5 12.1 Q9 13.1 10.5 12.1" fill="none" stroke="#451a03" stroke-width="0.9" stroke-linecap="round"/>`;
+  }
+  if (key === "exotic") {
+    // Antikes römisches Pferd (klassischer Münz-/Springer-Kopf in Elfenbein & Bronze)
+    return `<path d="M5.2 15.6 C5.2 12.2 6.2 9.8 5.4 7.2 C4.8 5.2 6.4 3.2 8.8 2.4 L10.2 1.8 L10.8 3.4 C12.8 4.2 14.6 6.2 15.2 8.2 C15.4 9 14.6 9.6 13.4 9.5 L11.4 9 C11.8 11 12.8 13.2 13 15.6 Z" fill="#f5ead4" stroke="#1e293b" stroke-width="1.05" stroke-linejoin="round"/>
+      <path d="M6.4 4.4 C4.6 6.2 4.2 9.2 5.4 12.2" fill="none" stroke="#b45309" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="10.8" cy="5.6" r="0.8" fill="#1e293b"/>
+      <path d="M13.6 7.8 L14.4 8.2" stroke="#475569" stroke-width="0.8" stroke-linecap="round"/>`;
+  }
   // Verwaltung / Tempel
   return `<polygon points="2.5,7 9,2.5 15.5,7" fill="#c084fc" stroke="#f3e8ff" stroke-width="1"/>
     <rect x="4" y="7" width="2" height="6.5" fill="#e9d5ff"/>
@@ -103,10 +119,10 @@ export const ICON_GLOSSARY = [
     { icon: "⚓", name: "Handelshafen", desc: "Dort kannst du in Aktion D eine Bauscheibe setzen (sobald deine Corbita die Stadt erreicht/passiert hat)." },
     { icon: "🟠", name: "Transitfeld", desc: "Liefert sofort +2 Holz, Weizen, Stein oder Gold, wenn dein Schiff seine Bewegung dort beendet." },
     { icon: "🏆", name: "Zielfeld", desc: "Sarmatia, Armenia, Parthia & India – 1. Ankunft erhält den höheren, weitere den unteren Bonus." },
-    { icon: "🦁", name: "Wildtier (Entdeckung)", desc: "Sofort +2 Gold & 1 Wildtier-Symbol für 12-SP-Sets." },
-    { icon: "🐴", name: "Exotisches Tier (Entdeckung)", desc: "Sofort +2 Gold & 1 Exot-Symbol für 12-SP-Sets." },
-    { iconHtml: renderIconHtml("noble_green"), name: "Grüner Adliger (Büste)", desc: "Auf Auftragskarten – Teil eines 4er-Sets (🦁 + 🐴 + Grüne Büste + Lila Büste = 12 SP)." },
-    { iconHtml: renderIconHtml("noble_purple"), name: "Lila Adliger (Büste)", desc: "Auf Auftragskarten – Teil eines 4er-Sets (🦁 + 🐴 + Grüne Büste + Lila Büste = 12 SP)." },
+    { iconHtml: renderIconHtml("wild"), name: "Wildtier (Löwe)", desc: "Sofort +2 Gold & 1 Wildtier-Symbol für 12-SP-Sets." },
+    { iconHtml: renderIconHtml("exotic"), name: "Exotisches Tier (Pferd)", desc: "Sofort +2 Gold & 1 Exot-Symbol für 12-SP-Sets." },
+    { iconHtml: renderIconHtml("noble_green"), name: "Grüner Adliger (Büste)", desc: "Auf Auftragskarten – Teil eines 4er-Sets (Löwe + Pferd + Grüne Büste + Lila Büste = 12 SP)." },
+    { iconHtml: renderIconHtml("noble_purple"), name: "Lila Adliger (Büste)", desc: "Auf Auftragskarten – Teil eines 4er-Sets (Löwe + Pferd + Grüne Büste + Lila Büste = 12 SP)." },
     { icon: "🏅", name: "Ehrenkarte", desc: "In Aktion E für 4 Gold kaufbar, sobald die Bedingung erfüllt ist (12 SP am Spielende)." },
   ]},
 ];

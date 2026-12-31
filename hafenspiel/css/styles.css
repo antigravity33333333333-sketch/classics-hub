@@ -404,16 +404,25 @@ body {
 .discovery-badge {
   position: absolute;
   transform: translate(-50%, -50%);
-  padding: 3px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 3px 7px;
   border-radius: 999px;
-  font-size: 0.84rem;
+  font-size: 0.78rem;
   font-weight: 800;
-  background: rgba(254, 240, 138, 0.96);
-  color: #1c1502;
+  background: linear-gradient(180deg, rgba(252, 245, 224, 0.96) 0%, rgba(232, 210, 162, 0.96) 100%);
+  color: #241506;
   border: 1.5px solid #92400e;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.48);
+  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.48);
   z-index: 6;
   pointer-events: auto;
+}
+.discovery-badge .ico {
+  width: 21px;
+  height: 21px;
+  vertical-align: middle;
 }
 .discovery-badge.claimed { opacity: 0.22; background: #334155; color: #94a3b8; }
 
