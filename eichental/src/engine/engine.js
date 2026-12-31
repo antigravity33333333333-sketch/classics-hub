@@ -1118,14 +1118,74 @@ export function getLegalActions(state, catalog = loadCatalogFromDisk()) {
     });
   }
 
-  // 2) Karte ausspielen (Hand oder Wiese)
+  // 2) Karte ausspielen (Hand oder Wiese) inkl. Verwaltungs-Ausspielvorteile (Kran, Schankwirt, Schöffin, Kerker)
+  const hasInnkeeper = player.city.some((c) => c.cardId === "critter_gastwirt");
+  const hasCrane = player.city.some((c) => c.cardId === "construction_kran");
+  const hasJudge = player.city.some((c) => c.cardId === "critter_richterin");
+  const dungeonCard = player.city.find((c) => c.cardId === "construction_verlies");
+  const hasRangerInCity = player.city.some((c) => c.cardId === "critter_waldlaeufer");
+  const canUseDungeon = Boolean(dungeonCard && dungeonCard.tuckedCards.length < (hasRangerInCity ? 2 : 1));
+
+  // Wähle für den Kerker das strategisch verzichtbarste Wesen der eigenen Stadt (niedrigste Punkte, keine Wohlstandskarte)
+  let bestDungeonPrisonerId = null;
+  if (canUseDungeon) {
+    let worstScore = Infinity;
+    for (const c of player.city) {
+      const cd = catalog.cardsById.get(c.cardId);
+      if (cd?.category !== "critter") continue;
+      if (dungeonCard.tuckedCards.length === 1 && c.cardId === "critter_waldlaeufer") continue;
+      const val =
+        (cd.points ?? 0) * 3 +
+        (cd.card_type === "Wohlstandskarte" ? 10 : 0) +
+        (c.pointTokens ?? 0) * 3 +
+        (cd.card_type === "Verwaltungskarte" && player.season !== Season.AUTUMN ? 5 : 0);
+      if (val < worstScore) {
+        worstScore = val;
+        bestDungeonPrisonerId = c.instanceId;
+      }
+    }
+  }
+
+  /** Berechnet optimale −3 Rabatt-Zuteilung (fehlende Ressourcen zuerst, dann Kiesel > Beeren > Harz > Zweige). */
+  const computeDiscountAlloc = (cost, maxDisc) => {
+    const alloc = { zweige: 0, harz: 0, kiesel: 0, beeren: 0 };
+    let left = maxDisc;
+    const prioOrder = ["kiesel", "beeren", "harz", "zweige"];
+    for (const r of prioOrder) {
+      const need = cost?.[r] ?? 0;
+      const have = player.resources[r] ?? 0;
+      const use = Math.min(left, Math.max(0, need - have));
+      alloc[r] += use;
+      left -= use;
+    }
+    for (const r of prioOrder) {
+      const rem = Math.max(0, (cost?.[r] ?? 0) - alloc[r]);
+      const use = Math.min(left, rem);
+      alloc[r] += use;
+      left -= use;
+    }
+    const affordable = ALL_RESOURCES.every(
+      (r) => (player.resources[r] ?? 0) >= Math.max(0, (cost?.[r] ?? 0) - alloc[r]),
+    );
+    return { alloc, affordable };
+  };
+
   /** @param {"hand" | "meadow"} source @param {CardInstance[]} list */
   const collectPlayable = (source, list) => {
     for (const inst of list) {
       const def = catalog.cardsById.get(inst.cardId);
-      if (!def || !canAddCardToCity(player.city, def)) continue;
+      if (!def) continue;
+      if (def.unique && def.id !== "critter_narr" && player.city.some((c) => c.cardId === def.id)) continue;
 
-      if (hasResources(player.resources, def.cost)) {
+      const fitsNormally =
+        def.id === "critter_narr"
+          ? state.players.some((p) => p.playerId !== playerId && canAddCardToCity(p.city, def))
+          : def.id === "construction_ruine"
+            ? player.city.some((c) => catalog.cardsById.get(c.cardId)?.category === "construction")
+            : canAddCardToCity(player.city, def);
+      const canPayDirect = fitsNormally && hasResources(player.resources, def.cost);
+
+      if (canPayDirect) {
         actions.push({
           type: ActionType.PLAY_CARD,
           playerId,
@@ -1135,16 +1195,100 @@ export function getLegalActions(state, catalog = loadCatalogFromDisk()) {
         });
       }
 
-      const freeHosts = findFreePairingConstructions(player.city, def);
-      for (const host of freeHosts) {
-        actions.push({
-          type: ActionType.PLAY_CARD,
-          playerId,
-          source,
-          instanceId: inst.instanceId,
-          paymentMode: "occupied_token",
-          pairedConstructionInstanceId: host.instanceId,
-        });
+      if (fitsNormally) {
+        const freeHosts = findFreePairingConstructions(player.city, def);
+        for (const host of freeHosts) {
+          actions.push({
+            type: ActionType.PLAY_CARD,
+            playerId,
+            source,
+            instanceId: inst.instanceId,
+            paymentMode: "occupied_token",
+            pairedConstructionInstanceId: host.instanceId,
+          });
+        }
+      }
+
+      // Ausspiel-Vorteile (Kran, Schankwirt, Kerker machen selbst 1 Stadtplatz frei -> auch bei 15/15!)
+      const totalCost = ALL_RESOURCES.reduce((s, r) => s + (def.cost?.[r] ?? 0), 0);
+      if (totalCost > 0 && def.id !== "critter_narr" && def.id !== "construction_ruine") {
+        if (hasInnkeeper && def.category === "critter") {
+          const { alloc, affordable } = computeDiscountAlloc(def.cost, 3);
+          if (affordable) {
+            actions.push({
+              type: ActionType.PLAY_CARD,
+              playerId,
+              source,
+              instanceId: inst.instanceId,
+              paymentMode: "resources",
+              playAbility: { type: "innkeeper", discountAllocation: alloc },
+            });
+          }
+        }
+        if (hasCrane && def.category === "construction") {
+          const { alloc, affordable } = computeDiscountAlloc(def.cost, 3);
+          if (affordable) {
+            actions.push({
+              type: ActionType.PLAY_CARD,
+              playerId,
+              source,
+              instanceId: inst.instanceId,
+              paymentMode: "resources",
+              playAbility: { type: "crane", discountAllocation: alloc },
+            });
+          }
+        }
+        if (bestDungeonPrisonerId) {
+          const { alloc, affordable } = computeDiscountAlloc(def.cost, 3);
+          if (affordable) {
+            actions.push({
+              type: ActionType.PLAY_CARD,
+              playerId,
+              source,
+              instanceId: inst.instanceId,
+              paymentMode: "resources",
+              playAbility: {
+                type: "dungeon",
+                prisonerInstanceId: bestDungeonPrisonerId,
+                discountAllocation: alloc,
+              },
+            });
+          }
+        }
+        if (hasJudge && fitsNormally && !canPayDirect) {
+          let missingRes = null;
+          let missingTotal = 0;
+          for (const r of ALL_RESOURCES) {
+            const diff = (def.cost?.[r] ?? 0) - (player.resources[r] ?? 0);
+            if (diff > 0) {
+              missingRes = r;
+              missingTotal += diff;
+            }
+          }
+          if (missingTotal === 1 && missingRes) {
+            // Finde Ressource mit größtem Überschuss zum Tauschen
+            let bestWith = null;
+            let bestSurplus = 0;
+            for (const r of ALL_RESOURCES) {
+              if (r === missingRes) continue;
+              const surp = (player.resources[r] ?? 0) - (def.cost?.[r] ?? 0);
+              if (surp > bestSurplus) {
+                bestSurplus = surp;
+                bestWith = r;
+              }
+            }
+            if (bestWith) {
+              actions.push({
+                type: ActionType.PLAY_CARD,
+                playerId,
+                source,
+                instanceId: inst.instanceId,
+                paymentMode: "resources",
+                playAbility: { type: "judge", replaceResource: missingRes, withResource: bestWith },
+              });
+            }
+          }
+        }
       }
     }
   };

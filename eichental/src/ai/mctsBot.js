@@ -20,7 +20,9 @@ import { createBotRng, materializeAction } from "../bots/base.js";
 import { applyAction, calculateFinalScores, getLegalActions } from "../engine/engine.js";
 import { buildObservation } from "../observations/builder.js";
 import { ActionType, ChoiceType, GamePhase, Season } from "../types.js";
+import { extractActionFeatures } from "./features.js";
 import { createMlpValueModel } from "./mlpValue.js";
+import { createPolicyNet } from "./policyNet.js";
 import {
   DEFAULT_VALUE_WEIGHTS,
   VALUE_FEATURE_NAMES,
@@ -102,11 +104,14 @@ function stepSimulation(baseState, action, catalog, nextFloat) {
  *   id?: string,
  *   weights?: Record<string, number> | Float64Array,
  *   mlpModel?: ReturnType<typeof createMlpValueModel> | null,
+ *   policyNet?: ReturnType<typeof createPolicyNet> | null,
  *   modelJson?: Record<string, any> | null,
  *   simulations?: number,
  *   timeBudgetMs?: number,
  *   cPuct?: number,
  *   maxBranching?: number,
+ *   temperature?: number,
+ *   recordPolicyTargets?: boolean,
  *   seed?: number | string,
  * }} [options]
  */
@@ -116,21 +121,31 @@ export function createMctsBot(options = {}) {
   const timeBudgetMs = options.timeBudgetMs ?? 350;
   const cPuct = options.cPuct ?? 0.65;
   const maxBranching = options.maxBranching ?? 10;
+  const temperature = options.temperature ?? 0;
+  const recordPolicyTargets = Boolean(options.recordPolicyTargets);
 
   let mlpModel = options.mlpModel ?? null;
+  let policyNet = options.policyNet ?? null;
   let weights = valueWeightsToArray(options.weights ?? DEFAULT_VALUE_WEIGHTS);
   if (!mlpModel && options.modelJson?.mlp) {
     mlpModel = createMlpValueModel({
       inputDim: options.modelJson.architecture?.inputDim ?? VALUE_FEATURE_NAMES.length,
       hiddenDim: options.modelJson.architecture?.hiddenDim ?? 28,
+      hiddenDim2: options.modelJson.architecture?.hiddenDim2 ?? 0,
     });
     mlpModel.importJson(options.modelJson);
   } else if (options.modelJson?.weights && !options.weights) {
     weights = valueWeightsToArray(options.modelJson.weights);
   }
+  if (!policyNet && options.modelJson?.policy) {
+    policyNet = createPolicyNet({ hiddenDim: options.modelJson.policy.hiddenDim ?? 24 });
+    policyNet.importJson(options.modelJson.policy);
+  }
 
   let nextFloat = createBotRng(options.seed ?? "mcts-v7-default");
   let stepCounter = 0;
+  /** @type {Array<{ featuresList: Float64Array[], targetProbs: number[] }>} */
+  let recordedPolicies = [];
 
   /** Bewertet einen Zustand für einen einzelnen Spieler p mittels ResNet-MLP oder Linear. */
   const rawEval = (state, pid, catalog) => {
@@ -174,7 +189,11 @@ export function createMctsBot(options = {}) {
     for (const tmpl of legal) {
       const mat = materializeAction(obs, tmpl, catalog, nextFloat, true);
       if (!mat) continue;
-      items.push({ action: mat, logit: actionPriorLogit(mat, obs, catalog) });
+      // Nutze das gelernte AlphaZero Policy-Netz P_φ(s, a) für tiefere Baumebenen (Fallback: Heuristik-Prior)
+      const logit = policyNet
+        ? policyNet.scoreAction(obs, mat, catalog) * 0.8 + actionPriorLogit(mat, obs, catalog) * 0.2
+        : actionPriorLogit(mat, obs, catalog);
+      items.push({ action: mat, logit });
     }
     if (items.length === 0) return [];
 
@@ -218,6 +237,10 @@ export function createMctsBot(options = {}) {
     reset(playerId, seed) {
       nextFloat = createBotRng(`${id}:${seed}:${playerId}`);
       stepCounter = 0;
+      recordedPolicies = [];
+    },
+    getRecordedPolicies() {
+      return recordedPolicies;
     },
     getWeights() {
       return mlpModel ? mlpModel.wLin : weights;
@@ -225,8 +248,11 @@ export function createMctsBot(options = {}) {
     exportModel() {
       if (mlpModel) {
         const json = mlpModel.exportJson();
-        json.version = "7.0.0";
-        json.algorithm = "KI v7: AlphaZero-MCTS (PUCT + Gegner-Züge + ResNet-MLP 42→28→1)";
+        json.version = policyNet ? "8.0.0" : "7.0.0";
+        json.algorithm = policyNet
+          ? "Eichental AlphaZero (MCTS + Policy-Netz 54→24→1 + Value-Netz 42→64→32→1)"
+          : "KI v7: AlphaZero-MCTS (PUCT + Gegner-Züge + ResNet-MLP)";
+        if (policyNet) json.policy = policyNet.exportJson();
         return json;
       }
       const weightObj = {};
@@ -245,11 +271,16 @@ export function createMctsBot(options = {}) {
         mlpModel = createMlpValueModel({
           inputDim: json.architecture?.inputDim ?? VALUE_FEATURE_NAMES.length,
           hiddenDim: json.architecture?.hiddenDim ?? 28,
+          hiddenDim2: json.architecture?.hiddenDim2 ?? 0,
         });
         mlpModel.importJson(json);
       } else if (json?.weights) {
         mlpModel = null;
         weights = valueWeightsToArray(json.weights);
+      }
+      if (json?.policy) {
+        policyNet = createPolicyNet({ hiddenDim: json.policy.hiddenDim ?? 24 });
+        policyNet.importJson(json.policy);
       }
     },
     chooseAction(obs, legalActions, catalog) {
@@ -426,7 +457,28 @@ export function createMctsBot(options = {}) {
         }
       }
 
-      // 4) Robuste Zugwahl: kombiniere Besuchszahl + Q-Wert (bei engem Besuchsfeld entscheidet Q!)
+      // 4) Optional: MCTS-Besuchsverteilung π_MCTS(s, a) für das Policy-Netz-Training aufzeichnen
+      if (recordPolicyTargets && root.children.length >= 2) {
+        let totalV = 0;
+        for (const c of root.children) totalV += c.visits;
+        if (totalV > 0) {
+          const featuresList = root.children.map((c) => extractActionFeatures(obs, c.action, catalog));
+          const targetProbs = root.children.map((c) => c.visits / totalV);
+          recordedPolicies.push({ featuresList, targetProbs });
+        }
+      }
+
+      // 5) Zugwahl: bei Training (temperature > 0) probabilistisch für Exploration, sonst bestmöglich
+      if (temperature > 0 && root.children.length > 1) {
+        const weightsT = root.children.map((c) => Math.pow(Math.max(1, c.visits), 1 / temperature));
+        const sumW = weightsT.reduce((a, b) => a + b, 0);
+        let r = nextFloat() * sumW;
+        for (let i = 0; i < root.children.length; i += 1) {
+          r -= weightsT[i];
+          if (r <= 0) return root.children[i].action;
+        }
+      }
+
       let best = root.children[0];
       let bestRank = -Infinity;
       for (const c of root.children) {

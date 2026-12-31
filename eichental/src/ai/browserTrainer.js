@@ -12,20 +12,24 @@
 import { runMatch } from "../simulation/runner.js";
 import { createMctsBot } from "./mctsBot.js";
 import { createMlpValueModel } from "./mlpValue.js";
+import { createPolicyNet } from "./policyNet.js";
 import { VALUE_FEATURE_NAMES, extractStateFeatures } from "./stateEval.js";
 
-const STORAGE_KEY = "eichental_mcts_ai_model_v7";
+const STORAGE_KEY = "eichental_alphazero_model_v8";
+const LEGACY_STATS_KEY = "eichental_mcts_ai_model_v7";
 
 /**
- * Erzeugt den Browser-Lernmanager für KI v7 (Schwer · AlphaZero-MCTS).
+ * Erzeugt den Browser-Lernmanager für Eichental AlphaZero v8 (Schwer: MCTS + Policy + 2-Layer Value-Netz).
  */
 export function createBrowserAiManager() {
   const inputDim = VALUE_FEATURE_NAMES.length;
-  const model = createMlpValueModel({ inputDim, hiddenDim: 28 });
+  const model = createMlpValueModel({ inputDim, hiddenDim: 64, hiddenDim2: 32 });
+  const policyNet = createPolicyNet({ hiddenDim: 24 });
   let baseFlat = model.getFlatParams();
+  let basePolicyJson = policyNet.exportJson();
   let baseLinear = new Float64Array(model.wLin);
-  let gamesTrained = 1280;
-  let baseGamesTrained = 1280;
+  let gamesTrained = 336;
+  let baseGamesTrained = 336;
 
   const createEmptySideStats = () => ({
     games: 0,
@@ -83,10 +87,12 @@ export function createBrowserAiManager() {
     lastChanges: /** @type {Array<{ feature: string, delta: number }>} */ ([]),
   };
 
-  function exportV7Model() {
+  function exportV8Model() {
     const json = model.exportJson({ gamesTrained });
-    json.version = "7.0.0";
-    json.algorithm = "KI v7 (Schwer): AlphaZero-MCTS (PUCT + Gegner-Züge + ResNet-MLP 42→28→1)";
+    json.version = "8.0.0";
+    json.algorithm = "Eichental AlphaZero v8 (MCTS + Policy 54→24→1 + Value 42→64→32→1)";
+    json.policy = policyNet.exportJson();
+    json.architecture.totalParams = model.totalParams + policyNet.totalParams;
     return json;
   }
 
@@ -96,7 +102,7 @@ export function createBrowserAiManager() {
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
-          model: exportV7Model(),
+          model: exportV8Model(),
           stats,
         }),
       );
@@ -106,14 +112,16 @@ export function createBrowserAiManager() {
   }
 
   async function init(dataBaseUrl = "./data") {
-    // 1) Vortrainiertes v7 AlphaZero-MCTS-Basismodell vom Server laden
+    // 1) Vortrainiertes AlphaZero-v8-Basismodell vom Server laden
     try {
-      const res = await fetch(`${dataBaseUrl}/ai_mlp_value_v7.json`);
+      const res = await fetch(`${dataBaseUrl}/ai_alphazero_v8.json`);
       if (res.ok) {
         const baseJson = await res.json();
         model.importJson(baseJson);
+        if (baseJson.policy) policyNet.importJson(baseJson.policy);
         if (typeof baseJson.gamesTrained === "number") gamesTrained = baseJson.gamesTrained;
         baseFlat = model.getFlatParams();
+        basePolicyJson = policyNet.exportJson();
         baseLinear = new Float64Array(model.wLin);
         baseGamesTrained = gamesTrained;
       }
@@ -121,7 +129,7 @@ export function createBrowserAiManager() {
       // Fallback: Default-Gewichte bleiben aktiv
     }
 
-    // 2) Lokal weitergelerntes Modell aus localStorage laden
+    // 2) Lokal weitergelerntes Modell aus localStorage laden (oder Duell-Statistik aus v7 übernehmen)
     if (typeof localStorage !== "undefined") {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -129,6 +137,7 @@ export function createBrowserAiManager() {
           const parsed = JSON.parse(raw);
           if (parsed?.model) {
             model.importJson(parsed.model);
+            if (parsed.model.policy) policyNet.importJson(parsed.model.policy);
             if (typeof parsed.model.gamesTrained === "number") {
               gamesTrained = parsed.model.gamesTrained;
             }
@@ -144,6 +153,22 @@ export function createBrowserAiManager() {
             };
             stats.lastChanges = Array.isArray(parsed.stats.lastChanges) ? parsed.stats.lastChanges : [];
           }
+        } else {
+          // Einmalige Übernahme der bestehenden Duell-Statistik aus v7
+          const oldRaw = localStorage.getItem(LEGACY_STATS_KEY);
+          if (oldRaw) {
+            const oldParsed = JSON.parse(oldRaw);
+            if (oldParsed?.stats) {
+              stats.humanMatches = Number(oldParsed.stats.humanMatches) || 0;
+              stats.aiWinsVsHuman = Number(oldParsed.stats.aiWinsVsHuman) || 0;
+              stats.humanWinsVsAi = Number(oldParsed.stats.humanWinsVsAi) || 0;
+              stats.tiesVsHuman = Number(oldParsed.stats.tiesVsHuman) || 0;
+              stats.scoreStats = {
+                human: normalizeSideStats(oldParsed.stats.scoreStats?.human),
+                ai: normalizeSideStats(oldParsed.stats.scoreStats?.ai),
+              };
+            }
+          }
         }
       } catch {
         // Beschädigter Storage -> Basis behalten
@@ -152,18 +177,25 @@ export function createBrowserAiManager() {
   }
 
   /**
-   * Erzeugt eine spielbereite KI-v7-Instanz (AlphaZero-MCTS mit 180 Simulationen / 420ms Budget).
+   * Erzeugt eine spielbereite AlphaZero-v8-Instanz (MCTS mit 180 Simulationen / 450ms + Policy + 2-Layer Value).
    * @param {string} id
    * @param {string | number} seed
    */
   function createPlayingBot(id, seed) {
-    const clone = createMlpValueModel({ inputDim: model.inputDim, hiddenDim: model.hiddenDim });
-    clone.setFlatParams(model.getFlatParams());
+    const valClone = createMlpValueModel({
+      inputDim: model.inputDim,
+      hiddenDim: model.hiddenDim,
+      hiddenDim2: model.hiddenDim2,
+    });
+    valClone.setFlatParams(model.getFlatParams());
+    const polClone = createPolicyNet({ hiddenDim: policyNet.hiddenDim });
+    polClone.importJson(policyNet.exportJson());
     return createMctsBot({
       id,
-      mlpModel: clone,
+      mlpModel: valClone,
+      policyNet: polClone,
       simulations: 180,
-      timeBudgetMs: 420,
+      timeBudgetMs: 450,
       cPuct: 0.65,
       maxBranching: 10,
       seed,
@@ -281,13 +313,21 @@ export function createBrowserAiManager() {
         wB[k] = cur[k] - eps;
       }
 
-      const mA = createMlpValueModel({ inputDim: model.inputDim, hiddenDim: model.hiddenDim });
-      const mB = createMlpValueModel({ inputDim: model.inputDim, hiddenDim: model.hiddenDim });
+      const mA = createMlpValueModel({
+        inputDim: model.inputDim,
+        hiddenDim: model.hiddenDim,
+        hiddenDim2: model.hiddenDim2,
+      });
+      const mB = createMlpValueModel({
+        inputDim: model.inputDim,
+        hiddenDim: model.hiddenDim,
+        hiddenDim2: model.hiddenDim2,
+      });
       mA.setFlatParams(wA);
       mB.setFlatParams(wB);
 
-      const b0 = createMctsBot({ id: "sp-a", mlpModel: mA, simulations: 45, timeBudgetMs: 0, maxBranching: 8 });
-      const b1 = createMctsBot({ id: "sp-b", mlpModel: mB, simulations: 45, timeBudgetMs: 0, maxBranching: 8 });
+      const b0 = createMctsBot({ id: "sp-a", mlpModel: mA, policyNet, simulations: 45, timeBudgetMs: 0, maxBranching: 8 });
+      const b1 = createMctsBot({ id: "sp-b", mlpModel: mB, policyNet, simulations: 45, timeBudgetMs: 0, maxBranching: 8 });
       const res = runMatch({ bots: [b0, b1], seed: `${seedPrefix}-${g}`, catalog, maxSteps: 900 });
 
       const s0 = res.finalScores.find((s) => s.playerId === 0)?.totalPoints ?? 0;
@@ -318,6 +358,7 @@ export function createBrowserAiManager() {
 
   function resetToBase() {
     model.setFlatParams(baseFlat);
+    policyNet.importJson(basePolicyJson);
     gamesTrained = baseGamesTrained;
     stats.humanMatches = 0;
     stats.aiWinsVsHuman = 0;
@@ -340,7 +381,7 @@ export function createBrowserAiManager() {
     resetToBase,
     getSnapshot() {
       return {
-        model: exportV7Model(),
+        model: exportV8Model(),
         stats: {
           ...stats,
           scoreStats: {

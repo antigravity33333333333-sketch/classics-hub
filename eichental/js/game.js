@@ -564,7 +564,7 @@ function initBrowserApp() {
             aiTrajectories,
             humanTrajectories,
           });
-          showToast(`🧠 KI v7 (Schwer · MCTS) hat per Backprop gelernt (${learned.gamesTrained} Partien)!`);
+          showToast(`🧠 AlphaZero v8 (Schwer) hat per Backprop gelernt (${learned.gamesTrained} Partien)!`);
         }
       }
 
@@ -3365,7 +3365,7 @@ function initBrowserApp() {
       const sel = /** @type {HTMLSelectElement} */ (make("select"));
       for (const [val, label] of [
         ["human", "Mensch"],
-        ["hard", "Bot: Schwer (KI v7 · AlphaZero-MCTS)"],
+        ["hard", "Bot: Schwer (AlphaZero v8 · MCTS + Policy/Value)"],
         ["medium", "Bot: Mittel (KI v6 · 2-Ply + MLP)"],
         ["easy", "Bot: Leicht (KI v4 · Linear)"],
         ["heuristic", "Bot: Einsteiger (Heuristik)"],
@@ -3849,8 +3849,8 @@ function initBrowserApp() {
     const maxAbs = Math.max(0.25, ...entries.map(([, v]) => Math.abs(v)));
 
     openModal({
-      title: "🧠 KI v7 (Schwer · AlphaZero-MCTS) — Lern-Monitor",
-      desc: `${model.algorithm} (${model.architecture?.totalParams ?? 1275} Parameter) · lernt nach jeder Partie per Backpropagation & speichert lokal im Browser.`,
+      title: "🧠 AlphaZero v8 (Schwer) — Lern-Monitor",
+      desc: `${model.algorithm} (${model.architecture?.totalParams ?? 6305} Parameter) · lernt nach jeder Partie per Backpropagation & speichert lokal im Browser.`,
       cancellable: true,
       confirmText: null,
       onConfirm: null,
@@ -3867,9 +3867,9 @@ function initBrowserApp() {
         addStat("Zustands-Merkmale", model.featureCount);
         container.appendChild(statBar);
 
-        // Detaillierte Duell-Statistik (Du vs. KI v7): Rekorde & Kategorie-Durchschnitte
+        // Detaillierte Duell-Statistik (Du vs. AlphaZero v8): Rekorde & Kategorie-Durchschnitte
         const duellSec = make("div", "ai-monitor-sec");
-        duellSec.appendChild(make("h4", "glossary-heading", "📊 Duell-Statistik: Du vs. KI v7 (Schwer)"));
+        duellSec.appendChild(make("h4", "glossary-heading", "📊 Duell-Statistik: Du vs. AlphaZero v8 (Schwer)"));
         const hs = stats.scoreStats?.human;
         const as = stats.scoreStats?.ai;
         if (hs && as && (hs.games > 0 || as.games > 0)) {
@@ -3922,7 +3922,7 @@ function initBrowserApp() {
             tbody.appendChild(tr);
           };
           addRow("Du", hs, stats.humanWinsVsAi, stats.aiWinsVsHuman, true);
-          addRow("KI v7", as, stats.aiWinsVsHuman, stats.humanWinsVsAi, false);
+          addRow("AlphaZero", as, stats.aiWinsVsHuman, stats.humanWinsVsAi, false);
           tbl.append(thead, tbody);
           tableWrap.appendChild(tbl);
           duellSec.appendChild(tableWrap);
@@ -3997,7 +3997,7 @@ function initBrowserApp() {
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
-          a.download = "eichental_ai_v7_mcts.json";
+          a.download = "eichental_alphazero_v8.json";
           a.click();
           URL.revokeObjectURL(url);
         });
