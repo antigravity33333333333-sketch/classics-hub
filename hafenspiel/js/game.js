@@ -767,10 +767,9 @@ function renderActionPanel(viewIdx, localTurn) {
   panel.hidden = false;
   const p = st.players[viewIdx];
 
-  // Ponto-Positionierung nach Aktivierung eines gemischten Abschnitts
+  // Ponto-Positionierung direkt im 6-Eck (ohne Schritt-Buttons im Panel)
   if (st.phase === "place_pontos" && st.pendingMancala) {
     const pm = st.pendingMancala;
-    // Auswahl sauber begrenzen
     app.selectedPontoSteps = app.selectedPontoSteps.filter((i) => i >= 0 && i < pm.totalSteps);
     if (app.selectedPontoSteps.length > pm.pontoCount) {
       app.selectedPontoSteps = app.selectedPontoSteps.slice(0, pm.pontoCount);
@@ -778,38 +777,17 @@ function renderActionPanel(viewIdx, localTurn) {
     const selSet = new Set(app.selectedPontoSteps);
     const remaining = pm.pontoCount - selSet.size;
 
-    const buttonsHtml = Array.from({ length: pm.totalSteps }, (_, step) => {
-      const targetSec = (pm.startSector + 1 + step) % 6;
-      const def = app.catalog.board.sectors[targetSec];
-      const isPonto = selSet.has(step);
-      return `<button type="button" class="btn btn-sm ${isPonto ? "btn-primary" : ""}" data-ponto-step="${step}">
-        ${step + 1}. ${def.letter}. ${def.name} · ${isPonto ? "⛵ Ponto" : "⛵ Corbita"}
-      </button>`;
-    }).join("");
-
     panel.innerHTML = `
-      <h3 class="panel-title">⛵ Ponto-Verteilung: Wähle genau ${pm.pontoCount} Ziel-Position(en) für deine Ponto(s) (${selSet.size}/${pm.pontoCount})</h3>
-      <div class="action-controls">
-        ${buttonsHtml}
-        <button type="button" class="btn btn-primary" id="btn-confirm-pontos" ${remaining !== 0 ? "disabled" : ""}>
-          ✓ Verteilung bestätigen
-        </button>
+      <div class="action-panel-head">
+        <h3 class="panel-title">⛵ Ponto-Verteilung (${selSet.size}/${pm.pontoCount}): Klicke direkt auf die blau markierten Wasser-Abschnitte im 6-Eck</h3>
+        <div class="action-panel-footer">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-confirm-pontos" ${remaining !== 0 ? "disabled" : ""}>
+            ✓ Verteilung bestätigen
+          </button>
+        </div>
       </div>
+      <p class="muted small" style="margin:0">Wähle genau <strong>${pm.pontoCount}</strong> Ziel-Abschnitt(e) im Ostia-Hafenplan für deine Ponto-Schiffe (alle übrigen Ziel-Abschnitte erhalten automatisch eine Corbita).</p>
     `;
-
-    panel.querySelectorAll("[data-ponto-step]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const step = Number(btn.getAttribute("data-ponto-step"));
-        if (selSet.has(step)) {
-          app.selectedPontoSteps = app.selectedPontoSteps.filter((x) => x !== step);
-        } else if (app.selectedPontoSteps.length < pm.pontoCount) {
-          app.selectedPontoSteps.push(step);
-        } else if (pm.pontoCount === 1) {
-          app.selectedPontoSteps = [step];
-        }
-        renderActionPanel(viewIdx, localTurn);
-      });
-    });
 
     $("btn-confirm-pontos").addEventListener("click", () => {
       const chosen = app.selectedPontoSteps.slice();
@@ -1041,6 +1019,18 @@ function renderMancalaWheel(viewIdx, localTurn) {
   const st = app.state;
   const p = st.players[viewIdx];
   const canSelect = localTurn && st.phase === "select_sector";
+  const inPlacePontos = localTurn && st.phase === "place_pontos" && Boolean(st.pendingMancala);
+  /** @type {Map<number, number[]>} */
+  const pontoStepsBySector = new Map();
+  if (inPlacePontos) {
+    const pm = st.pendingMancala;
+    for (let step = 0; step < pm.totalSteps; step++) {
+      const secId = (pm.startSector + 1 + step) % 6;
+      if (!pontoStepsBySector.has(secId)) pontoStepsBySector.set(secId, []);
+      pontoStepsBySector.get(secId).push(step);
+    }
+  }
+  const selectedPontoSet = new Set(app.selectedPontoSteps);
   const inShipbuild = localTurn && st.phase === "action_phase" && st.actionCtx?.sectorIndex === 1;
   let shipbuildReady = false;
   let shipbuildIsPonto = false;
@@ -1075,6 +1065,9 @@ function renderMancalaWheel(viewIdx, localTurn) {
     const isActiveAction = st.phase === "action_phase" && st.actionCtx?.sectorIndex === sIdx;
     const clickable = canSelect && total > 0;
     const buildTarget = shipbuildReady && (!shipbuildIsPonto || sec.corbita > 0);
+    const sectorPontoSteps = inPlacePontos ? (pontoStepsBySector.get(sIdx) || []) : [];
+    const isPontoTarget = sectorPontoSteps.length > 0;
+    const chosenPontosHere = sectorPontoSteps.filter((stIdx) => selectedPontoSet.has(stIdx)).length;
 
     // Exakte Winkel passend zum gemalten Sechseck (-90° = Nordspitze)
     const a1 = -90 + sIdx * 60;
@@ -1144,10 +1137,12 @@ function renderMancalaWheel(viewIdx, localTurn) {
     }
 
     const resVal = def.resource ? p.resources[def.resource] : "—";
-    const previewTxt = landedDef ? `+${prod} → ${landedDef.letter}` : "";
+    const previewTxt = isPontoTarget
+      ? (chosenPontosHere > 0 ? `✓ ${chosenPontosHere}× Ponto` : "Klick: Ponto")
+      : (landedDef ? `+${prod} → ${landedDef.letter}` : "");
 
     wedgesSvg += `
-      <g class="hex-wedge${clickable ? " clickable" : ""}${buildTarget ? " build-target" : ""}${isActiveAction ? " active-action" : ""}" data-sector="${sIdx}" data-landed="${landed ?? ""}">
+      <g class="hex-wedge${clickable ? " clickable" : ""}${buildTarget ? " build-target" : ""}${isPontoTarget ? " ponto-target" : ""}${chosenPontosHere > 0 ? " ponto-selected" : ""}${isActiveAction ? " active-action" : ""}" data-sector="${sIdx}" data-landed="${landed ?? ""}">
         <polygon class="hex-sea" points="${seaPts}" fill="rgba(10,30,42,0.06)" stroke="${isActiveAction ? "#facc15" : "rgba(254,243,199,0.26)"}" stroke-width="${isActiveAction ? 4.2 : 1.5}"/>
         ${shipsSvg}
         ${previewTxt ? `<rect x="${(wx - 34).toFixed(1)}" y="${(wy + 18).toFixed(1)}" width="68" height="20" rx="10" fill="rgba(7,20,27,0.88)" stroke="rgba(134,239,172,0.55)" stroke-width="1.2"/>
@@ -1242,6 +1237,27 @@ function renderMancalaWheel(viewIdx, localTurn) {
       dispatchAction({ type: "build_ship", targetSector: sIdx });
     });
   });
+
+  if (inPlacePontos) {
+    const pm = st.pendingMancala;
+    wrap.querySelectorAll(".hex-wedge.ponto-target").forEach((el) => {
+      const sIdx = Number(el.getAttribute("data-sector"));
+      el.addEventListener("click", () => {
+        const stepsHere = pontoStepsBySector.get(sIdx) || [];
+        const unselectedHere = stepsHere.find((step) => !selectedPontoSet.has(step));
+        if (unselectedHere !== undefined && app.selectedPontoSteps.length < pm.pontoCount) {
+          app.selectedPontoSteps.push(unselectedHere);
+        } else if (unselectedHere !== undefined && pm.pontoCount === 1) {
+          app.selectedPontoSteps = [unselectedHere];
+        } else {
+          // Alle Ponto-Auswahlen in diesem Sektor wieder abwählen
+          app.selectedPontoSteps = app.selectedPontoSteps.filter((step) => !stepsHere.includes(step));
+        }
+        renderActionPanel(viewIdx, localTurn);
+        renderMancalaWheel(viewIdx, localTurn);
+      });
+    });
+  }
 }
 
 function renderTracks(viewIdx) {
