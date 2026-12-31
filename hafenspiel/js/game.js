@@ -681,7 +681,7 @@ function renderMap(viewIdx, localTurn) {
     layer.appendChild(div);
   }
 
-  // 4. Entdeckungsplättchen entlang der Kanten (bei 2 Markern auf derselben Kante sauber nebeneinander)
+  // 4. Entdeckungsplättchen leicht seitlich versetzt zur Kante (kein Überlappen mit Häfen!)
   const discLayer = $("map-discoveries-layer");
   discLayer.innerHTML = "";
   /** @type {Map<string, any[]>} */
@@ -696,12 +696,28 @@ function renderMap(viewIdx, localTurn) {
       const a = nodesById[d.from];
       const b = nodesById[d.to];
       if (!a || !b) return;
-      const offsetY = list.length > 1 ? (idx === 0 ? -2.2 : 2.2) : 0;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      // Senkrechter Versatz weg von der Hafen-Mitte (oben/unten je nach Kartenhälfte)
+      let nx = -dy / len;
+      let ny = dx / len;
+      const midY = (a.y + b.y) / 2;
+      // Nach außen/ins freie Wasser schieben
+      if ((midY < 50 && ny < 0) || (midY >= 50 && ny > 0)) {
+        nx = -nx;
+        ny = -ny;
+      }
+      const perpDist = 3.8;
+      const alongShift = list.length > 1 ? (idx === 0 ? -2.2 : 2.2) : 0;
+      const px = (a.x + b.x) / 2 + nx * perpDist + (dx / len) * alongShift;
+      const py = (a.y + b.y) / 2 + ny * perpDist + (dy / len) * alongShift;
+
       const badge = document.createElement("div");
       badge.className = `discovery-badge${d.claimedBy !== null ? " claimed" : ""}`;
-      badge.style.left = `${(a.x + b.x) / 2}%`;
-      badge.style.top = `${(a.y + b.y) / 2 + offsetY}%`;
-      badge.title = `Entdeckung: ${d.tile.label}`;
+      badge.style.left = `${px.toFixed(2)}%`;
+      badge.style.top = `${py.toFixed(2)}%`;
+      badge.title = `Entdeckung (${a.name} → ${b.name}): ${d.tile.label}`;
       badge.textContent = d.tile.kind === "reward" ? "🌿+1" : d.tile.kind === "both" ? "🦁🐴" : d.tile.kind === "wild" ? "🦁" : "🐴";
       discLayer.appendChild(badge);
     });
