@@ -1,0 +1,1087 @@
+// @ts-check
+/**
+ * Interaktive Browser-UI für Hafenspiel (Portus / Ostia)
+ * Solo gegen Bots, Lokal (2–4 Spieler) & Online-Multiplayer via PeerJS.
+ */
+
+import { loadCatalog } from "../src/engine/catalog.js";
+import {
+  applyAction,
+  createGameState,
+  getValidNextNodes,
+  hasCoastalCorbita,
+  hasPlot,
+  hasReachedOrPassed,
+  meetsHonorCondition,
+  PLAYER_COLORS,
+  resLabel,
+} from "../src/engine/engine.js";
+import { scorePlayer } from "../src/engine/scoring.js";
+import { chooseBotAction } from "../src/bots/bot.js";
+import { createMultiplayerManager } from "../src/network/PeerMultiplayer.js";
+import { createSoundManager } from "../src/ui/SoundManager.js";
+import { renderResMap, renderResPill, renderShipSvg, RES_META } from "../src/ui/icons.js";
+
+const $ = (id) => document.getElementById(id);
+
+const app = {
+  catalog: null,
+  state: null,
+  mode: "local", // "local" | "mp"
+  mp: null,
+  sound: createSoundManager(),
+  selectedShipId: null,
+  botTimer: null,
+  toastTimer: null,
+};
+
+// ── Initialisierung ──────────────────────────────────────────────────────────
+async function init() {
+  app.catalog = await loadCatalog("./data");
+  setupControls();
+  renderLocalSeats();
+  setupMultiplayer();
+  updateSoundButton();
+}
+
+function showToast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(app.toastTimer);
+  app.toastTimer = setTimeout(() => { el.hidden = true; }, 2800);
+}
+
+function updateSoundButton() {
+  $("btn-toggle-sound").textContent = app.sound.isMuted() ? "🔇" : "🔊";
+}
+
+function setupControls() {
+  $("tab-local").addEventListener("click", () => {
+    $("tab-local").classList.add("active");
+    $("tab-mp").classList.remove("active");
+    $("setup-local-panel").hidden = false;
+    $("setup-mp-panel").hidden = true;
+  });
+
+  $("tab-mp").addEventListener("click", () => {
+    $("tab-mp").classList.add("active");
+    $("tab-local").classList.remove("active");
+    $("setup-mp-panel").hidden = false;
+    $("setup-local-panel").hidden = true;
+  });
+
+  $("setup-player-count").addEventListener("change", renderLocalSeats);
+
+  $("btn-start-game").addEventListener("click", () => {
+    const count = Number($("setup-player-count").value);
+    const players = [];
+    for (let i = 0; i < count; i++) {
+      const name = /** @type {HTMLInputElement} */ ($(`seat-name-${i}`)).value.trim() || `Spieler ${i + 1}`;
+      const type = /** @type {HTMLSelectElement} */ ($(`seat-type-${i}`)).value;
+      players.push({ name, type });
+    }
+    const seed = /** @type {HTMLInputElement} */ ($("setup-seed")).value.trim();
+    app.mode = "local";
+    startGame(players, seed);
+  });
+
+  $("btn-toggle-sound").addEventListener("click", () => {
+    app.sound.toggleMute();
+    updateSoundButton();
+  });
+
+  $("btn-toggle-log").addEventListener("click", () => {
+    $("log-panel").hidden = !$("log-panel").hidden;
+  });
+  $("btn-close-log").addEventListener("click", () => { $("log-panel").hidden = true; });
+
+  $("btn-new-game").addEventListener("click", () => {
+    stopBotTimer();
+    if (app.mode === "mp" && app.mp) app.mp.leave();
+    app.state = null;
+    $("game-screen").hidden = true;
+    $("hud-info").hidden = true;
+    $("btn-toggle-log").hidden = true;
+    $("btn-new-game").hidden = true;
+    $("result-overlay").hidden = true;
+    $("setup-screen").hidden = false;
+  });
+
+  $("btn-end-action").addEventListener("click", () => dispatchAction({ type: "end_action" }));
+  $("btn-free-exchange").addEventListener("click", openFreeExchangeModal);
+  $("btn-glossary").addEventListener("click", openGlossaryModal);
+  $("btn-choice-cancel").addEventListener("click", closeChoiceModal);
+  $("choice-overlay").addEventListener("click", (e) => {
+    if (e.target === $("choice-overlay")) closeChoiceModal();
+  });
+}
+
+function renderLocalSeats() {
+  const count = Number($("setup-player-count").value);
+  const wrap = $("setup-seats");
+  wrap.innerHTML = "";
+  for (let i = 0; i < count; i++) {
+    const row = document.createElement("div");
+    row.className = "seat-row";
+    const defName = i === 0 ? "Du" : `Bot ${i}`;
+    const defType = i === 0 ? "human" : "bot_heuristic";
+    row.innerHTML = `
+      <span class="color-dot" style="background:${PLAYER_COLORS[i].hex}"></span>
+      <input id="seat-name-${i}" type="text" value="${defName}" maxlength="20" />
+      <select id="seat-type-${i}">
+        <option value="human" ${defType === "human" ? "selected" : ""}>Mensch (Lokal)</option>
+        <option value="bot_heuristic" ${defType === "bot_heuristic" ? "selected" : ""}>Bot: Klug</option>
+        <option value="bot_random" ${defType === "bot_random" ? "selected" : ""}>Bot: Zufall</option>
+      </select>
+    `;
+    wrap.appendChild(row);
+  }
+}
+
+// ── Online-Multiplayer (PeerJS) ──────────────────────────────────────────────
+function setupMultiplayer() {
+  app.mp = createMultiplayerManager({
+    onLobbyUpdate(lobby) {
+      $("mp-entry").hidden = true;
+      $("mp-lobby").hidden = false;
+      $("mp-room-code").textContent = lobby.roomCode;
+      const list = $("mp-seat-list");
+      list.innerHTML = lobby.seats
+        .map((s, idx) => {
+          const isHost = app.mp.getRole() === "host";
+          const kickBtn = isHost && idx > 0
+            ? `<button type="button" class="btn btn-ghost btn-sm" data-kick="${idx}">✕</button>`
+            : "";
+          return `<li><span><span class="color-dot" style="background:${PLAYER_COLORS[idx].hex}"></span> <strong>${escapeHtml(s.name)}</strong> <span class="muted small">(${s.type === "human" ? "Spieler" : s.type === "bot_heuristic" ? "Bot: Klug" : "Bot: Zufall"})</span></span>${kickBtn}</li>`;
+        })
+        .join("");
+      list.querySelectorAll("[data-kick]").forEach((btn) => {
+        btn.addEventListener("click", () => app.mp.removeSeat(Number(btn.getAttribute("data-kick"))));
+      });
+      const isHost = app.mp.getRole() === "host";
+      $("mp-host-controls").hidden = !isHost;
+      $("mp-client-wait").hidden = isHost;
+      $("btn-mp-start").disabled = lobby.seats.length < 2;
+    },
+    onStateSync(newState) {
+      app.state = newState;
+      app.mode = "mp";
+      $("setup-screen").hidden = true;
+      $("game-screen").hidden = false;
+      $("hud-info").hidden = false;
+      $("btn-toggle-log").hidden = false;
+      $("btn-new-game").hidden = false;
+      renderAll();
+    },
+    onError(msg) { showToast(msg); },
+    onDisconnect(msg) {
+      showToast(msg);
+      $("mp-lobby").hidden = true;
+      $("mp-entry").hidden = false;
+    },
+  });
+
+  $("btn-mp-host").addEventListener("click", () => {
+    const name = /** @type {HTMLInputElement} */ ($("mp-name")).value.trim() || "Host";
+    app.mode = "mp";
+    app.mp.hostRoom(name, (remoteIdx, action) => {
+      if (!app.state) return;
+      const res = applyAction(app.state, app.catalog, remoteIdx, action);
+      if (res.ok) {
+        app.mp.broadcastState(app.state);
+        renderAll();
+        scheduleBotIfNeeded();
+      }
+    });
+  });
+
+  $("btn-mp-join").addEventListener("click", () => {
+    const name = /** @type {HTMLInputElement} */ ($("mp-name")).value.trim() || "Gast";
+    const code = /** @type {HTMLInputElement} */ ($("mp-room-input")).value.trim();
+    app.mode = "mp";
+    app.mp.joinRoom(code, name);
+  });
+
+  $("btn-mp-copy").addEventListener("click", () => {
+    navigator.clipboard?.writeText(app.mp.getRoomCode()).then(() => showToast("Raumcode kopiert!"));
+  });
+
+  $("btn-mp-leave").addEventListener("click", () => {
+    app.mp.leave();
+    $("mp-lobby").hidden = true;
+    $("mp-entry").hidden = false;
+  });
+
+  $("btn-mp-add-heur").addEventListener("click", () => app.mp.addBot("bot_heuristic"));
+  $("btn-mp-add-rand").addEventListener("click", () => app.mp.addBot("bot_random"));
+  $("btn-mp-start").addEventListener("click", () => {
+    const lobby = app.mp.getLobby();
+    if (lobby.seats.length < 2) return;
+    startGame(lobby.seats.map((s) => ({ name: s.name, type: s.type })), "");
+    app.mp.broadcastState(app.state);
+  });
+}
+
+// ── Spielstart & Aktionen ────────────────────────────────────────────────────
+function startGame(players, seed) {
+  stopBotTimer();
+  app.state = createGameState(app.catalog, { players, seed });
+  app.selectedShipId = null;
+  $("setup-screen").hidden = true;
+  $("game-screen").hidden = false;
+  $("hud-info").hidden = false;
+  $("btn-toggle-log").hidden = false;
+  $("btn-new-game").hidden = false;
+  $("result-overlay").hidden = true;
+  renderAll();
+  scheduleBotIfNeeded();
+}
+
+function getPerspectivePlayerIdx() {
+  if (!app.state) return 0;
+  if (app.mode === "mp") {
+    return Math.max(0, app.mp.getLocalPlayerIdx());
+  }
+  // Im Lokal-Modus: falls aktueller Spieler Mensch ist, diesen zeigen; sonst den ersten Menschen
+  const cur = app.state.players[app.state.currentPlayer];
+  if (cur && cur.type === "human") return cur.index;
+  const firstHuman = app.state.players.find((p) => p.type === "human");
+  return firstHuman ? firstHuman.index : 0;
+}
+
+function canLocalAct() {
+  if (!app.state || app.state.phase === "game_over") return false;
+  const cur = app.state.players[app.state.currentPlayer];
+  if (cur.type !== "human") return false;
+  if (app.mode === "mp") return app.state.currentPlayer === app.mp.getLocalPlayerIdx();
+  return true;
+}
+
+function dispatchAction(action) {
+  if (!app.state || !canLocalAct()) return;
+
+  if (app.mode === "mp" && app.mp.getRole() === "client") {
+    app.mp.submitRemoteAction(action);
+    return;
+  }
+
+  const res = applyAction(app.state, app.catalog, app.state.currentPlayer, action);
+  if (!res.ok) {
+    showToast(res.error || "Aktion nicht möglich.");
+    return;
+  }
+
+  playActionSound(action.type);
+  if (app.mode === "mp" && app.mp.getRole() === "host") {
+    app.mp.broadcastState(app.state);
+  }
+  renderAll();
+  scheduleBotIfNeeded();
+}
+
+function playActionSound(type) {
+  if (type === "select_sector" || type === "admin_run_mancala") app.sound.playMancala();
+  else if (type === "move_ship") app.sound.playSail();
+  else if (type === "build_ship" || type === "build_port" || type === "pick_start_port") app.sound.playBuild();
+  else if (type === "trade_port" || type === "free_exchange") app.sound.playCoin();
+  else if (type === "fulfill_order" || type === "claim_honor") app.sound.playReward();
+}
+
+function stopBotTimer() {
+  clearTimeout(app.botTimer);
+  app.botTimer = null;
+}
+
+function scheduleBotIfNeeded() {
+  stopBotTimer();
+  if (!app.state || app.state.phase === "game_over") return;
+  if (app.mode === "mp" && app.mp.getRole() !== "host") return;
+
+  const cur = app.state.players[app.state.currentPlayer];
+  if (cur.type === "human") return;
+
+  app.botTimer = setTimeout(() => {
+    if (!app.state || app.state.phase === "game_over") return;
+    const p = app.state.players[app.state.currentPlayer];
+    if (p.type === "human") return;
+    const act = chooseBotAction(app.state, app.catalog, p.index, /** @type {any} */ (p.type));
+    const res = applyAction(app.state, app.catalog, p.index, act);
+    if (!res.ok) {
+      applyAction(app.state, app.catalog, p.index, { type: "end_action" });
+    }
+    if (app.mode === "mp" && app.mp.getRole() === "host") {
+      app.mp.broadcastState(app.state);
+    }
+    renderAll();
+    scheduleBotIfNeeded();
+  }, 420);
+}
+
+// ── Rendering ────────────────────────────────────────────────────────────────
+function renderAll() {
+  const st = app.state;
+  if (!st) return;
+
+  const viewIdx = getPerspectivePlayerIdx();
+  const vp = st.players[viewIdx];
+  const score = scorePlayer(st, app.catalog, viewIdx);
+
+  // HUD
+  $("hud-turn").textContent = st.endTriggered ? `Runde ${st.turnNumber} · Letzte Runde!` : `Runde ${st.turnNumber}`;
+  $("hud-amphora").textContent = `🏺 Vorrat: ${st.amphoraSupply}`;
+  $("hud-deck").textContent = `📜 Stapel: ${st.board.orderDeck.length}`;
+
+  // Player Bar
+  $("self-color-dot").style.background = vp.color;
+  $("self-title").textContent = vp.name;
+  $("self-sp").textContent = `★ ${score.total} SP`;
+  $("self-reward").textContent = `🌿 Bel. ${vp.rewardLevel}`;
+  $("self-amphora").textContent = `🏺 ${vp.amphorae}`;
+  $("self-sets").textContent = `🐾 ${score.wild}/${score.exotic} · 🎭 ${score.nobleGreen}/${score.noblePurple} (${score.sets} Set${score.sets === 1 ? "" : "s"})`;
+  $("self-resources").innerHTML = ["permit", "wood", "wheat", "stone", "gold"]
+    .map((k) => renderResPill(k, vp.resources[k]))
+    .join("");
+
+  const localTurn = canLocalAct();
+  const inAction = st.phase === "action_phase";
+  const exchCost = hasPlot(vp, "gold_exchange") ? 2 : 3;
+  $("btn-free-exchange").hidden = !(localTurn && inAction);
+  $("btn-free-exchange").textContent = `🪙 Tausch (${exchCost}→1)`;
+  $("btn-free-exchange").disabled = vp.resources.gold < exchCost;
+
+  $("btn-end-action").hidden = !(localTurn && inAction && !(st.actionCtx?.sectorIndex === 5 && st.actionCtx?.adminStep === "choose_side"));
+  if (st.actionCtx?.isAdminSideAction) {
+    $("btn-end-action").textContent = "Nebenaktion fertig → Verwaltung";
+  } else {
+    $("btn-end-action").textContent = "Aktion / Zug beenden";
+  }
+
+  renderTurnBanner();
+  renderMap(viewIdx, localTurn);
+  renderRewardTrack();
+  renderActionPanel(viewIdx, localTurn);
+  renderMancalaWheel(viewIdx, localTurn);
+  renderTracks(viewIdx);
+  renderPlots(viewIdx);
+  renderOrderRow(viewIdx, localTurn);
+  renderHonorsRow(viewIdx, localTurn);
+  renderOpponents();
+  renderLog();
+
+  if (st.phase === "game_over") {
+    renderResultModal();
+  }
+}
+
+function renderTurnBanner() {
+  const st = app.state;
+  const cur = st.players[st.currentPlayer];
+  const el = $("turn-banner");
+  if (st.phase === "game_over") {
+    el.textContent = `🏆 Spielende! Sieger: ${st.finalScores[0].name} (${st.finalScores[0].total} SP)`;
+    return;
+  }
+  const prefix = canLocalAct() ? "Du bist am Zug" : `${cur.name} ist am Zug`;
+  if (st.phase === "setup_start_port") {
+    el.textContent = `⚓ Vorbereitung · ${prefix}: Wähle einen freien Start-Handelshafen.`;
+  } else if (st.phase === "select_sector") {
+    el.textContent = `🎡 ${prefix}: Wähle einen Abschnitt auf dem Ostia-Hafenplan (Produktion + Mancala).`;
+  } else if (st.phase === "action_phase") {
+    const secDef = app.catalog.board.sectors[st.actionCtx.sectorIndex];
+    el.textContent = `⚡ ${prefix} — Aktion ${secDef.letter}. ${secDef.name}${st.actionCtx.isAdminSideAction ? " (Verwaltungs-Nebenaktion)" : ""}`;
+  }
+}
+
+function renderMap(viewIdx, localTurn) {
+  const st = app.state;
+  const nodes = app.catalog.board.map.nodes;
+  const nodesById = app.catalog.nodesById;
+
+  // 1. SVG-Linien
+  const lines = [];
+  for (const n of nodes) {
+    for (const nextId of n.next || []) {
+      const target = nodesById[nextId];
+      if (!target) continue;
+      lines.push(
+        `<line x1="${n.x * 10}" y1="${n.y * 5.8}" x2="${target.x * 10}" y2="${target.y * 5.8}" stroke="rgba(254,243,199,0.58)" stroke-width="2.6" stroke-linecap="round"/>`
+      );
+    }
+  }
+  $("map-routes-svg").innerHTML = lines.join("");
+
+  // 2. Bewegungsziele bestimmen (wenn in Aktion A)
+  const inMove = localTurn && st.phase === "action_phase" && st.actionCtx.sectorIndex === 0;
+  const p = st.players[viewIdx];
+  if (inMove) {
+    if (!app.selectedShipId || !p.mapShips.some((s) => s.id === app.selectedShipId)) {
+      app.selectedShipId = p.mapShips[0]?.id || null;
+    }
+  }
+  const validTargets = inMove && app.selectedShipId
+    ? getValidNextNodes(st, app.catalog, viewIdx, app.selectedShipId)
+    : [];
+
+  // 3. Knoten rendern
+  const layer = $("map-nodes-layer");
+  layer.innerHTML = "";
+  for (const n of nodes) {
+    const div = document.createElement("div");
+    div.className = `map-node kind-${n.kind}${validTargets.includes(n.id) ? " can-move-target" : ""}`;
+    div.style.left = `${n.x}%`;
+    div.style.top = `${n.y}%`;
+
+    // Schiffe auf diesem Knoten
+    const shipsHtml = [];
+    for (const pl of st.players) {
+      for (const s of pl.mapShips) {
+        if (s.nodeId === n.id) {
+          const isSel = inMove && pl.index === viewIdx && s.id === app.selectedShipId;
+          shipsHtml.push(
+            `<span style="${isSel ? "outline:2px solid #4ade80;border-radius:4px;" : ""}" title="${pl.name}">${renderShipSvg(pl.color, "corbita")}</span>`
+          );
+        }
+      }
+    }
+
+    // Ports / Transit / Ziel-Info
+    let subHtml = "";
+    if (n.kind === "transit") {
+      const tr = st.board.transits[n.transitSlot]?.tile;
+      subHtml = `<div class="node-sub">${tr ? tr.label : "Transit"}</div>`;
+    } else if (n.kind === "destination") {
+      const dest = st.board.destinations[n.destSlot];
+      const arrivalsHtml = dest.arrivals
+        .map((pi, idx) => `<span class="disc-pip" style="background:${st.players[pi].color}" title="${idx === 0 ? "1. Platz" : "2.+"}: ${st.players[pi].name}"></span>`)
+        .join("");
+      subHtml = `<div class="node-sub" title="${dest.tile.desc}">🏆 ${dest.tile.kind === "instant_reward" ? "+3/+2 Bel." : `+3/+2 ${dest.tile.per.slice(0,3)}`} ${arrivalsHtml}</div>`;
+    }
+
+    const portIds = [...(n.startPorts || []), ...(n.tradePorts || [])];
+    const portsHtml = portIds
+      .map((pid) => {
+        const port = st.board.startPorts[pid] || st.board.tradePorts[pid];
+        if (!port) return "";
+        const discs = port.discs
+          .map((pi) => `<span class="disc-pip" style="background:${st.players[pi].color}"></span>`)
+          .join("");
+        const buildable =
+          localTurn &&
+          st.phase === "action_phase" &&
+          st.actionCtx.sectorIndex === 3 &&
+          !port.discs.includes(viewIdx) &&
+          hasReachedOrPassed(st, app.catalog, viewIdx, port.nodeId);
+        return `<span class="port-chip${buildable ? " buildable" : ""}" title="${port.tile.name}: ${port.tile.desc}">⚓${discs}</span>`;
+      })
+      .join("");
+
+    div.innerHTML = `
+      <div class="node-title">${n.name}</div>
+      ${subHtml}
+      ${portsHtml ? `<div class="node-ports">${portsHtml}</div>` : ""}
+      ${shipsHtml.length ? `<div class="node-ships">${shipsHtml.join("")}</div>` : ""}
+    `;
+
+    div.addEventListener("click", () => {
+      if (inMove && validTargets.includes(n.id)) {
+        dispatchAction({ type: "move_ship", shipId: app.selectedShipId, toNodeId: n.id });
+        return;
+      }
+      // Falls eigenes Schiff hier steht, in Aktion A auswählen
+      if (inMove) {
+        const ownShip = p.mapShips.find((s) => s.nodeId === n.id);
+        if (ownShip) {
+          app.selectedShipId = ownShip.id;
+          renderAll();
+          return;
+        }
+      }
+      // Sonst Stadt-Details anzeigen
+      openNodeInfoModal(n);
+    });
+    layer.appendChild(div);
+  }
+
+  // 4. Entdeckungsplättchen entlang der Kanten
+  const discLayer = $("map-discoveries-layer");
+  discLayer.innerHTML = "";
+  for (const d of Object.values(st.board.discoveries)) {
+    const a = nodesById[d.from];
+    const b = nodesById[d.to];
+    if (!a || !b) continue;
+    const badge = document.createElement("div");
+    badge.className = `discovery-badge${d.claimedBy !== null ? " claimed" : ""}`;
+    badge.style.left = `${(a.x + b.x) / 2}%`;
+    badge.style.top = `${(a.y + b.y) / 2}%`;
+    badge.title = d.tile.label;
+    badge.textContent = d.tile.kind === "reward" ? "🌿+1" : d.tile.kind === "both" ? "🦁🦜" : d.tile.kind === "wild" ? "🦁" : "🦜";
+    discLayer.appendChild(badge);
+  }
+}
+
+function renderRewardTrack() {
+  const st = app.state;
+  const wrap = $("reward-track");
+  wrap.innerHTML = app.catalog.board.rewardTrack
+    .map((row) => {
+      const markers = st.players
+        .filter((pl) => pl.rewardLevel === row.level)
+        .map((pl) => `<span class="disc-pip" style="background:${pl.color};width:11px;height:11px" title="${pl.name}"></span>`)
+        .join("");
+      const isMilestone = [2, 5, 8, 10, 12].includes(row.level);
+      return `<div class="rt-row${isMilestone ? " rt-milestone" : ""}">
+        <span class="rt-lvl">${row.level}</span>
+        <span class="rt-mult">${row.building} / ${row.ship} / ${row.amphora}</span>
+        <span class="rt-markers">${markers}</span>
+      </div>`;
+    })
+    .join("");
+}
+
+function renderActionPanel(viewIdx, localTurn) {
+  const st = app.state;
+  const panel = $("action-panel");
+  if (!localTurn || (st.phase !== "setup_start_port" && st.phase !== "action_phase")) {
+    panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  const p = st.players[viewIdx];
+
+  // Setup: Start-Handelshafen
+  if (st.phase === "setup_start_port") {
+    const freePorts = Object.values(st.board.startPorts).filter((sp) => sp.discs.length === 0);
+    panel.innerHTML = `
+      <h3 class="panel-title">⚓ Vorbereitung: Wähle deinen Start-Handelshafen</h3>
+      <div class="action-controls">
+        ${freePorts
+          .map(
+            (sp) => `<button type="button" class="btn btn-primary" data-sp="${sp.slotId}">
+              ${sp.tile.name} (${sp.tile.desc})
+            </button>`
+          )
+          .join("")}
+      </div>
+    `;
+    panel.querySelectorAll("[data-sp]").forEach((btn) => {
+      btn.addEventListener("click", () => dispatchAction({ type: "pick_start_port", slotId: btn.getAttribute("data-sp") }));
+    });
+    return;
+  }
+
+  const ctx = st.actionCtx;
+
+  // A: Bewegung
+  if (ctx.sectorIndex === 0) {
+    const nextStep = ctx.stepsTaken + 1;
+    const nextCost = nextStep <= 6 ? app.catalog.board.movementCosts[nextStep] - app.catalog.board.movementCosts[ctx.stepsTaken] : null;
+    panel.innerHTML = `
+      <h3 class="panel-title">📜 Aktion A: Bewegung (${ctx.stepsTaken}/6 Schritte · Nächster Schritt: ${nextCost !== null ? `${nextCost} Gen.` : "Max"})</h3>
+      <div class="action-controls">
+        <span class="muted small">Schiff wählen, dann grün pulsierendes Ziel auf der Karte anklicken:</span>
+        ${p.mapShips
+          .map((s, i) => {
+            const nodeName = app.catalog.nodesById[s.nodeId]?.name || s.nodeId;
+            const active = s.id === app.selectedShipId;
+            return `<button type="button" class="btn btn-sm ${active ? "btn-primary" : ""}" data-sel-ship="${s.id}">
+              ⛵ Corbita #${i + 1} (${nodeName})
+            </button>`;
+          })
+          .join("")}
+      </div>
+    `;
+    panel.querySelectorAll("[data-sel-ship]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        app.selectedShipId = btn.getAttribute("data-sel-ship");
+        renderAll();
+      });
+    });
+    return;
+  }
+
+  // B: Schiffbau
+  if (ctx.sectorIndex === 1) {
+    if (p.shipbuildingBuilt >= 7) {
+      panel.innerHTML = `<h3 class="panel-title">🪵 Aktion B: Schiffbau</h3><p class="muted">Alle Schiffe auf deiner Schiffbauleiste sind bereits gebaut.</p>`;
+      return;
+    }
+    const slot = app.catalog.board.shipbuildingTrack[p.shipbuildingBuilt];
+    const disc = hasPlot(p, "disc_shipbuilding") && !ctx.shipbuildingDiscountUsed ? 1 : 0;
+    const cost = Math.max(0, slot.cost - disc);
+    const coastalBlocked = slot.shipType === "ponto" && hasCoastalCorbita(st, app.catalog, viewIdx);
+    panel.innerHTML = `
+      <h3 class="panel-title">🪵 Aktion B: Schiffbau — Nächstes Schiff: ${slot.shipType === "ponto" ? "Ponto (ersetzt 1 Corbita → Ostia)" : "Corbita"} (${cost} Holz${slot.reward ? ", +1 Bel." : ""})</h3>
+      ${coastalBlocked
+        ? `<p class="muted">⚠️ Ponto gesperrt: Du hast noch eine Corbita im Küstenbereich (Ostia / Athen / Carthago).</p>`
+        : `<div class="action-controls">
+            <span class="muted small">Ziel-Abschnitt wählen:</span>
+            ${app.catalog.board.sectors
+              .map((sec) => {
+                const disabled = p.resources.wood < cost || (slot.shipType === "ponto" && p.sectors[sec.index].corbita <= 0);
+                return `<button type="button" class="btn btn-sm btn-primary" data-bship="${sec.index}" ${disabled ? "disabled" : ""}>
+                  ${sec.letter}. ${sec.name}
+                </button>`;
+              })
+              .join("")}
+          </div>`}
+    `;
+    panel.querySelectorAll("[data-bship]").forEach((btn) => {
+      btn.addEventListener("click", () => dispatchAction({ type: "build_ship", targetSector: Number(btn.getAttribute("data-bship")) }));
+    });
+    return;
+  }
+
+  // C: Aufträge
+  if (ctx.sectorIndex === 2) {
+    panel.innerHTML = `<h3 class="panel-title">🌾 Aktion C: Aufträge</h3>
+      <p class="muted small" style="margin:0">Wähle unten in der Auftragsreihe eine oder mehrere Auftragskarten aus. Die Auslage wird erst am Ende der Aktion wieder auf 4 aufgefüllt.</p>`;
+    return;
+  }
+
+  // D: Bauen
+  if (ctx.sectorIndex === 3) {
+    if (p.constructionBuilt >= 7) {
+      panel.innerHTML = `<h3 class="panel-title">🪨 Aktion D: Bauen</h3><p class="muted">Alle Bauscheiben wurden bereits platziert.</p>`;
+      return;
+    }
+    const slot = app.catalog.board.constructionTrack[p.constructionBuilt];
+    const disc = hasPlot(p, "disc_building") && !ctx.buildingDiscountUsed ? 1 : 0;
+    const cost = Math.max(0, slot.cost - disc);
+    const buildable = [...Object.values(st.board.startPorts), ...Object.values(st.board.tradePorts)].filter(
+      (port) => !port.discs.includes(viewIdx) && hasReachedOrPassed(st, app.catalog, viewIdx, port.nodeId)
+    );
+    panel.innerHTML = `
+      <h3 class="panel-title">🪨 Aktion D: Bauen — Kosten: ${cost} Stein${slot.reward ? " (+1 Bel.)" : ""}</h3>
+      <div class="action-controls">
+        ${buildable.length === 0
+          ? `<span class="muted small">Keine weiteren erreichbaren Häfen frei.</span>`
+          : buildable
+              .map(
+                (port) => `<button type="button" class="btn btn-sm btn-primary" data-bport="${port.slotId}" ${p.resources.stone < cost ? "disabled" : ""}>
+                  ⚓ ${port.tile.name} (${app.catalog.nodesById[port.nodeId]?.name})
+                </button>`
+              )
+              .join("")}
+      </div>
+    `;
+    panel.querySelectorAll("[data-bport]").forEach((btn) => {
+      btn.addEventListener("click", () => openPlotChoiceModal(btn.getAttribute("data-bport")));
+    });
+    return;
+  }
+
+  // E: Handel
+  if (ctx.sectorIndex === 4) {
+    const ownedTrade = [...Object.values(st.board.startPorts), ...Object.values(st.board.tradePorts)].filter(
+      (port) => port.discs.includes(viewIdx) && port.tile.kind === "trade"
+    );
+    panel.innerHTML = `
+      <h3 class="panel-title">🪙 Aktion E: Handel (Eigene Handelshäfen &amp; Ehrenkarten für 4 Gold)</h3>
+      <div class="action-controls">
+        ${ownedTrade
+          .map((port) => {
+            const used = ctx.tradePortUses[port.slotId] || 0;
+            const disabled = p.resources.gold < port.tile.goldCost || used >= port.tile.maxTimes;
+            return `<button type="button" class="btn btn-sm btn-primary" data-tport="${port.slotId}" ${disabled ? "disabled" : ""}>
+              ${port.tile.name}: ${port.tile.desc} (${used}/${port.tile.maxTimes === 99 ? "∞" : port.tile.maxTimes})
+            </button>`;
+          })
+          .join("")}
+      </div>
+    `;
+    panel.querySelectorAll("[data-tport]").forEach((btn) => {
+      btn.addEventListener("click", () => dispatchAction({ type: "trade_port", slotId: btn.getAttribute("data-tport") }));
+    });
+    return;
+  }
+
+  // F: Verwaltung
+  if (ctx.sectorIndex === 5) {
+    if (ctx.adminStep === "choose_side") {
+      panel.innerHTML = `
+        <h3 class="panel-title">🏛️ Aktion F: Verwaltung — Schritt 1: Nebenaktion wählen (A–D)</h3>
+        <div class="action-controls">
+          <button type="button" class="btn btn-primary" data-side="0">A. Bewegung</button>
+          <button type="button" class="btn btn-primary" data-side="1">B. Schiffbau</button>
+          <button type="button" class="btn btn-primary" data-side="2">C. Aufträge</button>
+          <button type="button" class="btn btn-primary" data-side="3">D. Bauen</button>
+          <button type="button" class="btn btn-ghost" id="btn-skip-side">Überspringen → direkt Mancala</button>
+        </div>
+      `;
+      panel.querySelectorAll("[data-side]").forEach((btn) => {
+        btn.addEventListener("click", () => dispatchAction({ type: "admin_choose_side", sideSector: Number(btn.getAttribute("data-side")) }));
+      });
+      $("btn-skip-side").addEventListener("click", () => dispatchAction({ type: "admin_skip_side" }));
+    } else {
+      const adminShips = p.sectors[5].corbita + p.sectors[5].ponto;
+      const landed = adminShips > 0 ? (5 + adminShips) % 6 : null;
+      const landedName = landed !== null ? `${app.catalog.board.sectors[landed].letter}. ${app.catalog.board.sectors[landed].name}` : "—";
+      panel.innerHTML = `
+        <h3 class="panel-title">🏛️ Aktion F: Verwaltung — Schritt 2: Verwaltungs-Mancala</h3>
+        <div class="action-controls">
+          <button type="button" class="btn btn-primary" id="btn-run-admin-mancala" ${adminShips <= 0 ? "disabled" : ""}>
+            🎡 ${adminShips} Schiff(e) aus Verwaltung verteilen → ${landedName}
+          </button>
+        </div>
+      `;
+      $("btn-run-admin-mancala").addEventListener("click", () => {
+        const order = /** @type {HTMLSelectElement} */ ($("ship-order-select")).value;
+        dispatchAction({ type: "admin_run_mancala", shipOrder: order });
+      });
+    }
+  }
+}
+
+function renderMancalaWheel(viewIdx, localTurn) {
+  const st = app.state;
+  const p = st.players[viewIdx];
+  const canSelect = localTurn && st.phase === "select_sector";
+  const wrap = $("mancala-wheel");
+
+  // Visuelle Reihenfolge (Uhrzeigersinn-Paare: oben links 5, oben rechts 0, links 4, rechts 1, unten links 3, unten rechts 2)
+  const displayOrder = [5, 0, 4, 1, 3, 2];
+  wrap.innerHTML = "";
+
+  for (const sIdx of displayOrder) {
+    const def = app.catalog.board.sectors[sIdx];
+    const sec = p.sectors[sIdx];
+    const total = sec.corbita + sec.ponto;
+    const prod = def.resource ? sec.corbita + sec.ponto * 2 : 0;
+    const landed = total > 0 ? (sIdx + total) % 6 : null;
+    const landedDef = landed !== null ? app.catalog.board.sectors[landed] : null;
+    const isActiveAction = st.phase === "action_phase" && st.actionCtx?.sectorIndex === sIdx;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `sector-card${isActiveAction ? " sector-active" : ""}${canSelect && total > 0 ? " sector-selectable" : ""}`;
+    btn.disabled = !(canSelect && total > 0);
+
+    const shipsHtml = [
+      ...Array.from({ length: sec.ponto }, () => renderShipSvg(p.color, "ponto")),
+      ...Array.from({ length: sec.corbita }, () => renderShipSvg(p.color, "corbita")),
+    ].join("");
+
+    btn.innerHTML = `
+      <div class="sector-head">
+        <span>${def.letter}. ${def.name}</span>
+        <span>${def.resource ? renderResPill(def.resource, p.resources[def.resource]) : `<span class="muted small">Keine Res.</span>`}</span>
+      </div>
+      <div class="sector-ships">${shipsHtml || `<span class="muted small">Leer</span>`}</div>
+      <div class="sector-foot">
+        <span>${def.resource ? `Prod.: +${prod}` : "Prod.: 0"}</span>
+        <span class="sector-preview">${landedDef ? `→ ${landedDef.letter}. ${landedDef.name}` : ""}</span>
+      </div>
+    `;
+
+    btn.addEventListener("click", () => {
+      const order = /** @type {HTMLSelectElement} */ ($("ship-order-select")).value;
+      dispatchAction({ type: "select_sector", sectorIndex: sIdx, shipOrder: order });
+    });
+    wrap.appendChild(btn);
+  }
+}
+
+function renderTracks(viewIdx) {
+  const p = app.state.players[viewIdx];
+  const bSlots = app.catalog.board.constructionTrack.slice().reverse();
+  const sSlots = app.catalog.board.shipbuildingTrack.slice().reverse();
+
+  $("player-tracks").innerHTML = `
+    <div class="track-col">
+      <h4>🪨 Bauleiste (${p.constructionBuilt}/7)</h4>
+      ${bSlots
+        .map((sl) => {
+          const built = sl.slot < p.constructionBuilt;
+          const next = sl.slot === p.constructionBuilt;
+          return `<div class="track-slot${built ? " built" : ""}${next ? " next-slot" : ""}">
+            <span>#${sl.slot + 1} · ${sl.cost} 🪨</span>
+            <span>${built ? "✓ 🏛️" : sl.reward ? "🌿+1" : "○"}</span>
+          </div>`;
+        })
+        .join("")}
+    </div>
+    <div class="track-col">
+      <h4>🪵 Schiffbau (${p.shipbuildingBuilt}/7)</h4>
+      ${sSlots
+        .map((sl) => {
+          const built = sl.slot < p.shipbuildingBuilt;
+          const next = sl.slot === p.shipbuildingBuilt;
+          return `<div class="track-slot${built ? " built" : ""}${next ? " next-slot" : ""}">
+            <span>${sl.shipType === "ponto" ? "⛵P" : "⛵C"} · ${sl.cost} 🪵</span>
+            <span>${built ? "✓ ⛵" : sl.reward ? "🌿+1" : "○"}</span>
+          </div>`;
+        })
+        .join("")}
+    </div>
+  `;
+}
+
+function renderPlots(viewIdx) {
+  const p = app.state.players[viewIdx];
+  $("player-plots").innerHTML = app.catalog.board.buildingPlots
+    .map((pl) => {
+      const built = p.builtPlots.includes(pl.id);
+      return `<div class="plot-card${built ? " built" : ""}" title="${pl.desc}">
+        <strong>${built ? "🏛️ " : ""}${pl.name}</strong>
+        <span>${pl.short}</span>
+      </div>`;
+    })
+    .join("");
+}
+
+function renderOrderRow(viewIdx, localTurn) {
+  const st = app.state;
+  const p = st.players[viewIdx];
+  const inOrders = localTurn && st.phase === "action_phase" && st.actionCtx.sectorIndex === 2;
+  const disc = inOrders && hasPlot(p, "disc_orders") && !st.actionCtx.ordersDiscountUsed ? 1 : 0;
+
+  $("order-row").innerHTML = st.board.orderRow
+    .map((o) => {
+      if (!o) {
+        return `<div class="order-card" style="opacity:0.38;justify-content:center;align-items:center;"><span class="muted small">Erfüllt (wird am Aktionsende aufgefüllt)</span></div>`;
+      }
+      const wCost = Math.max(0, o.wheatCost - disc);
+      const canBase = inOrders && p.resources.wheat >= wCost;
+      let canBonus = Boolean(canBase && o.extraCost && o.bonusAmphora > 0);
+      if (canBonus) {
+        for (const [k, v] of Object.entries(o.extraCost)) {
+          const req = Number(v) + (k === "wheat" ? wCost : 0);
+          if (p.resources[k] < req) canBonus = false;
+        }
+      }
+      const nobles = `${o.nobles.green ? `🟢×${o.nobles.green} ` : ""}${o.nobles.purple ? `🟣×${o.nobles.purple}` : ""}`;
+      return `<div class="order-card${canBase ? " can-fulfill" : ""}">
+        <div class="order-title">${o.title}</div>
+        <div class="order-line">
+          <span>Kosten: ${renderResPill("wheat", wCost)}</span>
+          <span>🏺 ${o.baseAmphora}${o.bonusAmphora ? ` (+${o.bonusAmphora})` : ""}</span>
+        </div>
+        ${o.extraCost ? `<div class="order-line"><span class="muted small">Bonus-Kosten:</span> ${renderResMap(o.extraCost)}</div>` : ""}
+        <div class="order-line">
+          <span>Belohnung: ${renderResMap(o.reward)}</span>
+          <span title="Adligen-Symbole für 12-SP-Sets">${nobles}</span>
+        </div>
+        ${inOrders
+          ? `<div class="order-actions">
+              <button type="button" class="btn btn-sm btn-primary" data-ord="${o.id}" data-bonus="0" ${!canBase ? "disabled" : ""}>Erfüllen</button>
+              ${o.extraCost && o.bonusAmphora > 0
+                ? `<button type="button" class="btn btn-sm btn-primary" data-ord="${o.id}" data-bonus="1" ${!canBonus ? "disabled" : ""}>+ Bonus 🏺</button>`
+                : ""}
+            </div>`
+          : ""}
+      </div>`;
+    })
+    .join("");
+
+  $("order-row").querySelectorAll("[data-ord]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      dispatchAction({
+        type: "fulfill_order",
+        orderId: btn.getAttribute("data-ord"),
+        payBonus: btn.getAttribute("data-bonus") === "1",
+      });
+    });
+  });
+}
+
+function renderHonorsRow(viewIdx, localTurn) {
+  const st = app.state;
+  const p = st.players[viewIdx];
+  const inTrade = localTurn && st.phase === "action_phase" && st.actionCtx.sectorIndex === 4;
+
+  $("honors-row").innerHTML = app.catalog.tiles.honors
+    .map((h) => {
+      const avail = st.board.honorsAvailable.includes(h.id);
+      const owner = st.players.find((pl) => pl.honors.includes(h.id));
+      const eligible = avail && inTrade && p.resources.gold >= 4 && meetsHonorCondition(st, app.catalog, viewIdx, h.id);
+      return `<div class="honor-card${eligible ? " eligible" : ""}${!avail ? " claimed" : ""}">
+        <strong>🏅 ${h.name} (12 SP)</strong>
+        <span class="muted small">${h.desc}</span>
+        ${!avail && owner ? `<span class="small" style="color:${owner.color}">✓ ${owner.name}</span>` : ""}
+        ${eligible ? `<button type="button" class="btn btn-sm btn-primary" data-honor="${h.id}">Für 4 Gold sichern</button>` : ""}
+      </div>`;
+    })
+    .join("");
+
+  $("honors-row").querySelectorAll("[data-honor]").forEach((btn) => {
+    btn.addEventListener("click", () => dispatchAction({ type: "claim_honor", honorId: btn.getAttribute("data-honor") }));
+  });
+}
+
+function renderOpponents() {
+  const st = app.state;
+  $("opponents-area").innerHTML = st.players
+    .map((pl) => {
+      const sc = scorePlayer(st, app.catalog, pl.index);
+      const active = pl.index === st.currentPlayer && st.phase !== "game_over";
+      return `<div class="opp-card${active ? " active-turn" : ""}">
+        <div class="opp-head">
+          <span><span class="color-dot" style="background:${pl.color}"></span> <strong>${escapeHtml(pl.name)}</strong> ${active ? "⚡" : ""}</span>
+          <span class="badge badge-accent">★ ${sc.total} SP</span>
+        </div>
+        <div class="row-gap">${["permit", "wood", "wheat", "stone", "gold"].map((k) => renderResPill(k, pl.resources[k])).join("")}</div>
+        <div class="muted small">🌿 Bel. ${pl.rewardLevel} · 🏛️ ${pl.constructionBuilt}/7 · ⛵ ${pl.shipbuildingBuilt}/7 · 🏺 ${pl.amphorae} · Sets: ${sc.sets} · 🏅 ${pl.honors.length}</div>
+      </div>`;
+    })
+    .join("");
+}
+
+function renderLog() {
+  $("event-log").innerHTML = app.state.log
+    .map((entry) => `<li><span class="muted small">[R${entry.turn}]</span> ${escapeHtml(entry.text)}</li>`)
+    .join("");
+}
+
+// ── Modals ───────────────────────────────────────────────────────────────────
+function openPlotChoiceModal(portSlotId) {
+  const st = app.state;
+  const p = st.players[getPerspectivePlayerIdx()];
+  const port = st.board.startPorts[portSlotId] || st.board.tradePorts[portSlotId];
+  const freePlots = app.catalog.board.buildingPlots.filter((pl) => !p.builtPlots.includes(pl.id));
+
+  $("choice-title").textContent = `🪨 Bauen in „${port.tile.name}“`;
+  $("choice-desc").textContent = `${port.tile.desc} — Wähle jetzt einen freien Bauplatz auf deinem Ostia-Hafenplan für das Gebäude:`;
+  $("choice-body").innerHTML = freePlots
+    .map(
+      (pl) => `<button type="button" class="btn" style="text-align:left" data-pick-plot="${pl.id}">
+        <strong>${pl.name}</strong> — <span class="muted small">${pl.desc}</span>
+      </button>`
+    )
+    .join("");
+  $("choice-actions").innerHTML = "";
+  $("choice-overlay").hidden = false;
+
+  $("choice-body").querySelectorAll("[data-pick-plot]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const plotId = btn.getAttribute("data-pick-plot");
+      closeChoiceModal();
+      dispatchAction({ type: "build_port", slotId: portSlotId, plotId });
+    });
+  });
+}
+
+function openFreeExchangeModal() {
+  const p = app.state.players[getPerspectivePlayerIdx()];
+  const cost = hasPlot(p, "gold_exchange") ? 2 : 3;
+  $("choice-title").textContent = `🪙 Freie Aktion: ${cost} Gold → 1 Ressource`;
+  $("choice-desc").textContent = "Jederzeit während deiner Aktionsphase nutzbar.";
+  $("choice-body").innerHTML = ["permit", "wood", "wheat", "stone"]
+    .map(
+      (k) => `<button type="button" class="btn btn-primary" data-exch="${k}" ${p.resources.gold < cost ? "disabled" : ""}>
+        ${RES_META[k].emoji} +1 ${resLabel(k)} (für ${cost} Gold)
+      </button>`
+    )
+    .join("");
+  $("choice-actions").innerHTML = "";
+  $("choice-overlay").hidden = false;
+
+  $("choice-body").querySelectorAll("[data-exch]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      closeChoiceModal();
+      dispatchAction({ type: "free_exchange", resource: btn.getAttribute("data-exch") });
+    });
+  });
+}
+
+function openNodeInfoModal(node) {
+  const st = app.state;
+  const portIds = [...(node.startPorts || []), ...(node.tradePorts || [])];
+  const lines = [];
+  if (node.kind === "transit") {
+    const tr = st.board.transits[node.transitSlot]?.tile;
+    lines.push(`<p><strong>Transitfeld:</strong> ${tr?.label || "—"} (erhältst du, wenn dein Schiff hier seine Bewegung beendet).</p>`);
+  }
+  if (node.kind === "destination") {
+    const dest = st.board.destinations[node.destSlot];
+    lines.push(`<p><strong>Zielfeld:</strong> ${dest.tile.desc}</p>`);
+  }
+  for (const pid of portIds) {
+    const port = st.board.startPorts[pid] || st.board.tradePorts[pid];
+    if (!port) continue;
+    const owners = port.discs.map((i) => st.players[i].name).join(", ") || "noch frei";
+    lines.push(`<div class="plot-card"><strong>⚓ ${port.tile.name}</strong><span>${port.tile.desc}</span><span>Bauscheiben: ${owners}</span></div>`);
+  }
+  $("choice-title").textContent = `${node.name}${node.coastal ? " (Küstenbereich)" : ""}`;
+  $("choice-desc").textContent = lines.length ? "Details zu diesem Ort auf dem Mittelmeer-Spielplan:" : "Wegpunkt auf dem Mittelmeer.";
+  $("choice-body").innerHTML = lines.join("");
+  $("choice-actions").innerHTML = `<button type="button" class="btn btn-primary" id="btn-ok-info">Schließen</button>`;
+  $("choice-overlay").hidden = false;
+  $("btn-ok-info").addEventListener("click", closeChoiceModal);
+}
+
+function openGlossaryModal() {
+  $("choice-title").textContent = "📖 Hafenspiel — Kurzregeln (Portus)";
+  $("choice-desc").textContent = "Ablauf, Aktionen A–F und Wertung im Überblick:";
+  $("choice-body").innerHTML = `
+    <div class="plot-card"><strong>1. Mancala-Zug</strong><span>Wähle 1 Abschnitt mit Schiff(en) → produziere dessen Ressource (Corbita = 1, Ponto = 2; Verwaltung = 0) → verteile alle Schiffe im Uhrzeigersinn → führe die Aktion des Ziel-Abschnitts aus.</span></div>
+    <div class="plot-card"><strong>A. Bewegung (📜)</strong><span>1–6 Schritte kosten 0/2/4/6/10/15 Genehmigungen. Jede eigene Corbita fährt zu einem anderen Ziel (max. 2 über Athen). Entdeckungen beim Überqueren, Transit bei Halt.</span></div>
+    <div class="plot-card"><strong>B. Schiffbau (🪵)</strong><span>Von unten nach oben bauen. Ponto ersetzt 1 Corbita auf dem Hafenplan (diese geht nach Ostia), aber nur wenn keine eigene Corbita mehr im Küstenbereich liegt!</span></div>
+    <div class="plot-card"><strong>C. Aufträge (🌾)</strong><span>Auftrag mit Weizen (+ optional Bonus-Kosten) erfüllen → Amphoren, Sofort-Belohnung & Adligen-Symbole sichern.</span></div>
+    <div class="plot-card"><strong>D. Bauen (🪨)</strong><span>Bauscheibe auf erreichten Handelshafen setzen (Mitspieler dort erhalten +1 Gold) & Gebäude auf freien Bauplatz legen.</span></div>
+    <div class="plot-card"><strong>E. Handel (🪙)</strong><span>Eigene Handelshäfen mit Gold nutzen und/oder Ehrenkarten für je 4 Gold (12 SP) sichern.</span></div>
+    <div class="plot-card"><strong>F. Verwaltung (🏛️)</strong><span>Erst Nebenaktion (A–D), danach alle Schiffe aus Verwaltung per Mancala verteilen und Zielaktion ausführen!</span></div>
+    <div class="plot-card"><strong>Spielende &amp; Wertung</strong><span>Ausgelöst bei Belohnung 12, 3 Schiffen auf Zielen, leerer Bau-/Schiffbauleiste oder leerem Amphoren-Vorrat. Wertung: Belohnungsleiste × (Gebäude, Schiffe, Amphoren) + 12 SP je 4er-Set (🦁🦜🟢🟣) + Handelshäfen + Zielfelder + Ehrenkarten (12 SP).</span></div>
+  `;
+  $("choice-actions").innerHTML = `<button type="button" class="btn btn-primary" id="btn-ok-gloss">Verstanden</button>`;
+  $("choice-overlay").hidden = false;
+  $("btn-ok-gloss").addEventListener("click", closeChoiceModal);
+}
+
+function closeChoiceModal() {
+  $("choice-overlay").hidden = true;
+}
+
+function renderResultModal() {
+  const st = app.state;
+  const rows = st.finalScores || [];
+  $("result-title").textContent = `🏆 ${rows[0]?.name || "Spielende"} gewinnt!`;
+  $("result-subtitle").textContent = st.endTriggerReason ? `Auslöser: ${st.endTriggerReason}` : "Endwertung";
+  $("result-table-wrap").innerHTML = `
+    <table class="result-table">
+      <thead>
+        <tr>
+          <th>Familie</th>
+          <th>🏛️ Geb.</th>
+          <th>⛵ Schiffe</th>
+          <th>🏺 Amph.</th>
+          <th>🎭 Sets</th>
+          <th>⚓ Häfen</th>
+          <th>🏆 Ziele</th>
+          <th>🏅 Ehre</th>
+          <th>Gesamt</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows
+          .map(
+            (r) => `<tr>
+              <td><span class="color-dot" style="background:${r.color}"></span> <strong>${escapeHtml(r.name)}</strong></td>
+              <td>${r.buildingPoints}</td>
+              <td>${r.shipPoints}</td>
+              <td>${r.amphoraPoints}</td>
+              <td>${r.setPoints}</td>
+              <td>${r.tradePortPoints}</td>
+              <td>${r.destinationPoints}</td>
+              <td>${r.honorPoints}</td>
+              <td><strong>${r.total} SP</strong></td>
+            </tr>`
+          )
+          .join("")}
+      </tbody>
+    </table>
+  `;
+  $("result-actions").innerHTML = `
+    <button type="button" class="btn btn-ghost" id="btn-res-close">Brett inspizieren</button>
+    <button type="button" class="btn btn-primary" id="btn-res-new">Neue Partie</button>
+  `;
+  $("result-overlay").hidden = false;
+  $("btn-res-close").addEventListener("click", () => { $("result-overlay").hidden = true; });
+  $("btn-res-new").addEventListener("click", () => $("btn-new-game").click());
+}
+
+function escapeHtml(str) {
+  return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+init();

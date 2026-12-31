@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hafenspiel — Klassiker-Hub</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <!-- Passwort-Gate (identisch mit Eichental) -->
+  <div id="gate-overlay" style="position:fixed;inset:0;z-index:200;background:#08161c;display:flex;align-items:center;justify-content:center;padding:20px;" hidden>
+    <form id="gate-form" style="width:min(360px,100%);background:#102731;border:1.5px solid rgba(250,204,21,0.5);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px;color:#f3f7f4;font-family:system-ui,sans-serif;">
+      <h2 style="margin:0;color:#facc15;font-size:1.2rem;">🔒 Hafenspiel — Passwort</h2>
+      <p style="margin:0;font-size:0.86rem;color:#9eb5c0;">Dieses Spiel nutzt das Eichental-Passwort.</p>
+      <input id="gate-input" type="password" placeholder="Passwort" autocomplete="off" required style="padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.35);color:#fff;font-size:0.96rem;" />
+      <div id="gate-err" style="font-size:0.82rem;color:#f87171;min-height:1.1em;"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <a href="../" style="color:#9eb5c0;font-size:0.85rem;text-decoration:none;">← Zurück zum Hub</a>
+        <button type="submit" style="background:#facc15;color:#1c1502;border:none;border-radius:10px;padding:8px 16px;font-weight:800;cursor:pointer;">Entsperren</button>
+      </div>
+    </form>
+  </div>
+  <script>
+    (function () {
+      const KEY = "eichental_unlocked";
+      const HASH = "f7d4d9582ce050c38143a8ca32faba24247f426db0063c0472e90e5b7f0a2438";
+      if (sessionStorage.getItem(KEY) === "1") return;
+      const overlay = document.getElementById("gate-overlay");
+      const form = document.getElementById("gate-form");
+      const input = document.getElementById("gate-input");
+      const err = document.getElementById("gate-err");
+      overlay.hidden = false;
+      setTimeout(() => input.focus(), 30);
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input.value));
+        const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+        if (hex === HASH) {
+          sessionStorage.setItem(KEY, "1");
+          overlay.hidden = true;
+        } else {
+          err.textContent = "Falsches Passwort.";
+          input.select();
+        }
+      });
+    })();
+  </script>
+
+  <div id="app" class="app">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <a class="hub-link" href="../" title="Zurück zum Klassiker-Hub">← Hub</a>
+        <h1 class="brand-title">⚓ HAFENSPIEL</h1>
+      </div>
+
+      <div id="hud-info" class="hud-info" hidden>
+        <span id="hud-turn" class="badge badge-accent">Runde 1</span>
+        <span id="hud-amphora" class="badge">🏺 Vorrat: –</span>
+        <span id="hud-deck" class="badge">📜 Aufträge: –</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-glossary" type="button" class="btn btn-ghost btn-sm" title="Spielregeln & Symbole">📖 Regeln</button>
+        <button id="btn-toggle-sound" type="button" class="btn btn-ghost btn-sm" title="Sound an/aus">🔊</button>
+        <button id="btn-toggle-log" type="button" class="btn btn-ghost btn-sm" hidden>Verlauf</button>
+        <button id="btn-new-game" type="button" class="btn btn-ghost btn-sm" hidden>Neues Spiel</button>
+      </div>
+    </header>
+
+    <!-- Setup / Lobby -->
+    <section id="setup-screen" class="setup-screen">
+      <div class="setup-card">
+        <div class="setup-hero">
+          <div class="hero-badges" aria-hidden="true">
+            <span class="pill pill-permit">📜 Bewegung</span>
+            <span class="pill pill-wood">🪵 Schiffbau</span>
+            <span class="pill pill-wheat">🌾 Aufträge</span>
+            <span class="pill pill-stone">🪨 Bauen</span>
+            <span class="pill pill-gold">🪙 Handel</span>
+            <span class="pill pill-admin">🏛️ Verwaltung</span>
+          </div>
+          <h2>Hafenspiel — Ostia &amp; das Mittelmeer</h2>
+          <p class="setup-subtitle">
+            Strategisches Mancala-Hafenaufbauspiel für 2 bis 4 Spieler. Steuere deine Flotte im Hafen von Ostia,
+            erkunde vier See-Routen, errichte Handelshäfen und versorge Rom mit Amphoren.
+          </p>
+        </div>
+
+        <div class="setup-tabs" role="tablist">
+          <button id="tab-local" type="button" class="btn btn-mode active" role="tab">Solo / Lokal</button>
+          <button id="tab-mp" type="button" class="btn btn-mode" role="tab">Online-Multiplayer (Raum)</button>
+        </div>
+
+        <div id="setup-local-panel" class="setup-panel">
+          <div class="setup-controls">
+            <label class="field">
+              <span>Spieleranzahl</span>
+              <select id="setup-player-count">
+                <option value="2" selected>2 Spieler</option>
+                <option value="3">3 Spieler</option>
+                <option value="4">4 Spieler</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Seed (optional)</span>
+              <input id="setup-seed" type="text" placeholder="Zufällig" autocomplete="off" />
+            </label>
+          </div>
+
+          <div id="setup-seats" class="setup-seats"></div>
+
+          <button id="btn-start-game" type="button" class="btn btn-primary btn-lg">
+            Partie starten
+          </button>
+        </div>
+
+        <div id="setup-mp-panel" class="setup-panel" hidden>
+          <div id="mp-entry" class="mp-entry">
+            <div class="setup-controls">
+              <label class="field">
+                <span>Dein Name</span>
+                <input id="mp-name" type="text" value="Du" maxlength="20" />
+              </label>
+            </div>
+            <div class="mp-grid">
+              <div class="mp-box">
+                <h3>Raum hosten</h3>
+                <p class="muted">Erstellt eine Online-Lobby über PeerJS (2–4 Spieler, ohne Server).</p>
+                <button id="btn-mp-host" type="button" class="btn btn-primary">Raum erstellen</button>
+              </div>
+              <div class="mp-box">
+                <h3>Raum beitreten</h3>
+                <input id="mp-room-input" type="text" placeholder="z. B. HAF-4821" />
+                <button id="btn-mp-join" type="button" class="btn">Beitreten</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="mp-lobby" class="mp-lobby" hidden>
+            <div class="mp-lobby-head">
+              <div>
+                <span class="muted small">Raumcode</span>
+                <strong id="mp-room-code" class="room-code">HAF-0000</strong>
+              </div>
+              <div class="row-gap">
+                <button id="btn-mp-copy" type="button" class="btn btn-ghost btn-sm">Kopieren</button>
+                <button id="btn-mp-leave" type="button" class="btn btn-ghost btn-sm">Verlassen</button>
+              </div>
+            </div>
+            <ul id="mp-seat-list" class="seat-list"></ul>
+            <div id="mp-host-controls" class="mp-host-controls" hidden>
+              <div class="row-gap">
+                <button id="btn-mp-add-heur" type="button" class="btn btn-sm">+ Bot: Klug</button>
+                <button id="btn-mp-add-rand" type="button" class="btn btn-sm">+ Bot: Zufall</button>
+              </div>
+              <button id="btn-mp-start" type="button" class="btn btn-primary btn-lg">Partie starten</button>
+            </div>
+            <p id="mp-client-wait" class="muted" hidden>Warte darauf, dass der Host startet…</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Spieltisch -->
+    <main id="game-screen" class="game-screen" hidden>
+      <!-- Statusleiste des Spielers -->
+      <section class="player-bar">
+        <div class="player-bar-left">
+          <span id="self-color-dot" class="color-dot"></span>
+          <strong id="self-title">Du</strong>
+          <span id="self-sp" class="badge badge-accent">★ 0 SP</span>
+          <span id="self-reward" class="badge">🌿 Bel. 0</span>
+          <span id="self-amphora" class="badge">🏺 0</span>
+          <span id="self-sets" class="badge" title="Wildtier / Exot / Grüner Adliger / Lila Adliger">🐾 0/0 · 🎭 0/0</span>
+        </div>
+        <div id="self-resources" class="player-bar-res"></div>
+        <div class="player-bar-actions">
+          <button id="btn-free-exchange" type="button" class="btn btn-ghost btn-sm" hidden>🪙 Tausch (3→1)</button>
+          <button id="btn-end-action" type="button" class="btn btn-primary" hidden>Aktion beenden</button>
+        </div>
+      </section>
+
+      <div id="turn-banner" class="turn-banner">Bereit…</div>
+
+      <!-- Mittelmeer-Spielplan + Belohnungsleiste -->
+      <section class="board-layout">
+        <div class="map-stage-wrap">
+          <div id="map-stage" class="map-stage" aria-label="Mittelmeer-Spielplan">
+            <svg id="map-routes-svg" class="map-routes-svg" viewBox="0 0 1000 580" preserveAspectRatio="none"></svg>
+            <div id="map-nodes-layer" class="map-nodes-layer"></div>
+            <div id="map-discoveries-layer" class="map-discoveries-layer"></div>
+          </div>
+          <div id="map-legend" class="map-legend">
+            <span>🔵 Stadt / Handelshäfen</span>
+            <span>🟠 Transitfeld (Bonus bei Halt)</span>
+            <span>🏆 Zielfeld (1. / 2.+ Platz)</span>
+            <span>✨ Entdeckung auf Seeweg</span>
+          </div>
+        </div>
+
+        <aside class="reward-track-panel" aria-label="Belohnungsleiste">
+          <div class="reward-track-head">
+            <h3>🌿 Belohnungen</h3>
+            <span class="muted small">🏛️ / ⛵ / 🏺</span>
+          </div>
+          <div id="reward-track" class="reward-track"></div>
+        </aside>
+      </section>
+
+      <!-- Aktionskontext-Leiste (für aktive Aktion A–F mit Direkt-Steuerung) -->
+      <section id="action-panel" class="panel action-panel" hidden></section>
+
+      <!-- Persönlicher Ostia-Hafenplan (Mancala) + Leisten + Bauplätze -->
+      <section class="harbor-grid">
+        <div class="panel harbor-wheel-panel">
+          <div class="panel-head-row">
+            <h3 class="panel-title">Ostia-Hafenplan (Mancala)</h3>
+            <label id="ship-order-wrap" class="ship-order-toggle" title="Reihenfolge, falls Corbitae und Pontos im selben Abschnitt liegen">
+              <span>Verteilung:</span>
+              <select id="ship-order-select">
+                <option value="corbita_first">Corbita zuerst</option>
+                <option value="ponto_first">Ponto zuerst</option>
+              </select>
+            </label>
+          </div>
+          <div id="mancala-wheel" class="mancala-wheel"></div>
+        </div>
+
+        <div class="panel tracks-panel">
+          <h3 class="panel-title">Bau- &amp; Schiffbauleiste</h3>
+          <div id="player-tracks" class="player-tracks"></div>
+        </div>
+
+        <div class="panel plots-panel">
+          <h3 class="panel-title">Bauplätze (Ostia)</h3>
+          <div id="player-plots" class="player-plots"></div>
+        </div>
+      </section>
+
+      <!-- Auftragsreihe & Ehrenkarten -->
+      <section class="cards-split">
+        <div class="panel">
+          <h3 class="panel-title">Auftragsreihe (Aktion C: Aufträge)</h3>
+          <div id="order-row" class="order-row"></div>
+        </div>
+        <div class="panel">
+          <h3 class="panel-title">Ehrenkarten (Aktion E: 4 Gold → 12 SP)</h3>
+          <div id="honors-row" class="honors-row"></div>
+        </div>
+      </section>
+
+      <!-- Mitspieler-Übersicht -->
+      <section class="panel">
+        <h3 class="panel-title">Alle Handelsfamilien</h3>
+        <div id="opponents-area" class="opponents-grid"></div>
+      </section>
+    </main>
+
+    <!-- Zugverlauf -->
+    <aside id="log-panel" class="log-panel" hidden>
+      <div class="log-head">
+        <h3>Zugverlauf</h3>
+        <button id="btn-close-log" type="button" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <ul id="event-log" class="event-log"></ul>
+    </aside>
+
+    <!-- Interaktives Modal -->
+    <div id="choice-overlay" class="modal-overlay" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true">
+        <div class="modal-head">
+          <h2 id="choice-title">Auswahl</h2>
+          <button id="btn-choice-cancel" type="button" class="btn btn-ghost btn-sm">✕</button>
+        </div>
+        <p id="choice-desc" class="muted"></p>
+        <div id="choice-body" class="choice-body"></div>
+        <div id="choice-actions" class="modal-actions"></div>
+      </div>
+    </div>
+
+    <!-- Endwertung -->
+    <div id="result-overlay" class="modal-overlay" hidden>
+      <div class="modal-card modal-wide" role="dialog" aria-modal="true">
+        <h2 id="result-title">Spielende!</h2>
+        <p id="result-subtitle" class="muted"></p>
+        <div id="result-table-wrap"></div>
+        <div id="result-actions" class="modal-actions"></div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" hidden></div>
+  </div>
+
+  <script type="module" src="./js/game.js"></script>
+</body>
+</html>

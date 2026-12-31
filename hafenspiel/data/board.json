@@ -1,0 +1,116 @@
+{
+  "rewardTrack": [
+    { "level": 0, "building": 6, "ship": 6, "amphora": 4 },
+    { "level": 1, "building": 6, "ship": 6, "amphora": 4 },
+    { "level": 2, "building": 7, "ship": 7, "amphora": 5 },
+    { "level": 3, "building": 7, "ship": 7, "amphora": 5 },
+    { "level": 4, "building": 7, "ship": 7, "amphora": 5 },
+    { "level": 5, "building": 8, "ship": 8, "amphora": 6 },
+    { "level": 6, "building": 8, "ship": 8, "amphora": 6 },
+    { "level": 7, "building": 8, "ship": 8, "amphora": 6 },
+    { "level": 8, "building": 9, "ship": 9, "amphora": 7 },
+    { "level": 9, "building": 9, "ship": 9, "amphora": 7 },
+    { "level": 10, "building": 10, "ship": 10, "amphora": 8 },
+    { "level": 11, "building": 10, "ship": 10, "amphora": 8 },
+    { "level": 12, "building": 12, "ship": 12, "amphora": 10 }
+  ],
+  "constructionTrack": [
+    { "slot": 0, "cost": 2, "reward": 0, "setupUsed": true },
+    { "slot": 1, "cost": 3, "reward": 0 },
+    { "slot": 2, "cost": 4, "reward": 1 },
+    { "slot": 3, "cost": 4, "reward": 0 },
+    { "slot": 4, "cost": 5, "reward": 1 },
+    { "slot": 5, "cost": 5, "reward": 0 },
+    { "slot": 6, "cost": 6, "reward": 1 }
+  ],
+  "shipbuildingTrack": [
+    { "slot": 0, "shipType": "corbita", "cost": 2, "reward": 0, "setupUsed": true },
+    { "slot": 1, "shipType": "corbita", "cost": 3, "reward": 0 },
+    { "slot": 2, "shipType": "ponto", "cost": 4, "reward": 1 },
+    { "slot": 3, "shipType": "corbita", "cost": 4, "reward": 0 },
+    { "slot": 4, "shipType": "ponto", "cost": 5, "reward": 1 },
+    { "slot": 5, "shipType": "corbita", "cost": 5, "reward": 0 },
+    { "slot": 6, "shipType": "ponto", "cost": 6, "reward": 1 }
+  ],
+  "movementCosts": [0, 0, 2, 4, 6, 10, 15],
+  "sectors": [
+    { "index": 0, "id": "movement", "letter": "A", "name": "Bewegung", "resource": "permit", "resourceName": "Genehmigung" },
+    { "index": 1, "id": "shipbuilding", "letter": "B", "name": "Schiffbau", "resource": "wood", "resourceName": "Holz" },
+    { "index": 2, "id": "orders", "letter": "C", "name": "Aufträge", "resource": "wheat", "resourceName": "Weizen" },
+    { "index": 3, "id": "building", "letter": "D", "name": "Bauen", "resource": "stone", "resourceName": "Stein" },
+    { "index": 4, "id": "trade", "letter": "E", "name": "Handel", "resource": "gold", "resourceName": "Gold" },
+    { "index": 5, "id": "admin", "letter": "F", "name": "Verwaltung", "resource": null, "resourceName": "Keine" }
+  ],
+  "buildingPlots": [
+    { "id": "start", "name": "Start-Bauplatz", "short": "Start", "effect": "none", "desc": "Startgebäude aus der Vorbereitung (kein Effekt)." },
+    { "id": "gold_exchange", "name": "Wechselstube", "short": "2 Gold → 1 Res.", "effect": "free_exchange_2", "desc": "Freie Aktion kostet nur 2 Gold statt 3 Gold." },
+    { "id": "reward_bonus", "name": "Triumphbogen", "short": "Sofort +1 Bel.", "effect": "instant_reward", "desc": "Erhalte sofort +1 Belohnung auf der Belohnungsleiste." },
+    { "id": "prod_permit_wood", "name": "Kanzlei & Werft", "short": "+1 Gen./Holz", "effect": "prod_permit_wood", "desc": "Bei Produktion von ≥1 Genehmigung oder Holz: +1 zusätzlich." },
+    { "id": "prod_wheat_stone", "name": "Speicher & Bruch", "short": "+1 Weiz./Stein", "effect": "prod_wheat_stone", "desc": "Bei Produktion von ≥1 Weizen oder Stein: +1 zusätzlich." },
+    { "id": "disc_shipbuilding", "name": "Trockendock", "short": "Schiffbau -1 Holz", "effect": "disc_shipbuilding", "desc": "Gesamte Holzkosten einer Schiffbau-Aktion sinken um 1." },
+    { "id": "disc_orders", "name": "Kornspeicher", "short": "Aufträge -1 Weiz.", "effect": "disc_orders", "desc": "Gesamte Weizenkosten einer Auftrags-Aktion sinken um 1." },
+    { "id": "disc_building", "name": "Bauhütte", "short": "Bauen -1 Stein", "effect": "disc_building", "desc": "Gesamte Steinkosten einer Bau-Aktion sinken um 1." }
+  ],
+  "map": {
+    "nodes": [
+      { "id": "ostia", "name": "Ostia", "kind": "start", "coastal": true, "route": "shared", "x": 11, "y": 35, "next": ["t_n1", "athen", "carthago"], "startPorts": ["sp_0", "sp_1"] },
+      { "id": "athen", "name": "Athen", "kind": "city", "coastal": true, "route": "athen_fork", "x": 22, "y": 46, "next": ["t_mn1", "t_ms1"], "startPorts": ["sp_2"] },
+      { "id": "carthago", "name": "Carthago", "kind": "city", "coastal": true, "route": "india", "x": 15, "y": 64, "next": ["t_s1"], "startPorts": ["sp_3"] },
+
+      { "id": "t_n1", "name": "Transit Nord I", "kind": "transit", "coastal": false, "route": "sarmatia", "x": 28, "y": 21, "next": ["byzantion"], "transitSlot": 0 },
+      { "id": "byzantion", "name": "Byzantion", "kind": "city", "coastal": false, "route": "sarmatia", "x": 45, "y": 15, "next": ["t_n2"], "tradePorts": ["tp_0", "tp_1"] },
+      { "id": "t_n2", "name": "Transit Nord II", "kind": "transit", "coastal": false, "route": "sarmatia", "x": 60, "y": 18, "next": ["panticapaeum"], "transitSlot": 1 },
+      { "id": "panticapaeum", "name": "Panticapaeum", "kind": "city", "coastal": false, "route": "sarmatia", "x": 74, "y": 14, "next": ["t_n3"], "tradePorts": ["tp_2", "tp_3"] },
+      { "id": "t_n3", "name": "Transit Nord III", "kind": "transit", "coastal": false, "route": "sarmatia", "x": 81, "y": 24, "next": ["dest_sarmatia"], "transitSlot": 2 },
+      { "id": "dest_sarmatia", "name": "Sarmatia", "kind": "destination", "coastal": false, "route": "sarmatia", "x": 91, "y": 16, "next": [], "destSlot": 0 },
+
+      { "id": "t_mn1", "name": "Transit Mitte I", "kind": "transit", "coastal": false, "route": "armenia", "x": 36, "y": 39, "next": ["ancyra"], "transitSlot": 3 },
+      { "id": "ancyra", "name": "Ancyra", "kind": "city", "coastal": false, "route": "armenia", "x": 51, "y": 36, "next": ["t_mn2"], "tradePorts": ["tp_4", "tp_5"] },
+      { "id": "t_mn2", "name": "Transit Mitte II", "kind": "transit", "coastal": false, "route": "armenia", "x": 64, "y": 39, "next": ["antioch"], "transitSlot": 4 },
+      { "id": "antioch", "name": "Antioch", "kind": "city", "coastal": false, "route": "armenia", "x": 75, "y": 36, "next": ["t_mn3"], "tradePorts": ["tp_6"] },
+      { "id": "t_mn3", "name": "Transit Mitte III", "kind": "transit", "coastal": false, "route": "armenia", "x": 83, "y": 42, "next": ["dest_armenia"], "transitSlot": 5 },
+      { "id": "dest_armenia", "name": "Armenia", "kind": "destination", "coastal": false, "route": "armenia", "x": 91, "y": 39, "next": [], "destSlot": 1 },
+
+      { "id": "t_ms1", "name": "Transit Levant I", "kind": "transit", "coastal": false, "route": "parthia", "x": 38, "y": 56, "next": ["damaskus"], "transitSlot": 6 },
+      { "id": "damaskus", "name": "Damaskus", "kind": "city", "coastal": false, "route": "parthia", "x": 53, "y": 60, "next": ["palmyra"], "tradePorts": ["tp_7", "tp_8"] },
+      { "id": "palmyra", "name": "Palmyra", "kind": "city", "coastal": false, "route": "parthia", "x": 63, "y": 56, "next": ["t_ms2"], "tradePorts": ["tp_9"], "impliesPassed": ["damaskus"] },
+      { "id": "t_ms2", "name": "Transit Levant II", "kind": "transit", "coastal": false, "route": "parthia", "x": 71, "y": 62, "next": ["ctesiphon"], "transitSlot": 7 },
+      { "id": "ctesiphon", "name": "Ctesiphon", "kind": "city", "coastal": false, "route": "parthia", "x": 79, "y": 58, "next": ["t_ms3"], "tradePorts": ["tp_10"] },
+      { "id": "t_ms3", "name": "Transit Levant III", "kind": "transit", "coastal": false, "route": "parthia", "x": 85, "y": 65, "next": ["dest_parthia"], "transitSlot": 8 },
+      { "id": "dest_parthia", "name": "Parthia", "kind": "destination", "coastal": false, "route": "parthia", "x": 91, "y": 61, "next": [], "destSlot": 2 },
+
+      { "id": "t_s1", "name": "Transit Süd I", "kind": "transit", "coastal": false, "route": "india", "x": 29, "y": 76, "next": ["cyrenaica"], "transitSlot": 9 },
+      { "id": "cyrenaica", "name": "Cyrenaica", "kind": "city", "coastal": false, "route": "india", "x": 43, "y": 82, "next": ["t_s2"], "tradePorts": ["tp_11", "tp_12"] },
+      { "id": "t_s2", "name": "Transit Süd II", "kind": "transit", "coastal": false, "route": "india", "x": 55, "y": 85, "next": ["alexandria"], "transitSlot": 10 },
+      { "id": "alexandria", "name": "Alexandria", "kind": "city", "coastal": false, "route": "india", "x": 66, "y": 82, "next": ["t_s3"], "tradePorts": ["tp_13", "tp_14"] },
+      { "id": "t_s3", "name": "Transit Süd III", "kind": "transit", "coastal": false, "route": "india", "x": 75, "y": 86, "next": ["cana"], "transitSlot": 11 },
+      { "id": "cana", "name": "Cana", "kind": "city", "coastal": false, "route": "india", "x": 83, "y": 82, "next": ["dest_india"], "tradePorts": ["tp_15"] },
+      { "id": "dest_india", "name": "India", "kind": "destination", "coastal": false, "route": "india", "x": 91, "y": 84, "next": [], "destSlot": 3 }
+    ],
+    "discoverySlots": [
+      { "id": "disc_r0", "from": "t_n3", "to": "dest_sarmatia", "rewardFixed": true, "minPlayers": 2 },
+      { "id": "disc_r1", "from": "t_mn3", "to": "dest_armenia", "rewardFixed": true, "minPlayers": 2 },
+      { "id": "disc_r2", "from": "t_ms3", "to": "dest_parthia", "rewardFixed": true, "minPlayers": 2 },
+      { "id": "disc_r3", "from": "cana", "to": "dest_india", "rewardFixed": true, "minPlayers": 2 },
+
+      { "id": "disc_0", "from": "ostia", "to": "t_n1", "rewardFixed": false, "minPlayers": 2 },
+      { "id": "disc_1", "from": "byzantion", "to": "t_n2", "rewardFixed": false, "minPlayers": 2 },
+      { "id": "disc_2", "from": "athen", "to": "t_mn1", "rewardFixed": false, "minPlayers": 2 },
+      { "id": "disc_3", "from": "ancyra", "to": "t_mn2", "rewardFixed": false, "minPlayers": 2 },
+      { "id": "disc_4", "from": "athen", "to": "t_ms1", "rewardFixed": false, "minPlayers": 2 },
+      { "id": "disc_5", "from": "palmyra", "to": "t_ms2", "rewardFixed": false, "minPlayers": 2 },
+      { "id": "disc_6", "from": "carthago", "to": "t_s1", "rewardFixed": false, "minPlayers": 2 },
+      { "id": "disc_7", "from": "cyrenaica", "to": "t_s2", "rewardFixed": false, "minPlayers": 2 },
+
+      { "id": "disc_8", "from": "t_n1", "to": "byzantion", "rewardFixed": false, "minPlayers": 3 },
+      { "id": "disc_9", "from": "t_mn1", "to": "ancyra", "rewardFixed": false, "minPlayers": 3 },
+      { "id": "disc_10", "from": "damaskus", "to": "palmyra", "rewardFixed": false, "minPlayers": 3 },
+      { "id": "disc_11", "from": "alexandria", "to": "t_s3", "rewardFixed": false, "minPlayers": 3 },
+
+      { "id": "disc_12", "from": "panticapaeum", "to": "t_n3", "rewardFixed": false, "minPlayers": 4 },
+      { "id": "disc_13", "from": "antioch", "to": "t_mn3", "rewardFixed": false, "minPlayers": 4 },
+      { "id": "disc_14", "from": "ctesiphon", "to": "t_ms3", "rewardFixed": false, "minPlayers": 4 },
+      { "id": "disc_15", "from": "t_s3", "to": "cana", "rewardFixed": false, "minPlayers": 4 }
+    ]
+  }
+}

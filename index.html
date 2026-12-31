@@ -237,6 +237,13 @@
                     baue deine Stadt über vier Jahreszeiten aus und spiele gegen Bots oder im Raum-Multiplayer.</p>
                 <span class="version-pill">v1.9 · Passwortgeschützt</span>
             </a>
+            <a href="hafenspiel/" id="card-hafenspiel" class="game-card">
+                <span class="game-icon" aria-hidden="true">⚓</span>
+                <div class="game-title">Hafenspiel 🔒</div>
+                <p class="game-desc">Das strategische Mancala-Hafenaufbauspiel für 2 bis 4 Spieler. Steuere deine Flotte
+                    in Ostia, erkunde das Mittelmeer und spiele gegen Bots oder online per Raumcode.</p>
+                <span class="version-pill">v1.0 · Passwortgeschützt</span>
+            </a>
             <!-- Hier können später weitere Klassiker hinzugefügt werden -->
         </div>
 
@@ -262,25 +269,38 @@
         (function () {
             const TARGET_HASH = "f7d4d9582ce050c38143a8ca32faba24247f426db0063c0472e90e5b7f0a2438";
             const STORAGE_KEY = "eichental_unlocked";
-            const card = document.getElementById("card-eichental");
+            const protectedCards = [
+                document.getElementById("card-eichental"),
+                document.getElementById("card-hafenspiel"),
+            ].filter(Boolean);
             const overlay = document.getElementById("pw-overlay");
             const form = document.getElementById("pw-form");
+            const titleEl = overlay.querySelector("h2");
             const input = document.getElementById("pw-input");
             const errorEl = document.getElementById("pw-error");
             const cancelBtn = document.getElementById("pw-cancel");
+            let pendingHref = "eichental/";
 
             async function sha256Hex(text) {
                 const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
                 return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
             }
 
-            card.addEventListener("click", (e) => {
-                if (sessionStorage.getItem(STORAGE_KEY) === "1") return;
-                e.preventDefault();
-                errorEl.textContent = "";
-                input.value = "";
-                overlay.hidden = false;
-                input.focus();
+            protectedCards.forEach((card) => {
+                card.addEventListener("click", (e) => {
+                    if (sessionStorage.getItem(STORAGE_KEY) === "1") return;
+                    e.preventDefault();
+                    pendingHref = card.getAttribute("href");
+                    if (titleEl) {
+                        titleEl.textContent = pendingHref.includes("hafenspiel")
+                            ? "🔒 Hafenspiel entsperren"
+                            : "🔒 Eichental entsperren";
+                    }
+                    errorEl.textContent = "";
+                    input.value = "";
+                    overlay.hidden = false;
+                    input.focus();
+                });
             });
 
             cancelBtn.addEventListener("click", () => {
@@ -297,7 +317,7 @@
                 const hash = await sha256Hex(val);
                 if (hash === TARGET_HASH) {
                     sessionStorage.setItem(STORAGE_KEY, "1");
-                    window.location.href = card.getAttribute("href");
+                    window.location.href = pendingHref;
                 } else {
                     errorEl.textContent = "Falsches Passwort.";
                     input.select();
