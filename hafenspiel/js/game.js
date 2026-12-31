@@ -31,6 +31,7 @@ const app = {
   mp: null,
   sound: createSoundManager(),
   selectedShipId: null,
+  selectedPontoSteps: [],
   botTimer: null,
   toastTimer: null,
 };
@@ -387,6 +388,8 @@ function renderTurnBanner() {
     el.textContent = `⚓ Vorbereitung · ${prefix}: Wähle einen freien Start-Handelshafen.`;
   } else if (st.phase === "select_sector") {
     el.textContent = `🎡 ${prefix}: Wähle einen Abschnitt auf dem Ostia-Hafenplan (Produktion + Mancala).`;
+  } else if (st.phase === "place_pontos") {
+    el.textContent = `⛵ ${prefix}: Wähle die Ziel-Abschnitte für deine ${st.pendingMancala?.pontoCount || 1} Ponto-Schiff(e)!`;
   } else if (st.phase === "action_phase") {
     const secDef = app.catalog.board.sectors[st.actionCtx.sectorIndex];
     el.textContent = `⚡ ${prefix} — Aktion ${secDef.letter}. ${secDef.name}${st.actionCtx.isAdminSideAction ? " (Verwaltungs-Nebenaktion)" : ""}`;
@@ -551,12 +554,64 @@ function renderRewardTrack() {
 function renderActionPanel(viewIdx, localTurn) {
   const st = app.state;
   const panel = $("action-panel");
-  if (!localTurn || (st.phase !== "setup_start_port" && st.phase !== "action_phase")) {
+  if (!localTurn || (st.phase !== "setup_start_port" && st.phase !== "action_phase" && st.phase !== "place_pontos")) {
     panel.hidden = true;
     return;
   }
   panel.hidden = false;
   const p = st.players[viewIdx];
+
+  // Ponto-Positionierung nach Aktivierung eines gemischten Abschnitts
+  if (st.phase === "place_pontos" && st.pendingMancala) {
+    const pm = st.pendingMancala;
+    // Auswahl sauber begrenzen
+    app.selectedPontoSteps = app.selectedPontoSteps.filter((i) => i >= 0 && i < pm.totalSteps);
+    if (app.selectedPontoSteps.length > pm.pontoCount) {
+      app.selectedPontoSteps = app.selectedPontoSteps.slice(0, pm.pontoCount);
+    }
+    const selSet = new Set(app.selectedPontoSteps);
+    const remaining = pm.pontoCount - selSet.size;
+
+    const buttonsHtml = Array.from({ length: pm.totalSteps }, (_, step) => {
+      const targetSec = (pm.startSector + 1 + step) % 6;
+      const def = app.catalog.board.sectors[targetSec];
+      const isPonto = selSet.has(step);
+      return `<button type="button" class="btn btn-sm ${isPonto ? "btn-primary" : ""}" data-ponto-step="${step}">
+        ${step + 1}. ${def.letter}. ${def.name} · ${isPonto ? "⛵ Ponto" : "⛵ Corbita"}
+      </button>`;
+    }).join("");
+
+    panel.innerHTML = `
+      <h3 class="panel-title">⛵ Ponto-Verteilung: Wähle genau ${pm.pontoCount} Ziel-Position(en) für deine Ponto(s) (${selSet.size}/${pm.pontoCount})</h3>
+      <div class="action-controls">
+        ${buttonsHtml}
+        <button type="button" class="btn btn-primary" id="btn-confirm-pontos" ${remaining !== 0 ? "disabled" : ""}>
+          ✓ Verteilung bestätigen
+        </button>
+      </div>
+    `;
+
+    panel.querySelectorAll("[data-ponto-step]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const step = Number(btn.getAttribute("data-ponto-step"));
+        if (selSet.has(step)) {
+          app.selectedPontoSteps = app.selectedPontoSteps.filter((x) => x !== step);
+        } else if (app.selectedPontoSteps.length < pm.pontoCount) {
+          app.selectedPontoSteps.push(step);
+        } else if (pm.pontoCount === 1) {
+          app.selectedPontoSteps = [step];
+        }
+        renderActionPanel(viewIdx, localTurn);
+      });
+    });
+
+    $("btn-confirm-pontos").addEventListener("click", () => {
+      const chosen = app.selectedPontoSteps.slice();
+      app.selectedPontoSteps = [];
+      dispatchAction({ type: "place_mancala_pontos", pontoStepIndices: chosen });
+    });
+    return;
+  }
 
   // Setup: Start-Handelshafen
   if (st.phase === "setup_start_port") {
@@ -735,8 +790,8 @@ function renderActionPanel(viewIdx, localTurn) {
         </div>
       `;
       $("btn-run-admin-mancala").addEventListener("click", () => {
-        const order = /** @type {HTMLSelectElement} */ ($("ship-order-select")).value;
-        dispatchAction({ type: "admin_run_mancala", shipOrder: order });
+        app.selectedPontoSteps = [];
+        dispatchAction({ type: "admin_run_mancala" });
       });
     }
   }
@@ -910,8 +965,8 @@ function renderMancalaWheel(viewIdx, localTurn) {
       wrap.querySelectorAll(".hex-wedge.landing-preview").forEach((n) => n.classList.remove("landing-preview"));
     });
     el.addEventListener("click", () => {
-      const order = /** @type {HTMLSelectElement} */ ($("ship-order-select")).value;
-      dispatchAction({ type: "select_sector", sectorIndex: sIdx, shipOrder: order });
+      app.selectedPontoSteps = [];
+      dispatchAction({ type: "select_sector", sectorIndex: sIdx });
     });
   });
 }

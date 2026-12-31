@@ -94,7 +94,27 @@ export function chooseBotAction(state, catalog, playerIdx, mode = "bot_heuristic
         best = c;
       }
     }
-    return { type: "select_sector", sectorIndex: best.s, shipOrder: "ponto_first" };
+    return { type: "select_sector", sectorIndex: best.s };
+  }
+
+  // 2b. Ponto-Positionierung nach Aktivierung eines gemischten Abschnitts
+  if (state.phase === "place_pontos" && state.pendingMancala) {
+    const pm = state.pendingMancala;
+    const steps = Array.from({ length: pm.totalSteps }, (_, step) => ({
+      step,
+      sector: (pm.startSector + 1 + step) % 6,
+    }));
+    if (!isHeur) {
+      steps.sort(() => Math.random() - 0.5);
+    } else {
+      // Pontos bevorzugt auf wertvolle Ressourcen-Sektoren (Weizen/Stein/Holz/Gold/Gen.), nicht Verwaltung (5)
+      const prio = { 2: 6, 3: 5, 1: 4, 4: 3, 0: 2, 5: 0 };
+      steps.sort((a, b) => (prio[b.sector] || 0) - (prio[a.sector] || 0));
+    }
+    return {
+      type: "place_mancala_pontos",
+      pontoStepIndices: steps.slice(0, pm.pontoCount).map((x) => x.step),
+    };
   }
 
   // 3. Aktionsphase

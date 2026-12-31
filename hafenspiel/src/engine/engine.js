@@ -320,35 +320,24 @@ function checkEndTriggers(state, catalog) {
 }
 
 /**
- * Führt eine Mancala-Verteilung ab einem Sektor aus (ohne Produktion).
+ * Führt eine Mancala-Verteilung mit expliziten Ponto-Schritt-Indizes (0..total-1) aus.
  * @param {any} player
- * @param {number} sectorIndex
- * @param {"corbita_first" | "ponto_first"} [shipOrder]
+ * @param {number} startSector
+ * @param {number} corbitaCount
+ * @param {number} pontoCount
+ * @param {number[]} pontoStepIndices
  */
-function distributeMancala(player, sectorIndex, shipOrder = "corbita_first") {
-  const sec = player.sectors[sectorIndex];
-  const corbitaCount = sec.corbita;
-  const pontoCount = sec.ponto;
+function applyMancalaPlacement(player, startSector, corbitaCount, pontoCount, pontoStepIndices) {
   const total = corbitaCount + pontoCount;
-  if (total === 0) return -1;
-
-  sec.corbita = 0;
-  sec.ponto = 0;
-
-  /** @type {Array<"corbita" | "ponto">} */
-  const ships = [];
-  if (shipOrder === "ponto_first") {
-    for (let i = 0; i < pontoCount; i++) ships.push("ponto");
-    for (let i = 0; i < corbitaCount; i++) ships.push("corbita");
-  } else {
-    for (let i = 0; i < corbitaCount; i++) ships.push("corbita");
-    for (let i = 0; i < pontoCount; i++) ships.push("ponto");
-  }
-
-  let target = sectorIndex;
-  for (const sType of ships) {
-    target = (target + 1) % 6;
-    player.sectors[target][sType] += 1;
+  const pontoSet = new Set(pontoStepIndices);
+  let target = startSector;
+  for (let step = 0; step < total; step++) {
+    target = (startSector + 1 + step) % 6;
+    if (pontoSet.has(step)) {
+      player.sectors[target].ponto += 1;
+    } else {
+      player.sectors[target].corbita += 1;
+    }
   }
   return target;
 }
@@ -451,17 +440,66 @@ export function applyAction(state, catalog, playerIdx, action) {
       p.resources[sectorDef.resource] += produced;
     }
 
-    // 3. Mancala-Verteilung
-    const shipOrder = action.shipOrder === "ponto_first" ? "ponto_first" : "corbita_first";
-    const landed = distributeMancala(p, secIdx, shipOrder);
-    const landedDef = catalog.board.sectors[landed];
+    // 3. Mancala-Verteilung vorbereiten
+    const corbitaCount = sec.corbita;
+    const pontoCount = sec.ponto;
+    sec.corbita = 0;
+    sec.ponto = 0;
 
+    const landed = (secIdx + corbitaCount + pontoCount) % 6;
+    const landedDef = catalog.board.sectors[landed];
     const prodText = sectorDef.resource ? `+${produced} ${sectorDef.resourceName}` : "keine Produktion";
+
+    // Wenn sowohl Corbitae als auch Pontos im Abschnitt liegen → Spieler wählt Ponto-Plätze selbst!
+    if (corbitaCount > 0 && pontoCount > 0) {
+      pushLog(
+        state,
+        `${p.name} aktiviert ${sectorDef.name} (${prodText}) und verteilt ${pontoCount} Ponto(s) & ${corbitaCount} Corbita(e) → ${landedDef.letter}. ${landedDef.name}.`
+      );
+      state.phase = "place_pontos";
+      state.pendingMancala = {
+        startSector: secIdx,
+        corbitaCount,
+        pontoCount,
+        totalSteps: corbitaCount + pontoCount,
+        landedSector: landed,
+      };
+      return { ok: true };
+    }
+
+    // Rein Corbitae oder rein Pontos → direkt verteilen
+    const pontoIndices = pontoCount > 0 ? Array.from({ length: pontoCount }, (_, i) => i) : [];
+    applyMancalaPlacement(p, secIdx, corbitaCount, pontoCount, pontoIndices);
     pushLog(
       state,
       `${p.name} aktiviert ${sectorDef.name} (${prodText}) → landet auf ${landedDef.letter}. ${landedDef.name}.`
     );
 
+    state.phase = "action_phase";
+    state.actionCtx = createActionCtx(landed, false);
+    return { ok: true };
+  }
+
+  // ── PHASE 3a-extra: Spieler wählt exakte Ziel-Positionen für Pontos ──────
+  if (state.phase === "place_pontos") {
+    if (action.type !== "place_mancala_pontos") {
+      return { ok: false, error: "Bitte wähle zuerst die Position(en) für deine Ponto-Schiffe." };
+    }
+    const pm = state.pendingMancala;
+    if (!pm) return { ok: false, error: "Keine offene Ponto-Verteilung." };
+    const indices = Array.isArray(action.pontoStepIndices) ? action.pontoStepIndices.map(Number) : [];
+    const unique = new Set(indices);
+    if (unique.size !== pm.pontoCount) {
+      return { ok: false, error: `Bitte genau ${pm.pontoCount} Ziel-Position(en) für Ponto wählen.` };
+    }
+    for (const idx of unique) {
+      if (!Number.isInteger(idx) || idx < 0 || idx >= pm.totalSteps) {
+        return { ok: false, error: "Ungültige Schritt-Position für Ponto." };
+      }
+    }
+    applyMancalaPlacement(p, pm.startSector, pm.corbitaCount, pm.pontoCount, Array.from(unique));
+    const landed = pm.landedSector;
+    state.pendingMancala = null;
     state.phase = "action_phase";
     state.actionCtx = createActionCtx(landed, false);
     return { ok: true };
@@ -514,12 +552,30 @@ export function applyAction(state, catalog, playerIdx, action) {
           return { ok: false, error: "Verwaltungs-Hauptaktion nicht verfügbar." };
         }
         const adminSec = p.sectors[5];
-        if (adminSec.corbita + adminSec.ponto <= 0) {
+        const corbitaCount = adminSec.corbita;
+        const pontoCount = adminSec.ponto;
+        if (corbitaCount + pontoCount <= 0) {
           return finishTurnOrAdmin(state, catalog);
         }
-        const shipOrder = action.shipOrder === "ponto_first" ? "ponto_first" : "corbita_first";
-        const landed = distributeMancala(p, 5, shipOrder);
+        adminSec.corbita = 0;
+        adminSec.ponto = 0;
+        const landed = (5 + corbitaCount + pontoCount) % 6;
         const landedDef = catalog.board.sectors[landed];
+        if (corbitaCount > 0 && pontoCount > 0) {
+          pushLog(state, `${p.name} startet Verwaltungs-Mancala (${pontoCount} Ponto, ${corbitaCount} Corbita) → ${landedDef.letter}. ${landedDef.name}.`);
+          state.phase = "place_pontos";
+          state.actionCtx = null;
+          state.pendingMancala = {
+            startSector: 5,
+            corbitaCount,
+            pontoCount,
+            totalSteps: corbitaCount + pontoCount,
+            landedSector: landed,
+          };
+          return { ok: true };
+        }
+        const pontoIndices = pontoCount > 0 ? Array.from({ length: pontoCount }, (_, i) => i) : [];
+        applyMancalaPlacement(p, 5, corbitaCount, pontoCount, pontoIndices);
         pushLog(state, `${p.name} führt Verwaltungs-Mancala aus → landet auf ${landedDef.letter}. ${landedDef.name}.`);
         state.actionCtx = createActionCtx(landed, false);
         return { ok: true };
