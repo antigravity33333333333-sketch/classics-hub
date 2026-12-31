@@ -353,6 +353,21 @@ body {
   border-color: rgba(250, 204, 21, 0.5);
   background: linear-gradient(180deg, rgba(25, 58, 72, 0.94), rgba(13, 33, 43, 0.94));
 }
+.action-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.action-panel-head .panel-title { margin: 0; }
+.action-panel-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 .action-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
 /* Harbor Grid: 4:3-6-Eck (-20 %) + Bau-/Schiffbauleiste + Belohnungsleiste */

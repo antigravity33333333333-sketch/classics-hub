@@ -726,13 +726,31 @@ function renderActionPanel(viewIdx, localTurn) {
   }
 
   const ctx = st.actionCtx;
+  const endBtnLabel = ctx.isAdminSideAction ? "✓ Nebenaktion fertig → Verwaltung" : "✓ Aktion / Zug beenden";
+  const exchCost = hasPlot(p, "gold_exchange") ? 2 : 3;
+  const inlineFooterHtml = ctx.sectorIndex !== 5
+    ? `<div class="action-panel-footer">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-panel-exchange" ${p.resources.gold < exchCost ? "disabled" : ""}>${renderIconHtml("gold")} Tausch (${exchCost}→1)</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-panel-end-action">${endBtnLabel}</button>
+      </div>`
+    : "";
+
+  const bindInlineFooter = () => {
+    const endBtn = $("btn-panel-end-action");
+    if (endBtn) endBtn.addEventListener("click", () => dispatchAction({ type: "end_action" }));
+    const exBtn = $("btn-panel-exchange");
+    if (exBtn) exBtn.addEventListener("click", openFreeExchangeModal);
+  };
 
   // A: Bewegung
   if (ctx.sectorIndex === 0) {
     const nextStep = ctx.stepsTaken + 1;
     const nextCost = nextStep <= 6 ? app.catalog.board.movementCosts[nextStep] - app.catalog.board.movementCosts[ctx.stepsTaken] : null;
     panel.innerHTML = `
-      <h3 class="panel-title">📜 Aktion A: Bewegung (${ctx.stepsTaken}/6 Schritte · Nächster Schritt: ${nextCost !== null ? `${nextCost} Gen.` : "Max"})</h3>
+      <div class="action-panel-head">
+        <h3 class="panel-title">📜 Aktion A: Bewegung (${ctx.stepsTaken}/6 Schritte · Nächster Schritt: ${nextCost !== null ? `${nextCost} Gen.` : "Max"})</h3>
+        ${inlineFooterHtml}
+      </div>
       <div class="action-controls">
         <span class="muted small">Schiff wählen, dann grün pulsierendes Ziel auf der Karte anklicken:</span>
         ${p.mapShips
@@ -752,52 +770,63 @@ function renderActionPanel(viewIdx, localTurn) {
         renderAll();
       });
     });
+    bindInlineFooter();
     return;
   }
 
   // B: Schiffbau
   if (ctx.sectorIndex === 1) {
     if (p.shipbuildingBuilt >= app.catalog.board.shipbuildingTrack.length) {
-      panel.innerHTML = `<h3 class="panel-title">${renderIconHtml("wood")} Aktion B: Schiffbau</h3><p class="muted">Alle Schiffe auf deiner Schiffbauleiste sind bereits gebaut.</p>`;
+      panel.innerHTML = `<div class="action-panel-head"><h3 class="panel-title">${renderIconHtml("wood")} Aktion B: Schiffbau</h3>${inlineFooterHtml}</div><p class="muted">Alle Schiffe auf deiner Schiffbauleiste sind bereits gebaut.</p>`;
+      bindInlineFooter();
       return;
     }
     const slot = app.catalog.board.shipbuildingTrack[p.shipbuildingBuilt];
     const disc = hasPlot(p, "disc_shipbuilding") && !ctx.shipbuildingDiscountUsed ? 1 : 0;
     const cost = Math.max(0, slot.cost - disc);
     const coastalBlocked = slot.shipType === "ponto" && hasCoastalCorbita(st, app.catalog, viewIdx);
+    const notEnoughWood = p.resources.wood < cost;
     panel.innerHTML = `
-      <h3 class="panel-title">${renderIconHtml("wood")} Aktion B: Schiffbau — Nächstes Schiff: ${slot.shipType === "ponto" ? "Ponto (ersetzt 1 Corbita → Ostia)" : "Corbita"} (${cost} Holz${slot.reward ? `, +${slot.reward} Bel.` : ""})</h3>
+      <div class="action-panel-head">
+        <h3 class="panel-title">${renderIconHtml("wood")} Aktion B: Schiffbau — Nächstes Schiff: ${slot.shipType === "ponto" ? "Ponto (ersetzt 1 Corbita → Ostia)" : "Corbita"} (${cost} Holz${slot.reward ? `, +${slot.reward} Bel.` : ""})</h3>
+        ${inlineFooterHtml}
+      </div>
       ${coastalBlocked
-        ? `<p class="muted">⚠️ Ponto gesperrt: Du hast noch eine Corbita im Küstenbereich (Ostia / Athen / Carthago).</p>`
-        : `<div class="action-controls">
-            <span class="muted small">Ziel-Abschnitt wählen:</span>
-            ${app.catalog.board.sectors
-          .map((sec) => {
-            const disabled = p.resources.wood < cost || (slot.shipType === "ponto" && p.sectors[sec.index].corbita <= 0);
-            return `<button type="button" class="btn btn-sm btn-primary" data-bship="${sec.index}" ${disabled ? "disabled" : ""}>
-                  ${sec.letter}. ${sec.name}
-                </button>`;
-          })
-          .join("")}
-          </div>`}
+        ? `<p class="muted small" style="margin:0">⚠️ Ponto gesperrt: Du hast noch eine Corbita im Küstenbereich (Ostia / Athene / Caesarea / Carthago).</p>`
+        : notEnoughWood
+          ? `<p class="muted small" style="margin:0">Du hast aktuell <strong>${p.resources.wood} Holz</strong> (benötigt ${cost}) — tausche Gold oder klicke oben rechts auf „${endBtnLabel}“.</p>`
+          : `<div class="action-controls">
+              <span class="muted small">Ziel-Abschnitt wählen:</span>
+              ${app.catalog.board.sectors
+            .map((sec) => {
+              const disabled = slot.shipType === "ponto" && p.sectors[sec.index].corbita <= 0;
+              return `<button type="button" class="btn btn-sm btn-primary" data-bship="${sec.index}" ${disabled ? "disabled" : ""}>
+                    ${sec.letter}. ${sec.name}
+                  </button>`;
+            })
+            .join("")}
+            </div>`}
     `;
     panel.querySelectorAll("[data-bship]").forEach((btn) => {
       btn.addEventListener("click", () => dispatchAction({ type: "build_ship", targetSector: Number(btn.getAttribute("data-bship")) }));
     });
+    bindInlineFooter();
     return;
   }
 
   // C: Aufträge
   if (ctx.sectorIndex === 2) {
-    panel.innerHTML = `<h3 class="panel-title">🌾 Aktion C: Aufträge</h3>
+    panel.innerHTML = `<div class="action-panel-head"><h3 class="panel-title">🌾 Aktion C: Aufträge</h3>${inlineFooterHtml}</div>
       <p class="muted small" style="margin:0">Wähle unten in der Auftragsreihe eine oder mehrere Auftragskarten aus. Die Auslage wird erst am Ende der Aktion wieder auf 4 aufgefüllt.</p>`;
+    bindInlineFooter();
     return;
   }
 
   // D: Bauen
   if (ctx.sectorIndex === 3) {
     if (p.constructionBuilt >= app.catalog.board.constructionTrack.length) {
-      panel.innerHTML = `<h3 class="panel-title">${renderIconHtml("stone")} Aktion D: Bauen</h3><p class="muted">Alle Bauscheiben wurden bereits platziert.</p>`;
+      panel.innerHTML = `<div class="action-panel-head"><h3 class="panel-title">${renderIconHtml("stone")} Aktion D: Bauen</h3>${inlineFooterHtml}</div><p class="muted">Alle Bauscheiben wurden bereits platziert.</p>`;
+      bindInlineFooter();
       return;
     }
     const slot = app.catalog.board.constructionTrack[p.constructionBuilt];
@@ -806,23 +835,30 @@ function renderActionPanel(viewIdx, localTurn) {
     const buildable = [...Object.values(st.board.startPorts), ...Object.values(st.board.tradePorts)].filter(
       (port) => !port.discs.includes(viewIdx) && hasReachedOrPassed(st, app.catalog, viewIdx, port.nodeId)
     );
+    const notEnoughStone = p.resources.stone < cost;
     panel.innerHTML = `
-      <h3 class="panel-title">${renderIconHtml("stone")} Aktion D: Bauen — Kosten: ${cost} Stein${slot.reward ? ` (+${slot.reward} Bel.)` : ""}</h3>
-      <div class="action-controls">
-        ${buildable.length === 0
-        ? `<span class="muted small">Keine weiteren erreichbaren Häfen frei.</span>`
-        : buildable
-          .map(
-            (port) => `<button type="button" class="btn btn-sm btn-primary" data-bport="${port.slotId}" ${p.resources.stone < cost ? "disabled" : ""}>
-                  ⚓ ${port.tile.name} (${app.catalog.nodesById[port.nodeId]?.name})
-                </button>`
-          )
-          .join("")}
+      <div class="action-panel-head">
+        <h3 class="panel-title">${renderIconHtml("stone")} Aktion D: Bauen — Kosten: ${cost} Stein${slot.reward ? ` (+${slot.reward} Bel.)` : ""}</h3>
+        ${inlineFooterHtml}
       </div>
+      ${notEnoughStone
+        ? `<p class="muted small" style="margin:0">Du hast aktuell <strong>${p.resources.stone} Stein</strong> (benötigt ${cost}) — tausche Gold oder klicke auf „${endBtnLabel}“.</p>`
+        : `<div class="action-controls">
+            ${buildable.length === 0
+          ? `<span class="muted small">Keine weiteren erreichbaren Häfen frei.</span>`
+          : buildable
+            .map(
+              (port) => `<button type="button" class="btn btn-sm btn-primary" data-bport="${port.slotId}">
+                    ⚓ ${port.tile.name} (${app.catalog.nodesById[port.nodeId]?.name})
+                  </button>`
+            )
+            .join("")}
+          </div>`}
     `;
     panel.querySelectorAll("[data-bport]").forEach((btn) => {
       btn.addEventListener("click", () => openPlotChoiceModal(btn.getAttribute("data-bport")));
     });
+    bindInlineFooter();
     return;
   }
 
@@ -832,7 +868,10 @@ function renderActionPanel(viewIdx, localTurn) {
       (port) => port.discs.includes(viewIdx) && port.tile.kind === "trade"
     );
     panel.innerHTML = `
-      <h3 class="panel-title">${renderIconHtml("gold")} Aktion E: Handel (Eigene Handelshäfen &amp; Ehrenkarten für 4 Gold)</h3>
+      <div class="action-panel-head">
+        <h3 class="panel-title">${renderIconHtml("gold")} Aktion E: Handel (Eigene Handelshäfen &amp; Ehrenkarten für 4 Gold)</h3>
+        ${inlineFooterHtml}
+      </div>
       <div class="action-controls">
         ${ownedTrade
         .map((port) => {
@@ -848,6 +887,7 @@ function renderActionPanel(viewIdx, localTurn) {
     panel.querySelectorAll("[data-tport]").forEach((btn) => {
       btn.addEventListener("click", () => dispatchAction({ type: "trade_port", slotId: btn.getAttribute("data-tport") }));
     });
+    bindInlineFooter();
     return;
   }
 
