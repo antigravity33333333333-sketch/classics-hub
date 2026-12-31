@@ -340,19 +340,20 @@ body {
   max-width: 440px;
   height: auto;
   display: block;
-  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45));
+  border-radius: 14px;
+  border: 1.5px solid rgba(250, 204, 21, 0.35);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55);
 }
 .hex-wedge { transition: filter 0.14s ease, opacity 0.14s ease; }
 .hex-wedge.clickable { cursor: pointer; }
-.hex-wedge.clickable:hover { filter: brightness(1.25); }
-.hex-wedge.clickable:hover .hex-sea { fill: #196880; stroke: #facc15; stroke-width: 2.2; }
-.hex-wedge.landing-preview .hex-dock,
+.hex-wedge.clickable:hover .hex-sea { fill: rgba(250, 204, 21, 0.24); stroke: #facc15; stroke-width: 2.8; }
 .hex-wedge.landing-preview .hex-sea {
+  fill: rgba(74, 222, 128, 0.26) !important;
   stroke: #4ade80 !important;
-  stroke-width: 3 !important;
-  filter: drop-shadow(0 0 8px rgba(74, 222, 128, 0.65));
+  stroke-width: 3.4 !important;
+  filter: drop-shadow(0 0 8px rgba(74, 222, 128, 0.8));
 }
-.hex-wedge.active-action .hex-sea { fill: #1b657d; stroke: #facc15; stroke-width: 2.6; }
+.hex-wedge.active-action .hex-sea { fill: rgba(250, 204, 21, 0.2); stroke: #facc15; stroke-width: 3; }
 .hex-hover-hint { text-align: center; min-height: 1.3em; }
 
 /* Tracks */
@@ -384,14 +385,14 @@ body {
 .order-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
 .order-card {
   background:
-    radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.14), transparent 60%),
-    linear-gradient(180deg, #35281a 0%, #241b12 58%, #1c150e 100%);
-  border: 1.5px solid rgba(217, 169, 78, 0.55);
+    linear-gradient(180deg, rgba(24, 17, 10, 0.48) 0%, rgba(22, 16, 10, 0.72) 52%, rgba(18, 13, 8, 0.84) 100%),
+    url("../assets/art/order-card-bg.jpg") center / cover no-repeat;
+  border: 1.5px solid rgba(217, 169, 78, 0.68);
   border-radius: 14px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(254, 243, 199, 0.18);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(254, 243, 199, 0.25);
   transition: transform 0.14s ease, border-color 0.14s ease;
 }
 .order-card:hover { transform: translateY(-2px); }
@@ -461,14 +462,14 @@ body {
 .honors-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 9px; }
 .honor-card {
   background:
-    radial-gradient(circle at 50% 0%, rgba(192, 132, 252, 0.22), transparent 62%),
-    linear-gradient(180deg, #2b183d 0%, #1b1128 100%);
-  border: 1.5px solid rgba(216, 180, 254, 0.45);
+    linear-gradient(180deg, rgba(24, 12, 36, 0.52) 0%, rgba(20, 10, 32, 0.72) 55%, rgba(16, 8, 26, 0.86) 100%),
+    url("../assets/art/honor-card-bg.jpg") center / cover no-repeat;
+  border: 1.5px solid rgba(216, 180, 254, 0.6);
   border-radius: 14px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 .honor-card.eligible {
   border-color: #4ade80;

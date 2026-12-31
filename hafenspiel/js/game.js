@@ -740,19 +740,10 @@ function renderMancalaWheel(viewIdx, localTurn) {
   const wrap = $("mancala-wheel");
 
   const cx = 220;
-  const cy = 200;
-  const rOut = 186;
-  const rSea = 124;
-  const rHub = 28;
-
-  const sectorColors = [
-    { dock: "#1e3a5f", stroke: "#60a5fa", sea: "#114659" }, // 0: Bewegung (Gen.)
-    { dock: "#4a2c18", stroke: "#d97706", sea: "#124b5a" }, // 1: Schiffbau (Holz)
-    { dock: "#524113", stroke: "#eab308", sea: "#104754" }, // 2: Aufträge (Weizen)
-    { dock: "#334155", stroke: "#94a3b8", sea: "#114454" }, // 3: Bauen (Stein)
-    { dock: "#5c430e", stroke: "#facc15", sea: "#134a5c" }, // 4: Handel (Gold)
-    { dock: "#3b224f", stroke: "#c084fc", sea: "#143e52" }, // 5: Verwaltung
-  ];
+  const cy = 220;
+  const rOut = 200;
+  const rSea = 144;
+  const rHub = 38;
 
   const pt = (r, deg) => {
     const rad = (deg * Math.PI) / 180;
@@ -769,9 +760,8 @@ function renderMancalaWheel(viewIdx, localTurn) {
     const landedDef = landed !== null ? app.catalog.board.sectors[landed] : null;
     const isActiveAction = st.phase === "action_phase" && st.actionCtx?.sectorIndex === sIdx;
     const clickable = canSelect && total > 0;
-    const col = sectorColors[sIdx];
 
-    // Uhrzeigersinn ab oben rechts: -90..-30, -30..30, 30..90, 90..150, 150..210, 210..270
+    // Exakte Winkel passend zum gemalten Sechseck (-90° = Nordspitze)
     const a1 = -90 + sIdx * 60;
     const a2 = a1 + 60;
     const aMid = a1 + 30;
@@ -783,13 +773,13 @@ function renderMancalaWheel(viewIdx, localTurn) {
     const [hx1, hy1] = pt(rHub, a1);
     const [hx2, hy2] = pt(rHub, a2);
 
-    const dockPts = `${sx1.toFixed(1)},${sy1.toFixed(1)} ${ox1.toFixed(1)},${oy1.toFixed(1)} ${ox2.toFixed(1)},${oy2.toFixed(1)} ${sx2.toFixed(1)},${sy2.toFixed(1)}`;
+    const fullPts = `${hx1.toFixed(1)},${hy1.toFixed(1)} ${ox1.toFixed(1)},${oy1.toFixed(1)} ${ox2.toFixed(1)},${oy2.toFixed(1)} ${hx2.toFixed(1)},${hy2.toFixed(1)}`;
     const seaPts = `${hx1.toFixed(1)},${hy1.toFixed(1)} ${sx1.toFixed(1)},${sy1.toFixed(1)} ${sx2.toFixed(1)},${sy2.toFixed(1)} ${hx2.toFixed(1)},${hy2.toFixed(1)}`;
 
-    const [dx, dy] = pt((rOut + rSea) / 2 - 2, aMid);
-    const [wx, wy] = pt(74, aMid);
+    // Label-Pill auf dem Kai-Ring & Schiffe mitten im Wasserbecken
+    const [dx, dy] = pt(162, aMid);
+    const [wx, wy] = pt(88, aMid);
 
-    // Schiffe im Meeresbereich als kompakte SVGs positionieren
     const shipTypes = [
       ...Array.from({ length: sec.ponto }, () => "ponto"),
       ...Array.from({ length: sec.corbita }, () => "corbita"),
@@ -800,58 +790,58 @@ function renderMancalaWheel(viewIdx, localTurn) {
       const cols = Math.min(3, maxDraw);
       const row = Math.floor(k / 3);
       const colIdx = k % 3;
-      const sx = wx + (colIdx - (cols - 1) / 2) * 18;
-      const sy = wy + (row - (maxDraw > 3 ? 0.5 : 0)) * 16 - 4;
+      const sx = wx + (colIdx - (cols - 1) / 2) * 19;
+      const sy = wy + (row - (maxDraw > 3 ? 0.5 : 0)) * 17 - 4;
       if (shipTypes[k] === "ponto") {
-        shipsSvg += `<g transform="translate(${(sx - 10).toFixed(1)},${(sy - 8).toFixed(1)})">
-          <path d="M1 10 L19 10 L16 15 L4 15 Z" fill="${p.color}" stroke="#fff" stroke-width="1"/>
-          <path d="M10 1 L10 10" stroke="#fef3c7" stroke-width="1.4"/>
-          <path d="M10 1 Q17 5 15 9 L10 9 Z" fill="#fef3c7"/>
-          <path d="M9 3 Q4 6 5 9 L9 9 Z" fill="#fde68a"/>
+        shipsSvg += `<g transform="translate(${(sx - 11).toFixed(1)},${(sy - 9).toFixed(1)})" filter="url(#shipShadow)">
+          <path d="M1 11 L21 11 L17 17 L5 17 Z" fill="${p.color}" stroke="#fff" stroke-width="1.2"/>
+          <path d="M11 1 L11 11" stroke="#fef3c7" stroke-width="1.6"/>
+          <path d="M11 1 Q19 5 17 10 L11 10 Z" fill="#fef3c7"/>
+          <path d="M10 3 Q4 6 5 10 L10 10 Z" fill="#fde68a"/>
         </g>`;
       } else {
-        shipsSvg += `<g transform="translate(${(sx - 8).toFixed(1)},${(sy - 7).toFixed(1)})">
-          <path d="M2 9 L14 9 L12 13 L4 13 Z" fill="${p.color}" stroke="#fff" stroke-width="0.9"/>
-          <path d="M8 2 L8 9" stroke="#fef3c7" stroke-width="1.2"/>
-          <path d="M8 2 Q13 5 12 8 L8 8 Z" fill="#fef3c7"/>
+        shipsSvg += `<g transform="translate(${(sx - 9).toFixed(1)},${(sy - 8).toFixed(1)})" filter="url(#shipShadow)">
+          <path d="M2 10 L16 10 L13 15 L5 15 Z" fill="${p.color}" stroke="#fff" stroke-width="1.1"/>
+          <path d="M9 2 L9 10" stroke="#fef3c7" stroke-width="1.4"/>
+          <path d="M9 2 Q15 5 13 9 L9 9 Z" fill="#fef3c7"/>
         </g>`;
       }
     }
     if (shipTypes.length > 6) {
-      shipsSvg += `<text x="${wx.toFixed(1)}" y="${(wy + 20).toFixed(1)}" text-anchor="middle" fill="#fef08a" font-size="10" font-weight="800">+${shipTypes.length - 6}</text>`;
+      shipsSvg += `<text x="${wx.toFixed(1)}" y="${(wy + 23).toFixed(1)}" text-anchor="middle" fill="#fef08a" font-size="11" font-weight="900">+${shipTypes.length - 6}</text>`;
     }
 
     const resEmoji = def.resource ? RES_META[def.resource].emoji : "🏛️";
     const resVal = def.resource ? p.resources[def.resource] : "—";
-    const previewTxt = landedDef ? `→ ${landedDef.letter}` : "";
+    const previewTxt = landedDef ? `+${prod} → ${landedDef.letter}` : "";
 
     wedgesSvg += `
       <g class="hex-wedge${clickable ? " clickable" : ""}${isActiveAction ? " active-action" : ""}" data-sector="${sIdx}" data-landed="${landed ?? ""}">
-        <polygon class="hex-dock" points="${dockPts}" fill="${col.dock}" stroke="${isActiveAction ? "#facc15" : col.stroke}" stroke-width="${isActiveAction ? 3 : 1.6}"/>
-        <polygon class="hex-sea" points="${seaPts}" fill="${col.sea}" stroke="rgba(254,243,199,0.28)" stroke-width="1.2"/>
-        <text x="${dx.toFixed(1)}" y="${(dy - 7).toFixed(1)}" text-anchor="middle" fill="#fef9c3" font-size="10.5" font-weight="800">${def.letter}. ${def.name}</text>
-        <text x="${dx.toFixed(1)}" y="${(dy + 9).toFixed(1)}" text-anchor="middle" fill="#fde68a" font-size="11.5" font-weight="800">${resEmoji} ${resVal}</text>
+        <polygon class="hex-hit" points="${fullPts}" fill="transparent"/>
+        <polygon class="hex-sea" points="${seaPts}" fill="rgba(10,30,42,0.08)" stroke="${isActiveAction ? "#facc15" : "rgba(254,243,199,0.22)"}" stroke-width="${isActiveAction ? 3.2 : 1.2}"/>
         ${shipsSvg}
-        <text x="${wx.toFixed(1)}" y="${(wy + 22).toFixed(1)}" text-anchor="middle" fill="${clickable ? "#86efac" : "#94a3b8"}" font-size="9.5" font-weight="700">${def.resource ? `+${prod}` : "0"} ${previewTxt}</text>
+        ${previewTxt ? `<rect x="${(wx - 28).toFixed(1)}" y="${(wy + 13).toFixed(1)}" width="56" height="16" rx="8" fill="rgba(7,20,27,0.82)" stroke="rgba(134,239,172,0.45)" stroke-width="1"/>
+        <text x="${wx.toFixed(1)}" y="${(wy + 24).toFixed(1)}" text-anchor="middle" fill="${clickable ? "#86efac" : "#cbd5e1"}" font-size="9.5" font-weight="800">${previewTxt}</text>` : ""}
+        <g transform="translate(${dx.toFixed(1)},${dy.toFixed(1)})">
+          <rect x="-46" y="-17" width="92" height="34" rx="9" fill="rgba(9,24,32,0.88)" stroke="${isActiveAction ? "#facc15" : "rgba(250,204,21,0.55)"}" stroke-width="${isActiveAction ? 2.2 : 1.2}"/>
+          <text x="0" y="-3" text-anchor="middle" fill="#fef9c3" font-size="9.5" font-weight="800">${def.letter}. ${def.name}</text>
+          <text x="0" y="11" text-anchor="middle" fill="#fde047" font-size="11" font-weight="900">${resEmoji} ${resVal}</text>
+        </g>
       </g>
     `;
   }
 
   wrap.innerHTML = `
-    <svg class="hex-harbor-svg" viewBox="0 0 440 400" role="group" aria-label="Ostia-Hafenplan Sechseck">
+    <svg class="hex-harbor-svg" viewBox="0 0 440 440" role="group" aria-label="Ostia-Hafenplan Sechseck">
       <defs>
-        <radialGradient id="hexHubGrad" cx="50%" cy="40%" r="60%">
-          <stop offset="0%" stop-color="#fde047"/>
-          <stop offset="100%" stop-color="#a16207"/>
-        </radialGradient>
+        <filter id="shipShadow" x="-30%" y="-30%" width="160%" height="160%">
+          <feDropShadow dx="0" dy="1.5" stdDeviation="1.4" flood-color="#000" flood-opacity="0.7"/>
+        </filter>
       </defs>
+      <image href="./assets/art/ostia-hex-board.jpg" x="0" y="0" width="440" height="440" preserveAspectRatio="xMidYMid slice"/>
       ${wedgesSvg}
-      <!-- Mittel-Leuchtturm / Kompass -->
-      <circle cx="${cx}" cy="${cy}" r="${rHub}" fill="#0b222d" stroke="url(#hexHubGrad)" stroke-width="3"/>
-      <text x="${cx}" y="${cy - 3}" text-anchor="middle" fill="#fef08a" font-size="10" font-weight="800" font-family="Georgia, serif">OSTIA</text>
-      <text x="${cx}" y="${cy + 10}" text-anchor="middle" fill="#9eb7c2" font-size="8">↻ Mancala</text>
     </svg>
-    <div id="hex-hover-hint" class="hex-hover-hint muted small">${canSelect ? "Klicke auf einen Abschnitt mit Schiff(en), um zu produzieren & zu verteilen." : "Übersicht deiner Schiffe & Ressourcen im Hafen von Ostia."}</div>
+    <div id="hex-hover-hint" class="hex-hover-hint muted small">${canSelect ? "Klicke auf einen Hafen-Abschnitt mit Schiff(en), um zu produzieren & zu verteilen." : "Übersicht deiner Schiffe & Ressourcen im Hafen von Ostia."}</div>
   `;
 
   wrap.querySelectorAll(".hex-wedge.clickable").forEach((el) => {
