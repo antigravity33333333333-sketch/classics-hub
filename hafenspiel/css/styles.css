@@ -318,14 +318,14 @@ body {
 }
 .action-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-/* Harbor Grid: Breites 4:3-6-Eck (inkl. 8 Original-Bauplätzen) + Leisten */
+/* Harbor Grid: Kompaktes 4:3-6-Eck (inkl. 8 Original-Bauplätzen) + Leisten */
 .harbor-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.8fr) minmax(290px, 0.9fr);
+  grid-template-columns: minmax(0, 560px) 1fr;
   gap: 14px;
   align-items: start;
 }
-@media (max-width: 1120px) {
+@media (max-width: 960px) {
   .harbor-grid { grid-template-columns: 1fr; }
 }
 
@@ -334,16 +334,16 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 .hex-harbor-svg {
   width: 100%;
-  max-width: 860px;
+  max-width: 516px;
   height: auto;
   display: block;
-  border-radius: 16px;
+  border-radius: 14px;
   border: 2px solid rgba(250, 204, 21, 0.42);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
 }
 .plots-legend-title {
   margin: 14px 0 8px;
