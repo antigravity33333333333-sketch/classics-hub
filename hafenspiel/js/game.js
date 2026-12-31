@@ -975,21 +975,15 @@ function renderOrderRow(viewIdx, localTurn) {
       const rewKey = Object.keys(o.reward || {})[0] || "gold";
       const rewVal = o.reward?.[rewKey] ?? 0;
       const extraEntry = o.extraCost ? Object.entries(o.extraCost)[0] : null;
-      const shortName = o.title.includes("·") ? o.title.split("·")[1].trim() : o.title;
-      const subLabel = `Auftrag #${o.cardId ?? ""} · ${o.extraCost ? "Bonus-Kontrakt" : o.wheatCost >= 6 ? "Großauftrag" : "Standard"}`;
 
       const nobleTags = [
-        ...(o.nobles.green ? Array.from({ length: o.nobles.green }, () => `<span class="ord-noble-tag is-green" title="Grüner Adliger (12-SP-Set)">🟢 Patrizier</span>`) : []),
-        ...(o.nobles.purple ? Array.from({ length: o.nobles.purple }, () => `<span class="ord-noble-tag is-purple" title="Lila Adliger (12-SP-Set)">🟣 Senator</span>`) : []),
+        ...(o.nobles.green ? Array.from({ length: o.nobles.green }, () => `<span class="ord-noble-tag is-green" title="Grüner Adliger (12-SP-Set)">🟢</span>`) : []),
+        ...(o.nobles.purple ? Array.from({ length: o.nobles.purple }, () => `<span class="ord-noble-tag is-purple" title="Lila Adliger (12-SP-Set)">🟣</span>`) : []),
       ].join("");
 
       return `<article class="order-card ord-theme-${rewKey}${canBase ? " can-fulfill" : ""}">
         <header class="ord-header">
-          <div class="ord-crest ord-bar-${rewKey}" title="Belohnung: ${resLabel(rewKey)}">${renderIconHtml(rewKey)}</div>
-          <div class="ord-title-box">
-            <span class="ord-name">${shortName}</span>
-            <span class="ord-sub">${subLabel}</span>
-          </div>
+          <div class="ord-crest ord-bar-${rewKey}" title="${resLabel(rewKey)}">${renderIconHtml(rewKey)}</div>
           <div class="ord-amph-medal" title="Basis-Amphoren${o.bonusAmphora ? ` (+${o.bonusAmphora} mit Zusatzkosten)` : ""}">
             ${renderIconHtml("amphora")}
             <span>${o.baseAmphora}${o.bonusAmphora ? `<small>+${o.bonusAmphora}</small>` : ""}</span>
@@ -1010,13 +1004,7 @@ function renderOrderRow(viewIdx, localTurn) {
         <div class="ord-body">
           <div class="ord-accent ord-bar-${rewKey}"></div>
           <div class="ord-effect-row">
-            <span class="ord-effect-label">Sofort:</span>
-            <span class="ord-effect-pill">${renderIconHtml(rewKey)} <strong>+${rewVal} ${resLabel(rewKey)}</strong></span>
-          </div>
-          <div class="ord-effect-note">
-            ${o.bonusAmphora
-              ? `<strong>${o.baseAmphora}</strong> Amphore (<strong>+${o.bonusAmphora}</strong> bei Bonus-Kosten)`
-              : `<strong>${o.baseAmphora}</strong> Amphore aus dem Vorrat`}
+            <span class="ord-effect-pill" title="Sofort-Belohnung: +${rewVal} ${resLabel(rewKey)}">${renderIconHtml(rewKey)} <strong>+${rewVal}</strong></span>
           </div>
           ${inOrders
             ? `<div class="order-actions">

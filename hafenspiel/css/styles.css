@@ -459,10 +459,10 @@ body {
   opacity: 0.42; border-style: dashed; padding: 14px;
 }
 
-/* 1) Pergament-Kopfzeile */
+/* 1) Pergament-Kopfzeile (kompakt, rein ikonografisch) */
 .ord-header {
-  display: flex; align-items: center; gap: 5px;
-  padding: 3px 5px;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 4px 6px;
   border-radius: 8px 8px 4px 4px;
   background: linear-gradient(180deg, #f3e6cc 0%, #e4cfa9 100%);
   border: 1px solid rgba(161, 120, 58, 0.58);
@@ -579,18 +579,16 @@ body {
 }
 .ord-accent { position: absolute; top: 0; left: 0; right: 0; height: 3px; }
 .ord-effect-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 4px;
-  margin-top: 2px; font-size: 0.74rem;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  margin-top: 2px;
 }
-.ord-effect-label { font-weight: 700; color: #6b4e2e; font-size: 0.7rem; text-transform: uppercase; }
 .ord-effect-pill {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 2px 7px; border-radius: 999px;
-  background: rgba(38, 27, 16, 0.12); border: 1px solid rgba(120, 82, 34, 0.35);
-  color: #1e1308; font-size: 0.74rem;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 11px; border-radius: 999px;
+  background: rgba(38, 27, 16, 0.14); border: 1px solid rgba(120, 82, 34, 0.4);
+  color: #1e1308; font-size: 0.88rem;
 }
-.ord-effect-pill .ico { width: 15px; height: 15px; vertical-align: middle; }
-.ord-effect-note { font-size: 0.68rem; color: #4a3723; line-height: 1.25; }
+.ord-effect-pill .ico { width: 18px; height: 18px; vertical-align: middle; }
 .order-actions { display: flex; gap: 5px; margin-top: 3px; flex-wrap: wrap; }
 .order-actions .btn { flex: 1; padding: 5px 6px; font-size: 0.74rem; }
 
