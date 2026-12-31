@@ -41,19 +41,21 @@ export function createGameState(catalog, config) {
     };
   });
 
-  // 16 Handelshäfen mischen
+  // Handelshäfen aus den 16 Plättchen zufällig ziehen — genau 1 pro Übersee-Ort auf der Karte
   const shuffledTradePorts = rng.shuffle(catalog.tiles.tradePorts);
   const tradePorts = {};
-  for (let i = 0; i < 16; i++) {
-    const slotId = `tp_${i}`;
-    const node = catalog.board.map.nodes.find((n) => (n.tradePorts || []).includes(slotId));
-    tradePorts[slotId] = {
-      slotId,
-      nodeId: node ? node.id : "byzantion",
-      tile: shuffledTradePorts[i],
-      discs: [],
-      buildingsLeft: playerCount,
-    };
+  let tpIdx = 0;
+  for (const node of catalog.board.map.nodes) {
+    for (const slotId of node.tradePorts || []) {
+      if (tpIdx >= shuffledTradePorts.length) break;
+      tradePorts[slotId] = {
+        slotId,
+        nodeId: node.id,
+        tile: shuffledTradePorts[tpIdx++],
+        discs: [],
+        buildingsLeft: playerCount,
+      };
+    }
   }
 
   // 12 Transitfelder mischen

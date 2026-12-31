@@ -487,6 +487,32 @@ function renderTurnBanner() {
   }
 }
 
+function renderPortTileCompact(tile) {
+  if (tile.kind === "trade") {
+    const [gKey, gVal] = Object.entries(tile.gain || {})[0] || ["gold", 1];
+    return `${renderIconHtml("gold")}<b>${tile.goldCost}</b>→${renderIconHtml(gKey)}<b>${gVal}</b>`;
+  }
+  if (tile.kind === "instant") {
+    return `⚡+${tile.reward}${renderIconHtml("reward")}`;
+  }
+  if (tile.kind === "endgame_symbol") {
+    const sym = tile.symbol === "building" ? "🏛️" : tile.symbol === "ship" ? "⛵" : renderIconHtml("amphora");
+    return `🌙+${tile.amount}${sym}`;
+  }
+  if (tile.kind === "endgame_animals") {
+    return `🌙🦁🦜`;
+  }
+  if (tile.kind === "endgame_sp_per") {
+    const sym =
+      tile.per === "building" ? "🏛️" :
+      tile.per === "ship" ? "⛵" :
+      tile.per === "amphora" ? renderIconHtml("amphora") :
+      tile.per === "set" ? "Set" : "🌊⛵";
+    return `🌙+${tile.sp}/${sym}`;
+  }
+  return tile.name;
+}
+
 function renderMap(viewIdx, localTurn) {
   const st = app.state;
   const nodes = app.catalog.board.map.nodes;
@@ -561,20 +587,23 @@ function renderMap(viewIdx, localTurn) {
       }
 
       const portIds = [...(n.startPorts || []), ...(n.tradePorts || [])];
+      const inBuild = localTurn && st.phase === "action_phase" && st.actionCtx.sectorIndex === 3;
       const portsHtml = portIds
         .map((pid) => {
           const port = st.board.startPorts[pid] || st.board.tradePorts[pid];
           if (!port) return "";
           const discs = port.discs
-            .map((pi) => `<span class="disc-pip" style="background:${st.players[pi].color}"></span>`)
+            .map((pi) => `<span class="disc-pip" style="background:${st.players[pi].color}" title="${st.players[pi].name}"></span>`)
             .join("");
           const buildable =
-            localTurn &&
-            st.phase === "action_phase" &&
-            st.actionCtx.sectorIndex === 3 &&
+            inBuild &&
+            p.constructionBuilt < app.catalog.board.constructionTrack.length &&
             !port.discs.includes(viewIdx) &&
             hasReachedOrPassed(st, app.catalog, viewIdx, port.nodeId);
-          return `<span class="port-chip${buildable ? " buildable" : ""}" title="${port.tile.name}: ${port.tile.desc}">⚓${discs}</span>`;
+          return `<div class="port-tile-badge${buildable ? " buildable" : ""}" data-map-port="${port.slotId}" data-tip-title="⚓ ${escapeHtml(port.tile.name)}" data-tip-sub="${escapeHtml(n.name)}${discs ? ` · ${port.discs.length} Scheibe(n)` : " · noch frei"}" data-tip-body="${escapeHtml(port.tile.desc)}">
+            <span class="port-tile-sym">${renderPortTileCompact(port.tile)}</span>
+            ${discs ? `<span class="port-tile-discs">${discs}</span>` : ""}
+          </div>`;
         })
         .join("");
 
@@ -584,6 +613,21 @@ function renderMap(viewIdx, localTurn) {
         ${portsHtml ? `<div class="node-ports">${portsHtml}</div>` : ""}
         ${shipsHtml.length ? `<div class="node-ships">${shipsHtml.join("")}</div>` : ""}
       `;
+
+      // Direktklick auf baubares Hafen-Plättchen in Aktion D öffnet Bauplatz-Auswahl!
+      div.querySelectorAll(".port-tile-badge.buildable").forEach((ptEl) => {
+        ptEl.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const slot = app.catalog.board.constructionTrack[p.constructionBuilt];
+          const disc = hasPlot(p, "disc_building") && !st.actionCtx.buildingDiscountUsed ? 1 : 0;
+          const cost = Math.max(0, slot.cost - disc);
+          if (p.resources.stone < cost) {
+            showToast(`Nicht genug Stein (benötigt ${cost}).`);
+            return;
+          }
+          openPlotChoiceModal(ptEl.getAttribute("data-map-port"));
+        });
+      });
     }
 
     div.addEventListener("click", () => {
