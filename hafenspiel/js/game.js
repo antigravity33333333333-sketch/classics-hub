@@ -971,52 +971,62 @@ function renderOrderRow(viewIdx, localTurn) {
           if (p.resources[k] < req) canBonus = false;
         }
       }
-      const baseAmphs = Array.from({ length: o.baseAmphora }, () => `<span class="amph-pip base" title="Basis-Amphore">🏺</span>`).join("");
-      const bonusAmphs = Array.from({ length: o.bonusAmphora || 0 }, () => `<span class="amph-pip bonus" title="Bonus-Amphore (mit Zusatzkosten)">🏺</span>`).join("");
-      const nobleBadges = [
-        ...(o.nobles.green ? Array.from({ length: o.nobles.green }, () => `<span class="noble-crest noble-green" title="Grüner Adliger (für 12-SP-Set)">🟢 Patrizier</span>`) : []),
-        ...(o.nobles.purple ? Array.from({ length: o.nobles.purple }, () => `<span class="noble-crest noble-purple" title="Lila Adliger (für 12-SP-Set)">🟣 Senator</span>`) : []),
+
+      const rewKey = Object.keys(o.reward || {})[0] || "gold";
+      const rewVal = o.reward?.[rewKey] ?? 0;
+      const extraEntry = o.extraCost ? Object.entries(o.extraCost)[0] : null;
+      const shortName = o.title.includes("·") ? o.title.split("·")[1].trim() : o.title;
+      const subLabel = `Auftrag #${o.cardId ?? ""} · ${o.extraCost ? "Bonus-Kontrakt" : o.wheatCost >= 6 ? "Großauftrag" : "Standard"}`;
+
+      const nobleTags = [
+        ...(o.nobles.green ? Array.from({ length: o.nobles.green }, () => `<span class="ord-noble-tag is-green" title="Grüner Adliger (12-SP-Set)">🟢 Patrizier</span>`) : []),
+        ...(o.nobles.purple ? Array.from({ length: o.nobles.purple }, () => `<span class="ord-noble-tag is-purple" title="Lila Adliger (12-SP-Set)">🟣 Senator</span>`) : []),
       ].join("");
 
-      return `<article class="order-card${canBase ? " can-fulfill" : ""}">
-        <header class="order-card-head">
-          <span class="order-crest">📜</span>
-          <span class="order-title">${o.title}</span>
+      return `<article class="order-card ord-theme-${rewKey}${canBase ? " can-fulfill" : ""}">
+        <header class="ord-header">
+          <div class="ord-crest ord-bar-${rewKey}" title="Belohnung: ${resLabel(rewKey)}">${renderIconHtml(rewKey)}</div>
+          <div class="ord-title-box">
+            <span class="ord-name">${shortName}</span>
+            <span class="ord-sub">${subLabel}</span>
+          </div>
+          <div class="ord-amph-medal" title="Basis-Amphoren${o.bonusAmphora ? ` (+${o.bonusAmphora} mit Zusatzkosten)` : ""}">
+            ${renderIconHtml("amphora")}
+            <span>${o.baseAmphora}${o.bonusAmphora ? `<small>+${o.bonusAmphora}</small>` : ""}</span>
+          </div>
         </header>
 
-        <div class="order-card-body">
-          <div class="order-cost-col">
-            <div class="order-cost-label">Pflicht</div>
-            <div class="order-cost-main">${renderResPill("wheat", wCost)}</div>
-            ${o.extraCost
-          ? `<div class="order-extra-box">
-                  <span class="order-cost-label">+ Bonus</span>
-                  <div class="order-extra-pills">${renderResMap(o.extraCost)}</div>
-                </div>`
-          : `<div class="order-extra-none">Kein Bonus</div>`}
+        <div class="ord-art-frame">
+          <div class="ord-art"></div>
+          <div class="ord-cost-strip">
+            <span class="ord-cost-pill" title="Pflichtkosten: ${wCost} Weizen">${renderIconHtml("wheat")}<strong>${wCost}</strong></span>
+            ${extraEntry
+              ? `<span class="ord-cost-pill is-bonus" title="Optionale Zusatzkosten für +${o.bonusAmphora} Amphore">+${renderIconHtml(extraEntry[0])}<strong>${extraEntry[1]}</strong></span>`
+              : ""}
           </div>
-
-          <div class="order-amph-col">
-            <div class="order-cost-label">Amphoren</div>
-            <div class="amph-strip">${baseAmphs}${bonusAmphs}</div>
-          </div>
+          <div class="ord-noble-ribbon">${nobleTags}</div>
         </div>
 
-        <div class="order-reward-strip">
-          <span class="order-reward-tag">Sofort:</span>
-          <span class="order-reward-val">${renderResMap(o.reward)}</span>
-        </div>
-
-        <footer class="order-nobles-bar">${nobleBadges}</footer>
-
-        ${inOrders
-          ? `<div class="order-actions">
-              <button type="button" class="btn btn-sm btn-primary" data-ord="${o.id}" data-bonus="0" ${!canBase ? "disabled" : ""}>Erfüllen</button>
-              ${o.extraCost && o.bonusAmphora > 0
-            ? `<button type="button" class="btn btn-sm btn-primary" data-ord="${o.id}" data-bonus="1" ${!canBonus ? "disabled" : ""}>+ Bonus 🏺</button>`
+        <div class="ord-body">
+          <div class="ord-accent ord-bar-${rewKey}"></div>
+          <div class="ord-effect-row">
+            <span class="ord-effect-label">Sofort:</span>
+            <span class="ord-effect-pill">${renderIconHtml(rewKey)} <strong>+${rewVal} ${resLabel(rewKey)}</strong></span>
+          </div>
+          <div class="ord-effect-note">
+            ${o.bonusAmphora
+              ? `<strong>${o.baseAmphora}</strong> Amphore (<strong>+${o.bonusAmphora}</strong> bei Bonus-Kosten)`
+              : `<strong>${o.baseAmphora}</strong> Amphore aus dem Vorrat`}
+          </div>
+          ${inOrders
+            ? `<div class="order-actions">
+                <button type="button" class="btn btn-sm btn-primary" data-ord="${o.id}" data-bonus="0" ${!canBase ? "disabled" : ""}>Erfüllen</button>
+                ${o.extraCost && o.bonusAmphora > 0
+                  ? `<button type="button" class="btn btn-sm btn-primary" data-ord="${o.id}" data-bonus="1" ${!canBonus ? "disabled" : ""}>+ Bonus</button>`
+                  : ""}
+              </div>`
             : ""}
-            </div>`
-          : ""}
+        </div>
       </article>`;
     })
     .join("");
