@@ -89,29 +89,29 @@
       { "id": "dest_india", "name": "India", "kind": "destination", "coastal": false, "route": "india", "x": 92, "y": 84, "next": [], "destSlot": 3 }
     ],
     "discoverySlots": [
-      { "id": "disc_r0", "from": "panticapaeum", "to": "dest_sarmatia", "rewardFixed": true, "minPlayers": 2 },
+      { "id": "disc_r0", "from": "t_pant", "to": "panticapaeum", "rewardFixed": true, "minPlayers": 2 },
       { "id": "disc_r1", "from": "amida", "to": "dest_armenia", "rewardFixed": true, "minPlayers": 2 },
       { "id": "disc_r2", "from": "ctesiphon", "to": "dest_parthia", "rewardFixed": true, "minPlayers": 2 },
-      { "id": "disc_r3", "from": "cana", "to": "dest_india", "rewardFixed": true, "minPlayers": 2 },
+      { "id": "disc_r3", "from": "t_cana", "to": "cana", "rewardFixed": true, "minPlayers": 2 },
 
-      { "id": "disc_0", "from": "t_athene1", "to": "t_byz", "rewardFixed": false, "minPlayers": 2 },
-      { "id": "disc_1", "from": "byzantium", "to": "t_pant", "rewardFixed": false, "minPlayers": 2 },
-      { "id": "disc_2", "from": "t_athene1", "to": "angora", "rewardFixed": false, "minPlayers": 2 },
-      { "id": "disc_3", "from": "angora", "to": "t_ang1", "rewardFixed": false, "minPlayers": 2 },
-      { "id": "disc_4", "from": "t_caes1", "to": "damascus", "rewardFixed": false, "minPlayers": 2 },
-      { "id": "disc_5", "from": "palmyra", "to": "t_ctes", "rewardFixed": false, "minPlayers": 2 },
-      { "id": "disc_6", "from": "carthago", "to": "t_alex1", "rewardFixed": false, "minPlayers": 2 },
-      { "id": "disc_7", "from": "alexandria", "to": "t_cana", "rewardFixed": false, "minPlayers": 2 },
+      { "id": "disc_0", "from": "carthago", "to": "t_alex1", "rewardFixed": false, "minPlayers": 2 },
+      { "id": "disc_1", "from": "t_alex2", "to": "alexandria", "rewardFixed": false, "minPlayers": 2 },
+      { "id": "disc_2", "from": "t_caes0", "to": "caesarea", "rewardFixed": false, "minPlayers": 2 },
+      { "id": "disc_3", "from": "t_caes1", "to": "damascus", "rewardFixed": false, "minPlayers": 2 },
+      { "id": "disc_4", "from": "t_palm", "to": "palmyra", "rewardFixed": false, "minPlayers": 2 },
+      { "id": "disc_5", "from": "athene", "to": "t_athene1", "rewardFixed": false, "minPlayers": 2 },
+      { "id": "disc_6", "from": "angora", "to": "t_ang1", "rewardFixed": false, "minPlayers": 2 },
+      { "id": "disc_7", "from": "byzantium", "to": "t_pant", "rewardFixed": false, "minPlayers": 2 },
 
-      { "id": "disc_8", "from": "t_byz", "to": "byzantium", "rewardFixed": false, "minPlayers": 3 },
-      { "id": "disc_9", "from": "t_ang1", "to": "t_ang2", "rewardFixed": false, "minPlayers": 3 },
-      { "id": "disc_10", "from": "damascus", "to": "palmyra", "rewardFixed": false, "minPlayers": 3 },
-      { "id": "disc_11", "from": "t_alex1", "to": "t_alex2", "rewardFixed": false, "minPlayers": 3 },
+      { "id": "disc_8", "from": "t_alex2", "to": "alexandria", "rewardFixed": false, "minPlayers": 3 },
+      { "id": "disc_9", "from": "t_palm", "to": "palmyra", "rewardFixed": false, "minPlayers": 3 },
+      { "id": "disc_10", "from": "angora", "to": "t_ang1", "rewardFixed": false, "minPlayers": 3 },
+      { "id": "disc_11", "from": "byzantium", "to": "t_pant", "rewardFixed": false, "minPlayers": 3 },
 
-      { "id": "disc_12", "from": "t_pant", "to": "panticapaeum", "rewardFixed": false, "minPlayers": 4 },
-      { "id": "disc_13", "from": "t_ang2", "to": "amida", "rewardFixed": false, "minPlayers": 4 },
-      { "id": "disc_14", "from": "t_ctes", "to": "ctesiphon", "rewardFixed": false, "minPlayers": 4 },
-      { "id": "disc_15", "from": "t_cana", "to": "cana", "rewardFixed": false, "minPlayers": 4 }
+      { "id": "disc_12", "from": "carthago", "to": "t_alex1", "rewardFixed": false, "minPlayers": 4 },
+      { "id": "disc_13", "from": "t_caes0", "to": "caesarea", "rewardFixed": false, "minPlayers": 4 },
+      { "id": "disc_14", "from": "t_caes1", "to": "damascus", "rewardFixed": false, "minPlayers": 4 },
+      { "id": "disc_15", "from": "athene", "to": "t_athene1", "rewardFixed": false, "minPlayers": 4 }
     ]
   }
 }

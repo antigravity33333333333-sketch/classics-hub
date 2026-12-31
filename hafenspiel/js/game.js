@@ -606,20 +606,30 @@ function renderMap(viewIdx, localTurn) {
     layer.appendChild(div);
   }
 
-  // 4. Entdeckungsplättchen entlang der Kanten
+  // 4. Entdeckungsplättchen entlang der Kanten (bei 2 Markern auf derselben Kante sauber nebeneinander)
   const discLayer = $("map-discoveries-layer");
   discLayer.innerHTML = "";
+  /** @type {Map<string, any[]>} */
+  const discByEdge = new Map();
   for (const d of Object.values(st.board.discoveries)) {
-    const a = nodesById[d.from];
-    const b = nodesById[d.to];
-    if (!a || !b) continue;
-    const badge = document.createElement("div");
-    badge.className = `discovery-badge${d.claimedBy !== null ? " claimed" : ""}`;
-    badge.style.left = `${(a.x + b.x) / 2}%`;
-    badge.style.top = `${(a.y + b.y) / 2}%`;
-    badge.title = d.tile.label;
-    badge.textContent = d.tile.kind === "reward" ? "🌿+1" : d.tile.kind === "both" ? "🦁🦜" : d.tile.kind === "wild" ? "🦁" : "🦜";
-    discLayer.appendChild(badge);
+    const key = `${d.from}->${d.to}`;
+    if (!discByEdge.has(key)) discByEdge.set(key, []);
+    discByEdge.get(key).push(d);
+  }
+  for (const list of discByEdge.values()) {
+    list.forEach((d, idx) => {
+      const a = nodesById[d.from];
+      const b = nodesById[d.to];
+      if (!a || !b) return;
+      const offsetY = list.length > 1 ? (idx === 0 ? -2.2 : 2.2) : 0;
+      const badge = document.createElement("div");
+      badge.className = `discovery-badge${d.claimedBy !== null ? " claimed" : ""}`;
+      badge.style.left = `${(a.x + b.x) / 2}%`;
+      badge.style.top = `${(a.y + b.y) / 2 + offsetY}%`;
+      badge.title = `Entdeckung: ${d.tile.label}`;
+      badge.textContent = d.tile.kind === "reward" ? "🌿+1" : d.tile.kind === "both" ? "🦁🦜" : d.tile.kind === "wild" ? "🦁" : "🦜";
+      discLayer.appendChild(badge);
+    });
   }
 }
 
