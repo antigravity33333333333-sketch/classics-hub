@@ -8,6 +8,7 @@ import { loadCatalog } from "../src/engine/catalog.js";
 import {
   applyAction,
   createGameState,
+  getReachablePaths,
   getValidNextNodes,
   hasCoastalCorbita,
   hasPlot,
@@ -544,7 +545,7 @@ function renderMap(viewIdx, localTurn) {
   }
   $("map-routes-svg").innerHTML = lines.join("");
 
-  // 2. Bewegungsziele bestimmen (wenn in Aktion A)
+  // 2. Alle direkt erreichbaren Ziele bestimmen (wenn in Aktion A)
   const inMove = localTurn && st.phase === "action_phase" && st.actionCtx.sectorIndex === 0;
   const p = st.players[viewIdx];
   if (inMove) {
@@ -552,18 +553,24 @@ function renderMap(viewIdx, localTurn) {
       app.selectedShipId = p.mapShips[0]?.id || null;
     }
   }
-  const validTargets = inMove && app.selectedShipId
-    ? getValidNextNodes(st, app.catalog, viewIdx, app.selectedShipId)
-    : [];
+  const reachableMap = inMove && app.selectedShipId
+    ? getReachablePaths(st, app.catalog, viewIdx, app.selectedShipId)
+    : {};
 
   // 3. Knoten rendern
   const layer = $("map-nodes-layer");
   layer.innerHTML = "";
   for (const n of nodes) {
+    const reachInfo = reachableMap[n.id] || null;
     const div = document.createElement("div");
-    div.className = `map-node kind-${n.kind}${validTargets.includes(n.id) ? " can-move-target" : ""}`;
+    div.className = `map-node kind-${n.kind}${reachInfo ? " can-move-target" : ""}`;
     div.style.left = `${n.x}%`;
     div.style.top = `${n.y}%`;
+    if (reachInfo) {
+      div.setAttribute("data-tip-title", `⛵ Segeln nach ${n.name}`);
+      div.setAttribute("data-tip-sub", `${reachInfo.steps} Schritt${reachInfo.steps === 1 ? "" : "e"} · ${reachInfo.permitCost} Genehmigung${reachInfo.permitCost === 1 ? "" : "en"}`);
+      div.setAttribute("data-tip-body", "Klicken, um direkt dorthin zu segeln (alle Entdeckungs-/Tiermarker unterwegs werden automatisch eingesammelt).");
+    }
 
     // Schiffe auf diesem Knoten
     const shipsHtml = [];
@@ -662,8 +669,8 @@ function renderMap(viewIdx, localTurn) {
     }
 
     div.addEventListener("click", () => {
-      if (inMove && validTargets.includes(n.id)) {
-        dispatchAction({ type: "move_ship", shipId: app.selectedShipId, toNodeId: n.id });
+      if (inMove && reachInfo) {
+        dispatchAction({ type: "move_ship", shipId: app.selectedShipId, path: reachInfo.path });
         return;
       }
       // Falls eigenes Schiff hier steht, in Aktion A auswählen

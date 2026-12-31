@@ -268,6 +268,56 @@ export function getValidNextNodes(state, catalog, playerIdx, shipId) {
 }
 
 /**
+ * Ermittelt alle mehrstufig erreichbaren Zielknoten für ein Schiff im aktuellen Bewegungszug
+ * inkl. kürzestem Pfad, Schrittanzahl und benötigten Genehmigungen.
+ * @param {any} state
+ * @param {any} catalog
+ * @param {number} playerIdx
+ * @param {string} shipId
+ * @returns {Record<string, { path: string[], steps: number, permitCost: number }>}
+ */
+export function getReachablePaths(state, catalog, playerIdx, shipId) {
+  const p = state.players[playerIdx];
+  const ship = p.mapShips.find((s) => s.id === shipId);
+  if (!ship || !state.actionCtx) return {};
+
+  const stepsTaken = state.actionCtx.stepsTaken || 0;
+  const maxExtra = 6 - stepsTaken;
+  if (maxExtra <= 0) return {};
+
+  const prevCost = catalog.board.movementCosts[stepsTaken];
+  const permits = p.resources.permit;
+  /** @type {Record<string, { path: string[], steps: number, permitCost: number }>} */
+  const best = {};
+
+  /** @param {string} curNodeId @param {string[]} path */
+  function dfs(curNodeId, path) {
+    if (path.length >= maxExtra) return;
+    // Temporär ship.nodeId auf curNodeId setzen für getValidNextNodes
+    const orig = ship.nodeId;
+    ship.nodeId = curNodeId;
+    const nexts = getValidNextNodes(state, catalog, playerIdx, shipId);
+    ship.nodeId = orig;
+
+    for (const nextId of nexts) {
+      if (path.includes(nextId)) continue;
+      const newPath = [...path, nextId];
+      const totalSteps = stepsTaken + newPath.length;
+      const permitCost = catalog.board.movementCosts[totalSteps] - prevCost;
+      if (permitCost > permits) continue;
+
+      if (!best[nextId] || newPath.length < best[nextId].steps) {
+        best[nextId] = { path: newPath, steps: newPath.length, permitCost };
+      }
+      dfs(nextId, newPath);
+    }
+  }
+
+  dfs(ship.nodeId, []);
+  return best;
+}
+
+/**
  * Prüft, ob ein Spieler eine Ehrenkarte beanspruchen darf.
  * @param {any} state
  * @param {any} catalog
@@ -584,64 +634,88 @@ export function applyAction(state, catalog, playerIdx, action) {
       }
     }
 
-    // Aktion A: Bewegung
+    // Aktion A: Bewegung (unterstützt Einzel-Schritt `toNodeId` ODER Direkt-Pfad `path: [...]`)
     if (ctx.sectorIndex === 0 && action.type === "move_ship") {
-      if (ctx.stepsTaken >= 6) {
-        return { ok: false, error: "Maximal 6 Schritte pro Bewegungsaktion erlaubt." };
-      }
       const ship = p.mapShips.find((s) => s.id === action.shipId);
       if (!ship) return { ok: false, error: "Schiff nicht gefunden." };
-      const validNext = getValidNextNodes(state, catalog, playerIdx, ship.id);
-      if (!validNext.includes(action.toNodeId)) {
-        return { ok: false, error: "Ungültiges Ziel für dieses Schiff (Routenbeschränkung beachten)." };
-      }
-      const nextStepNum = ctx.stepsTaken + 1;
-      const prevCost = catalog.board.movementCosts[ctx.stepsTaken];
-      const nextCost = catalog.board.movementCosts[nextStepNum];
-      const deltaPermit = nextCost - prevCost;
-      if (p.resources.permit < deltaPermit) {
-        return { ok: false, error: `Benötigt ${deltaPermit} Genehmigung(en) für Schritt ${nextStepNum}.` };
+
+      const stepsPath = Array.isArray(action.path) && action.path.length > 0
+        ? action.path
+        : action.toNodeId
+          ? [action.toNodeId]
+          : [];
+      if (stepsPath.length === 0) return { ok: false, error: "Kein Ziel gewählt." };
+      if (ctx.stepsTaken + stepsPath.length > 6) {
+        return { ok: false, error: "Maximal 6 Schritte pro Bewegungsaktion erlaubt." };
       }
 
-      const fromNodeId = ship.nodeId;
-      p.resources.permit -= deltaPermit;
-      ctx.stepsTaken = nextStepNum;
+      const prevTotalCost = catalog.board.movementCosts[ctx.stepsTaken];
+      const newTotalCost = catalog.board.movementCosts[ctx.stepsTaken + stepsPath.length];
+      const totalDeltaPermit = newTotalCost - prevTotalCost;
+      if (p.resources.permit < totalDeltaPermit) {
+        return { ok: false, error: `Benötigt ${totalDeltaPermit} Genehmigung(en).` };
+      }
+
+      // Pfad vorab validieren
+      const origNodeId = ship.nodeId;
+      for (const nextId of stepsPath) {
+        const validNext = getValidNextNodes(state, catalog, playerIdx, ship.id);
+        if (!validNext.includes(nextId)) {
+          ship.nodeId = origNodeId;
+          return { ok: false, error: "Ungültiger Weg für dieses Schiff (Routenbeschränkung beachten)." };
+        }
+        ship.nodeId = nextId;
+      }
+      ship.nodeId = origNodeId;
+
+      // Pfad Schritt für Schritt abwickeln (inkl. aller Entdeckungs-/Tiermarker unterwegs!)
+      p.resources.permit -= totalDeltaPermit;
       if (!ctx.movedShipIds.includes(ship.id)) ctx.movedShipIds.push(ship.id);
-      ship.nodeId = action.toNodeId;
-      if (!ship.visited.includes(action.toNodeId)) ship.visited.push(action.toNodeId);
+      const discMsgs = [];
+      let destMsg = "";
 
-      const toNode = catalog.nodesById[action.toNodeId];
-      let extraMsg = "";
+      for (const nextId of stepsPath) {
+        const fromNodeId = ship.nodeId;
+        ctx.stepsTaken += 1;
+        ship.nodeId = nextId;
+        if (!ship.visited.includes(nextId)) ship.visited.push(nextId);
 
-      // Entdeckungsplättchen auf dieser Kante?
-      const discEntry = Object.values(state.board.discoveries).find(
-        (d) => d.from === fromNodeId && d.to === action.toNodeId && d.claimedBy === null
-      );
-      if (discEntry) {
-        discEntry.claimedBy = playerIdx;
-        p.discoveries.push(discEntry.tile);
-        if (discEntry.tile.gold > 0) p.resources.gold += discEntry.tile.gold;
-        if (discEntry.tile.reward > 0) addReward(state, playerIdx, discEntry.tile.reward);
-        extraMsg += ` · Entdeckung: ${discEntry.tile.label}`;
-      }
+        // Entdeckungs-/Tiermarker auf dieser überschrittenen Kante einsammeln
+        const discEntry = Object.values(state.board.discoveries).find(
+          (d) => d.from === fromNodeId && d.to === nextId && d.claimedBy === null
+        );
+        if (discEntry) {
+          discEntry.claimedBy = playerIdx;
+          p.discoveries.push(discEntry.tile);
+          if (discEntry.tile.gold > 0) p.resources.gold += discEntry.tile.gold;
+          if (discEntry.tile.reward > 0) addReward(state, playerIdx, discEntry.tile.reward);
+          discMsgs.push(discEntry.tile.label);
+        }
 
-      // Zielfeld erreicht?
-      if (toNode.kind === "destination") {
-        const destState = state.board.destinations[toNode.destSlot];
-        if (!destState.arrivals.includes(playerIdx)) {
-          const isFirst = destState.arrivals.length === 0;
-          destState.arrivals.push(playerIdx);
-          if (destState.tile.kind === "instant_reward") {
-            const rew = isFirst ? destState.tile.first : destState.tile.other;
-            addReward(state, playerIdx, rew);
-            extraMsg += ` · Ziel erreicht (${isFirst ? "1." : "weitere"}): +${rew} Belohnung!`;
-          } else {
-            extraMsg += ` · Ziel ${toNode.name} erreicht (${isFirst ? "1. Platz" : "2.+ Platz"})!`;
+        // Zielfeld erreicht?
+        const stepNode = catalog.nodesById[nextId];
+        if (stepNode && stepNode.kind === "destination") {
+          const destState = state.board.destinations[stepNode.destSlot];
+          if (!destState.arrivals.includes(playerIdx)) {
+            const isFirst = destState.arrivals.length === 0;
+            destState.arrivals.push(playerIdx);
+            if (destState.tile.kind === "instant_reward") {
+              const rew = isFirst ? destState.tile.first : destState.tile.other;
+              addReward(state, playerIdx, rew);
+              destMsg = ` · Ziel erreicht (${isFirst ? "1." : "weitere"}): +${rew} Belohnung!`;
+            } else {
+              destMsg = ` · Ziel ${stepNode.name} erreicht (${isFirst ? "1. Platz" : "2.+ Platz"})!`;
+            }
           }
         }
       }
 
-      pushLog(state, `${p.name} segelt nach ${toNode.name} (Schritt ${nextStepNum}, -${deltaPermit} Gen.)${extraMsg}.`);
+      const finalNode = catalog.nodesById[stepsPath[stepsPath.length - 1]];
+      const discText = discMsgs.length ? ` · Entdeckung: ${discMsgs.join(", ")}` : "";
+      pushLog(
+        state,
+        `${p.name} segelt nach ${finalNode.name} (${stepsPath.length} Schritt${stepsPath.length === 1 ? "" : "e"}, -${totalDeltaPermit} Gen.)${discText}${destMsg}.`
+      );
       checkEndTriggers(state, catalog);
       return { ok: true };
     }
