@@ -722,10 +722,10 @@ function renderMap(viewIdx, localTurn) {
         d.tile.kind === "reward"
           ? `${renderIconHtml("reward")}<b>+1</b>`
           : d.tile.kind === "both"
-            ? `${renderIconHtml("wild")}${renderIconHtml("exotic")}`
+            ? `<span class="disc-gold">${renderIconHtml("gold")}<b>2</b></span>${renderIconHtml("wild")}${renderIconHtml("exotic")}`
             : d.tile.kind === "wild"
-              ? renderIconHtml("wild")
-              : renderIconHtml("exotic");
+              ? `<span class="disc-gold">${renderIconHtml("gold")}<b>2</b></span>${renderIconHtml("wild")}`
+              : `<span class="disc-gold">${renderIconHtml("gold")}<b>2</b></span>${renderIconHtml("exotic")}`;
       discLayer.appendChild(badge);
     });
   }
