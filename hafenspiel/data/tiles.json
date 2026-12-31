@@ -1,90 +1,542 @@
 {
   "startPorts": [
-    { "id": "start_permit", "name": "Kanzleihafen", "kind": "trade", "goldCost": 1, "gain": { "permit": 1 }, "maxTimes": 4, "desc": "Handel: 1 Gold → 1 Genehmigung (max. 4×)" },
-    { "id": "start_wood", "name": "Holzhafen", "kind": "trade", "goldCost": 1, "gain": { "wood": 1 }, "maxTimes": 4, "desc": "Handel: 1 Gold → 1 Holz (max. 4×)" },
-    { "id": "start_wheat", "name": "Kornhafen", "kind": "trade", "goldCost": 1, "gain": { "wheat": 1 }, "maxTimes": 4, "desc": "Handel: 1 Gold → 1 Weizen (max. 4×)" },
-    { "id": "start_stone", "name": "Steinhafen", "kind": "trade", "goldCost": 1, "gain": { "stone": 1 }, "maxTimes": 4, "desc": "Handel: 1 Gold → 1 Stein (max. 4×)" }
+    {
+      "id": "start_permit",
+      "name": "Kanzleihafen",
+      "kind": "trade",
+      "goldCost": 1,
+      "gain": {
+        "permit": 1
+      },
+      "maxTimes": 4,
+      "desc": "Handel: 1 Gold → 1 Genehmigung (max. 4×)"
+    },
+    {
+      "id": "start_wood",
+      "name": "Holzhafen",
+      "kind": "trade",
+      "goldCost": 1,
+      "gain": {
+        "wood": 1
+      },
+      "maxTimes": 4,
+      "desc": "Handel: 1 Gold → 1 Holz (max. 4×)"
+    },
+    {
+      "id": "start_wheat",
+      "name": "Kornhafen",
+      "kind": "trade",
+      "goldCost": 1,
+      "gain": {
+        "wheat": 1
+      },
+      "maxTimes": 4,
+      "desc": "Handel: 1 Gold → 1 Weizen (max. 4×)"
+    },
+    {
+      "id": "start_stone",
+      "name": "Steinhafen",
+      "kind": "trade",
+      "goldCost": 1,
+      "gain": {
+        "stone": 1
+      },
+      "maxTimes": 4,
+      "desc": "Handel: 1 Gold → 1 Stein (max. 4×)"
+    }
   ],
   "tradePorts": [
-    { "id": "tp_reward2", "name": "Kaiserpier", "kind": "instant", "reward": 2, "desc": "Sofort: +2 Belohnungen" },
-    { "id": "tp_bld_sym2", "name": "Forum-Kai", "kind": "endgame_symbol", "symbol": "building", "amount": 2, "desc": "Ende: +2 Gebäude-Symbole" },
-    { "id": "tp_bld_sp2", "name": "Architekten-Kai", "kind": "endgame_sp_per", "per": "building", "sp": 2, "desc": "Ende: +2 SP pro Gebäude-Symbol" },
-    { "id": "tp_shp_sym2", "name": "Flotten-Kai", "kind": "endgame_symbol", "symbol": "ship", "amount": 2, "desc": "Ende: +2 Schiff-Symbole" },
-    { "id": "tp_shp_sp2", "name": "Admirals-Kai", "kind": "endgame_sp_per", "per": "ship", "sp": 2, "desc": "Ende: +2 SP pro Schiff-Symbol" },
-    { "id": "tp_amp_sym2", "name": "Amphoren-Kai", "kind": "endgame_symbol", "symbol": "amphora", "amount": 2, "desc": "Ende: +2 Amphoren" },
-    { "id": "tp_amp_sp2", "name": "Kontor-Kai", "kind": "endgame_sp_per", "per": "amphora", "sp": 2, "desc": "Ende: +2 SP pro Amphore" },
-    { "id": "tp_animals", "name": "Menagerie-Kai", "kind": "endgame_animals", "wild": 1, "exotic": 1, "desc": "Ende: +1 Wildtier & +1 Exotisches Tier" },
-    { "id": "tp_set_sp4", "name": "Sammler-Kai", "kind": "endgame_sp_per", "per": "set", "sp": 4, "desc": "Ende: +4 SP pro Symbol-Set" },
-    { "id": "tp_sea_sp5", "name": "Hochsee-Kai", "kind": "endgame_sp_per", "per": "open_sea_ship", "sp": 5, "desc": "Ende: +5 SP pro Schiff außerhalb der Küste" },
-    { "id": "tp_tr_permit", "name": "Große Kanzlei", "kind": "trade", "goldCost": 2, "gain": { "permit": 3 }, "maxTimes": 4, "desc": "Handel: 2 Gold → 3 Genehmigungen (max. 4×)" },
-    { "id": "tp_tr_wood", "name": "Zedernmarkt", "kind": "trade", "goldCost": 2, "gain": { "wood": 3 }, "maxTimes": 4, "desc": "Handel: 2 Gold → 3 Holz (max. 4×)" },
-    { "id": "tp_tr_wheat", "name": "Getreidebörse", "kind": "trade", "goldCost": 2, "gain": { "wheat": 3 }, "maxTimes": 4, "desc": "Handel: 2 Gold → 3 Weizen (max. 4×)" },
-    { "id": "tp_tr_stone", "name": "Marmorbörse", "kind": "trade", "goldCost": 2, "gain": { "stone": 3 }, "maxTimes": 4, "desc": "Handel: 2 Gold → 3 Steine (max. 4×)" },
-    { "id": "tp_tr_amphora", "name": "Amphorenmarkt", "kind": "trade", "goldCost": 4, "gain": { "amphora": 1 }, "maxTimes": 99, "desc": "Handel: 4 Gold → 1 Amphore (unbegrenzt)" },
-    { "id": "tp_tr_reward", "name": "Senatsbank", "kind": "trade", "goldCost": 4, "gain": { "reward": 1 }, "maxTimes": 99, "desc": "Handel: 4 Gold → 1 Belohnung (unbegrenzt)" }
+    {
+      "id": "tp_reward2",
+      "name": "Kaiserpier",
+      "kind": "instant",
+      "reward": 2,
+      "desc": "Sofort: +2 Belohnungen"
+    },
+    {
+      "id": "tp_bld_sym2",
+      "name": "Forum-Kai",
+      "kind": "endgame_symbol",
+      "symbol": "building",
+      "amount": 2,
+      "desc": "Ende: +2 Gebäude-Symbole"
+    },
+    {
+      "id": "tp_bld_sp2",
+      "name": "Architekten-Kai",
+      "kind": "endgame_sp_per",
+      "per": "building",
+      "sp": 2,
+      "desc": "Ende: +2 SP pro Gebäude-Symbol"
+    },
+    {
+      "id": "tp_shp_sym2",
+      "name": "Flotten-Kai",
+      "kind": "endgame_symbol",
+      "symbol": "ship",
+      "amount": 2,
+      "desc": "Ende: +2 Schiff-Symbole"
+    },
+    {
+      "id": "tp_shp_sp2",
+      "name": "Admirals-Kai",
+      "kind": "endgame_sp_per",
+      "per": "ship",
+      "sp": 2,
+      "desc": "Ende: +2 SP pro Schiff-Symbol"
+    },
+    {
+      "id": "tp_amp_sym2",
+      "name": "Amphoren-Kai",
+      "kind": "endgame_symbol",
+      "symbol": "amphora",
+      "amount": 2,
+      "desc": "Ende: +2 Amphoren"
+    },
+    {
+      "id": "tp_amp_sp2",
+      "name": "Kontor-Kai",
+      "kind": "endgame_sp_per",
+      "per": "amphora",
+      "sp": 2,
+      "desc": "Ende: +2 SP pro Amphore"
+    },
+    {
+      "id": "tp_animals",
+      "name": "Menagerie-Kai",
+      "kind": "endgame_animals",
+      "wild": 1,
+      "exotic": 1,
+      "desc": "Ende: +1 Wildtier & +1 Exotisches Tier"
+    },
+    {
+      "id": "tp_set_sp4",
+      "name": "Sammler-Kai",
+      "kind": "endgame_sp_per",
+      "per": "set",
+      "sp": 4,
+      "desc": "Ende: +4 SP pro Symbol-Set"
+    },
+    {
+      "id": "tp_sea_sp5",
+      "name": "Hochsee-Kai",
+      "kind": "endgame_sp_per",
+      "per": "open_sea_ship",
+      "sp": 5,
+      "desc": "Ende: +5 SP pro Schiff außerhalb der Küste"
+    },
+    {
+      "id": "tp_tr_permit",
+      "name": "Große Kanzlei",
+      "kind": "trade",
+      "goldCost": 2,
+      "gain": {
+        "permit": 3
+      },
+      "maxTimes": 4,
+      "desc": "Handel: 2 Gold → 3 Genehmigungen (max. 4×)"
+    },
+    {
+      "id": "tp_tr_wood",
+      "name": "Zedernmarkt",
+      "kind": "trade",
+      "goldCost": 2,
+      "gain": {
+        "wood": 3
+      },
+      "maxTimes": 4,
+      "desc": "Handel: 2 Gold → 3 Holz (max. 4×)"
+    },
+    {
+      "id": "tp_tr_wheat",
+      "name": "Getreidebörse",
+      "kind": "trade",
+      "goldCost": 2,
+      "gain": {
+        "wheat": 3
+      },
+      "maxTimes": 4,
+      "desc": "Handel: 2 Gold → 3 Weizen (max. 4×)"
+    },
+    {
+      "id": "tp_tr_stone",
+      "name": "Marmorbörse",
+      "kind": "trade",
+      "goldCost": 2,
+      "gain": {
+        "stone": 3
+      },
+      "maxTimes": 4,
+      "desc": "Handel: 2 Gold → 3 Steine (max. 4×)"
+    },
+    {
+      "id": "tp_tr_amphora",
+      "name": "Amphorenmarkt",
+      "kind": "trade",
+      "goldCost": 4,
+      "gain": {
+        "amphora": 1
+      },
+      "maxTimes": 99,
+      "desc": "Handel: 4 Gold → 1 Amphore (unbegrenzt)"
+    },
+    {
+      "id": "tp_tr_reward",
+      "name": "Senatsbank",
+      "kind": "trade",
+      "goldCost": 4,
+      "gain": {
+        "reward": 1
+      },
+      "maxTimes": 99,
+      "desc": "Handel: 4 Gold → 1 Belohnung (unbegrenzt)"
+    }
   ],
   "transits": [
-    { "id": "tr_wood_1", "resource": "wood", "amount": 2, "label": "+2 Holz" },
-    { "id": "tr_wood_2", "resource": "wood", "amount": 2, "label": "+2 Holz" },
-    { "id": "tr_wood_3", "resource": "wood", "amount": 2, "label": "+2 Holz" },
-    { "id": "tr_wheat_1", "resource": "wheat", "amount": 2, "label": "+2 Weizen" },
-    { "id": "tr_wheat_2", "resource": "wheat", "amount": 2, "label": "+2 Weizen" },
-    { "id": "tr_wheat_3", "resource": "wheat", "amount": 2, "label": "+2 Weizen" },
-    { "id": "tr_stone_1", "resource": "stone", "amount": 2, "label": "+2 Stein" },
-    { "id": "tr_stone_2", "resource": "stone", "amount": 2, "label": "+2 Stein" },
-    { "id": "tr_stone_3", "resource": "stone", "amount": 2, "label": "+2 Stein" },
-    { "id": "tr_gold_1", "resource": "gold", "amount": 2, "label": "+2 Gold" },
-    { "id": "tr_gold_2", "resource": "gold", "amount": 2, "label": "+2 Gold" },
-    { "id": "tr_gold_3", "resource": "gold", "amount": 2, "label": "+2 Gold" }
+    {
+      "id": "tr_wood_1",
+      "resource": "wood",
+      "amount": 2,
+      "label": "+2 Holz"
+    },
+    {
+      "id": "tr_wood_2",
+      "resource": "wood",
+      "amount": 2,
+      "label": "+2 Holz"
+    },
+    {
+      "id": "tr_wood_3",
+      "resource": "wood",
+      "amount": 2,
+      "label": "+2 Holz"
+    },
+    {
+      "id": "tr_wheat_1",
+      "resource": "wheat",
+      "amount": 2,
+      "label": "+2 Weizen"
+    },
+    {
+      "id": "tr_wheat_2",
+      "resource": "wheat",
+      "amount": 2,
+      "label": "+2 Weizen"
+    },
+    {
+      "id": "tr_wheat_3",
+      "resource": "wheat",
+      "amount": 2,
+      "label": "+2 Weizen"
+    },
+    {
+      "id": "tr_stone_1",
+      "resource": "stone",
+      "amount": 2,
+      "label": "+2 Stein"
+    },
+    {
+      "id": "tr_stone_2",
+      "resource": "stone",
+      "amount": 2,
+      "label": "+2 Stein"
+    },
+    {
+      "id": "tr_stone_3",
+      "resource": "stone",
+      "amount": 2,
+      "label": "+2 Stein"
+    },
+    {
+      "id": "tr_gold_1",
+      "resource": "gold",
+      "amount": 2,
+      "label": "+2 Gold"
+    },
+    {
+      "id": "tr_gold_2",
+      "resource": "gold",
+      "amount": 2,
+      "label": "+2 Gold"
+    },
+    {
+      "id": "tr_gold_3",
+      "resource": "gold",
+      "amount": 2,
+      "label": "+2 Gold"
+    }
   ],
   "discoveries": {
     "reward": [
-      { "id": "d_rew_1", "kind": "reward", "reward": 1, "gold": 0, "wild": 0, "exotic": 0, "label": "+1 Belohnung" },
-      { "id": "d_rew_2", "kind": "reward", "reward": 1, "gold": 0, "wild": 0, "exotic": 0, "label": "+1 Belohnung" },
-      { "id": "d_rew_3", "kind": "reward", "reward": 1, "gold": 0, "wild": 0, "exotic": 0, "label": "+1 Belohnung" },
-      { "id": "d_rew_4", "kind": "reward", "reward": 1, "gold": 0, "wild": 0, "exotic": 0, "label": "+1 Belohnung" }
+      {
+        "id": "d_rew_1",
+        "kind": "reward",
+        "reward": 1,
+        "gold": 0,
+        "wild": 0,
+        "exotic": 0,
+        "label": "+1 Belohnung"
+      },
+      {
+        "id": "d_rew_2",
+        "kind": "reward",
+        "reward": 1,
+        "gold": 0,
+        "wild": 0,
+        "exotic": 0,
+        "label": "+1 Belohnung"
+      },
+      {
+        "id": "d_rew_3",
+        "kind": "reward",
+        "reward": 1,
+        "gold": 0,
+        "wild": 0,
+        "exotic": 0,
+        "label": "+1 Belohnung"
+      },
+      {
+        "id": "d_rew_4",
+        "kind": "reward",
+        "reward": 1,
+        "gold": 0,
+        "wild": 0,
+        "exotic": 0,
+        "label": "+1 Belohnung"
+      }
     ],
     "wild": [
-      { "id": "d_w_1", "kind": "wild", "reward": 0, "gold": 2, "wild": 1, "exotic": 0, "label": "+2 Gold & Wildtier" },
-      { "id": "d_w_2", "kind": "wild", "reward": 0, "gold": 2, "wild": 1, "exotic": 0, "label": "+2 Gold & Wildtier" },
-      { "id": "d_w_3", "kind": "wild", "reward": 0, "gold": 2, "wild": 1, "exotic": 0, "label": "+2 Gold & Wildtier" },
-      { "id": "d_w_4", "kind": "wild", "reward": 0, "gold": 2, "wild": 1, "exotic": 0, "label": "+2 Gold & Wildtier" },
-      { "id": "d_w_5", "kind": "wild", "reward": 0, "gold": 2, "wild": 1, "exotic": 0, "label": "+2 Gold & Wildtier" },
-      { "id": "d_w_6", "kind": "wild", "reward": 0, "gold": 2, "wild": 1, "exotic": 0, "label": "+2 Gold & Wildtier" }
+      {
+        "id": "d_w_1",
+        "kind": "wild",
+        "reward": 0,
+        "gold": 2,
+        "wild": 1,
+        "exotic": 0,
+        "label": "+2 Gold & Wildtier"
+      },
+      {
+        "id": "d_w_2",
+        "kind": "wild",
+        "reward": 0,
+        "gold": 2,
+        "wild": 1,
+        "exotic": 0,
+        "label": "+2 Gold & Wildtier"
+      },
+      {
+        "id": "d_w_3",
+        "kind": "wild",
+        "reward": 0,
+        "gold": 2,
+        "wild": 1,
+        "exotic": 0,
+        "label": "+2 Gold & Wildtier"
+      },
+      {
+        "id": "d_w_4",
+        "kind": "wild",
+        "reward": 0,
+        "gold": 2,
+        "wild": 1,
+        "exotic": 0,
+        "label": "+2 Gold & Wildtier"
+      },
+      {
+        "id": "d_w_5",
+        "kind": "wild",
+        "reward": 0,
+        "gold": 2,
+        "wild": 1,
+        "exotic": 0,
+        "label": "+2 Gold & Wildtier"
+      },
+      {
+        "id": "d_w_6",
+        "kind": "wild",
+        "reward": 0,
+        "gold": 2,
+        "wild": 1,
+        "exotic": 0,
+        "label": "+2 Gold & Wildtier"
+      }
     ],
     "exotic": [
-      { "id": "d_e_1", "kind": "exotic", "reward": 0, "gold": 2, "wild": 0, "exotic": 1, "label": "+2 Gold & Exot" },
-      { "id": "d_e_2", "kind": "exotic", "reward": 0, "gold": 2, "wild": 0, "exotic": 1, "label": "+2 Gold & Exot" },
-      { "id": "d_e_3", "kind": "exotic", "reward": 0, "gold": 2, "wild": 0, "exotic": 1, "label": "+2 Gold & Exot" },
-      { "id": "d_e_4", "kind": "exotic", "reward": 0, "gold": 2, "wild": 0, "exotic": 1, "label": "+2 Gold & Exot" },
-      { "id": "d_e_5", "kind": "exotic", "reward": 0, "gold": 2, "wild": 0, "exotic": 1, "label": "+2 Gold & Exot" },
-      { "id": "d_e_6", "kind": "exotic", "reward": 0, "gold": 2, "wild": 0, "exotic": 1, "label": "+2 Gold & Exot" }
+      {
+        "id": "d_e_1",
+        "kind": "exotic",
+        "reward": 0,
+        "gold": 2,
+        "wild": 0,
+        "exotic": 1,
+        "label": "+2 Gold & Exot"
+      },
+      {
+        "id": "d_e_2",
+        "kind": "exotic",
+        "reward": 0,
+        "gold": 2,
+        "wild": 0,
+        "exotic": 1,
+        "label": "+2 Gold & Exot"
+      },
+      {
+        "id": "d_e_3",
+        "kind": "exotic",
+        "reward": 0,
+        "gold": 2,
+        "wild": 0,
+        "exotic": 1,
+        "label": "+2 Gold & Exot"
+      },
+      {
+        "id": "d_e_4",
+        "kind": "exotic",
+        "reward": 0,
+        "gold": 2,
+        "wild": 0,
+        "exotic": 1,
+        "label": "+2 Gold & Exot"
+      },
+      {
+        "id": "d_e_5",
+        "kind": "exotic",
+        "reward": 0,
+        "gold": 2,
+        "wild": 0,
+        "exotic": 1,
+        "label": "+2 Gold & Exot"
+      },
+      {
+        "id": "d_e_6",
+        "kind": "exotic",
+        "reward": 0,
+        "gold": 2,
+        "wild": 0,
+        "exotic": 1,
+        "label": "+2 Gold & Exot"
+      }
     ],
     "both": [
-      { "id": "d_b_1", "kind": "both", "reward": 0, "gold": 2, "wild": 1, "exotic": 1, "label": "+2 Gold & beide Tiere" },
-      { "id": "d_b_2", "kind": "both", "reward": 0, "gold": 2, "wild": 1, "exotic": 1, "label": "+2 Gold & beide Tiere" },
-      { "id": "d_b_3", "kind": "both", "reward": 0, "gold": 2, "wild": 1, "exotic": 1, "label": "+2 Gold & beide Tiere" },
-      { "id": "d_b_4", "kind": "both", "reward": 0, "gold": 2, "wild": 1, "exotic": 1, "label": "+2 Gold & beide Tiere" }
+      {
+        "id": "d_b_1",
+        "kind": "both",
+        "reward": 0,
+        "gold": 2,
+        "wild": 1,
+        "exotic": 1,
+        "label": "+2 Gold & beide Tiere"
+      },
+      {
+        "id": "d_b_2",
+        "kind": "both",
+        "reward": 0,
+        "gold": 2,
+        "wild": 1,
+        "exotic": 1,
+        "label": "+2 Gold & beide Tiere"
+      },
+      {
+        "id": "d_b_3",
+        "kind": "both",
+        "reward": 0,
+        "gold": 2,
+        "wild": 1,
+        "exotic": 1,
+        "label": "+2 Gold & beide Tiere"
+      },
+      {
+        "id": "d_b_4",
+        "kind": "both",
+        "reward": 0,
+        "gold": 2,
+        "wild": 1,
+        "exotic": 1,
+        "label": "+2 Gold & beide Tiere"
+      }
     ]
   },
   "destinations": [
-    { "id": "dest_rew", "kind": "instant_reward", "first": 3, "other": 2, "desc": "Sofort: 1. +3 Bel. / Weitere +2 Bel." },
-    { "id": "dest_bld", "kind": "endgame_sp_per", "per": "building", "first": 3, "other": 2, "desc": "Ende: 1. +3 SP / Weitere +2 SP je Gebäude-Symbol" },
-    { "id": "dest_shp", "kind": "endgame_sp_per", "per": "ship", "first": 3, "other": 2, "desc": "Ende: 1. +3 SP / Weitere +2 SP je Schiff-Symbol" },
-    { "id": "dest_amp", "kind": "endgame_sp_per", "per": "amphora", "first": 3, "other": 2, "desc": "Ende: 1. +3 SP / Weitere +2 SP je Amphore" }
+    {
+      "id": "dest_rew",
+      "kind": "instant_reward",
+      "first": 3,
+      "other": 2,
+      "desc": "Sofort: 1. +3 Bel. / Weitere +2 Bel."
+    },
+    {
+      "id": "dest_bld",
+      "kind": "endgame_sp_per",
+      "per": "building",
+      "first": 3,
+      "other": 2,
+      "desc": "Ende: 1. +3 SP / Weitere +2 SP je Gebäude-Symbol"
+    },
+    {
+      "id": "dest_shp",
+      "kind": "endgame_sp_per",
+      "per": "ship",
+      "first": 3,
+      "other": 2,
+      "desc": "Ende: 1. +3 SP / Weitere +2 SP je Schiff-Symbol"
+    },
+    {
+      "id": "dest_amp",
+      "kind": "endgame_sp_per",
+      "per": "amphora",
+      "first": 3,
+      "other": 2,
+      "desc": "Ende: 1. +3 SP / Weitere +2 SP je Amphore"
+    }
   ],
   "honors": [
-    { "id": "honor_buildings", "name": "Baumeister Roms", "condition": "buildings_track", "threshold": 4, "sp": 12, "desc": "≥4 Gebäude-Symbole auf deiner Bauleiste (4 Gold → 12 SP)" },
-    { "id": "honor_ships", "name": "Herr der Flotte", "condition": "ships_track", "threshold": 4, "sp": 12, "desc": "≥4 Schiff-Symbole auf deiner Schiffbauleiste (4 Gold → 12 SP)" },
-    { "id": "honor_voyage", "name": "Fernhändler", "condition": "open_sea_ships", "threshold": 2, "sp": 12, "desc": "≥2 eigene Schiffe außerhalb des Küstenbereichs (4 Gold → 12 SP)" },
-    { "id": "honor_amphorae", "name": "Versorger Roms", "condition": "amphorae", "threshold": 4, "sp": 12, "desc": "≥4 Amphoren im eigenen Bestand (4 Gold → 12 SP)" },
-    { "id": "honor_reward", "name": "Günstling des Kaisers", "condition": "reward_level", "threshold": 5, "sp": 12, "desc": "Belohnungsmarker auf Feld 5 oder höher (4 Gold → 12 SP)" }
+    {
+      "id": "honor_buildings",
+      "name": "Baumeister Roms",
+      "condition": "buildings_track",
+      "threshold": 4,
+      "sp": 12,
+      "desc": "≥4 Gebäude-Symbole auf deiner Bauleiste (4 Gold → 12 SP)"
+    },
+    {
+      "id": "honor_ships",
+      "name": "Herr der Flotte",
+      "condition": "ships_track",
+      "threshold": 4,
+      "sp": 12,
+      "desc": "≥4 Schiff-Symbole auf deiner Schiffbauleiste (4 Gold → 12 SP)"
+    },
+    {
+      "id": "honor_voyage",
+      "name": "Fernhändler",
+      "condition": "open_sea_ships",
+      "threshold": 2,
+      "sp": 12,
+      "desc": "≥2 eigene Schiffe außerhalb des Küstenbereichs (4 Gold → 12 SP)"
+    },
+    {
+      "id": "honor_amphorae",
+      "name": "Versorger Roms",
+      "condition": "amphorae",
+      "threshold": 4,
+      "sp": 12,
+      "desc": "≥4 Amphoren im eigenen Bestand (4 Gold → 12 SP)"
+    },
+    {
+      "id": "honor_reward",
+      "name": "Günstling des Kaisers",
+      "condition": "reward_level",
+      "threshold": 5,
+      "sp": 12,
+      "desc": "Belohnungsmarker auf Feld 5 oder höher (4 Gold → 12 SP)"
+    }
   ],
   "startingPlacements": [
     { "id": "sp_card_1", "sectors": [1, 2, 4], "label": "Schiffbau · Aufträge · Handel" },
     { "id": "sp_card_2", "sectors": [0, 4, 5], "label": "Bewegung · Handel · Verwaltung" },
     { "id": "sp_card_3", "sectors": [1, 4, 5], "label": "Schiffbau · Handel · Verwaltung" },
     { "id": "sp_card_4", "sectors": [2, 4, 5], "label": "Aufträge · Handel · Verwaltung" },
-    { "id": "sp_card_5", "sectors": [0, 2, 4], "label": "Bewegung · Aufträge · Handel" }
+    { "id": "sp_card_5", "sectors": [0, 2, 4], "label": "Bewegung · Aufträge · Handel" },
+    { "id": "sp_card_6", "sectors": [0, 1, 4], "label": "Bewegung · Schiffbau · Handel" }
   ]
 }
