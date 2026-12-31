@@ -46,6 +46,16 @@ export function renderSvgResInner(key) {
     return `<path d="M9 15.5 C4.5 13.5 3.5 8.5 6.5 3.5 C7 7 7.8 9.5 9 11.5 C10.2 9.5 11 7 11.5 3.5 C14.5 8.5 13.5 13.5 9 15.5 Z" fill="#22c55e" stroke="#bbf7d0" stroke-width="1.1"/>
       <circle cx="9" cy="4.5" r="2" fill="#facc15"/>`;
   }
+  if (key === "noble_green") {
+    return `<circle cx="9" cy="5.5" r="3" fill="#4ade80" stroke="#dcfce7" stroke-width="1"/>
+      <path d="M4.2 13.2 C4.6 10.2 6.4 9.2 9 9.2 C11.6 9.2 13.4 10.2 13.8 13.2 Z" fill="#16a34a" stroke="#bbf7d0" stroke-width="1"/>
+      <rect x="5.5" y="13.2" width="7" height="2.4" rx="0.8" fill="#14532d" stroke="#86efac" stroke-width="0.9"/>`;
+  }
+  if (key === "noble_purple") {
+    return `<circle cx="9" cy="5.5" r="3" fill="#c084fc" stroke="#f3e8ff" stroke-width="1"/>
+      <path d="M4.2 13.2 C4.6 10.2 6.4 9.2 9 9.2 C11.6 9.2 13.4 10.2 13.8 13.2 Z" fill="#9333ea" stroke="#e9d5ff" stroke-width="1"/>
+      <rect x="5.5" y="13.2" width="7" height="2.4" rx="0.8" fill="#4c1d95" stroke="#d8b4fe" stroke-width="0.9"/>`;
+  }
   // Verwaltung / Tempel
   return `<polygon points="2.5,7 9,2.5 15.5,7" fill="#c084fc" stroke="#f3e8ff" stroke-width="1"/>
     <rect x="4" y="7" width="2" height="6.5" fill="#e9d5ff"/>
@@ -94,8 +104,8 @@ export const ICON_GLOSSARY = [
     { icon: "🏆", name: "Zielfeld", desc: "Sarmatia, Armenia, Parthia & India – 1. Ankunft erhält den höheren, weitere den unteren Bonus." },
     { icon: "🦁", name: "Wildtier (Entdeckung)", desc: "Sofort +2 Gold & 1 Wildtier-Symbol für 12-SP-Sets." },
     { icon: "🦜", name: "Exotisches Tier (Entdeckung)", desc: "Sofort +2 Gold & 1 Exot-Symbol für 12-SP-Sets." },
-    { icon: "🟢", name: "Grüner Adliger (Patrizier)", desc: "Auf Auftragskarten – Teil eines 4er-Sets (🦁 + 🦜 + 🟢 + 🟣 = 12 SP)." },
-    { icon: "🟣", name: "Lila Adliger (Senator)", desc: "Auf Auftragskarten – Teil eines 4er-Sets (🦁 + 🦜 + 🟢 + 🟣 = 12 SP)." },
+    { iconHtml: renderIconHtml("noble_green"), name: "Grüner Adliger (Büste)", desc: "Auf Auftragskarten – Teil eines 4er-Sets (🦁 + 🦜 + Grüne Büste + Lila Büste = 12 SP)." },
+    { iconHtml: renderIconHtml("noble_purple"), name: "Lila Adliger (Büste)", desc: "Auf Auftragskarten – Teil eines 4er-Sets (🦁 + 🦜 + Grüne Büste + Lila Büste = 12 SP)." },
     { icon: "🏅", name: "Ehrenkarte", desc: "In Aktion E für 4 Gold kaufbar, sobald die Bedingung erfüllt ist (12 SP am Spielende)." },
   ]},
 ];

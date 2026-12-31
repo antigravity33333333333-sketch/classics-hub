@@ -339,7 +339,7 @@ function renderAll() {
   $("self-sp").textContent = `★ ${score.total} SP`;
   $("self-reward").textContent = `🌿 Bel. ${vp.rewardLevel}`;
   $("self-amphora").textContent = `🏺 ${vp.amphorae}`;
-  $("self-sets").textContent = `🐾 ${score.wild}/${score.exotic} · 🎭 ${score.nobleGreen}/${score.noblePurple} (${score.sets} Set${score.sets === 1 ? "" : "s"})`;
+  $("self-sets").innerHTML = `🐾 ${score.wild}/${score.exotic} · ${renderIconHtml("noble_green")}${score.nobleGreen} ${renderIconHtml("noble_purple")}${score.noblePurple} (${score.sets} Set${score.sets === 1 ? "" : "s"})`;
   $("self-resources").innerHTML = ["permit", "wood", "wheat", "stone", "gold"]
     .map((k) => renderResPill(k, vp.resources[k]))
     .join("");
@@ -975,10 +975,11 @@ function renderOrderRow(viewIdx, localTurn) {
       const rewKey = Object.keys(o.reward || {})[0] || "gold";
       const rewVal = o.reward?.[rewKey] ?? 0;
       const extraEntry = o.extraCost ? Object.entries(o.extraCost)[0] : null;
+      const rewardIconsHtml = Array.from({ length: rewVal }, () => renderIconHtml(rewKey)).join("");
 
-      const nobleTags = [
-        ...(o.nobles.green ? Array.from({ length: o.nobles.green }, () => `<span class="ord-noble-tag is-green" title="Grüner Adliger (12-SP-Set)">🟢</span>`) : []),
-        ...(o.nobles.purple ? Array.from({ length: o.nobles.purple }, () => `<span class="ord-noble-tag is-purple" title="Lila Adliger (12-SP-Set)">🟣</span>`) : []),
+      const nobleBusts = [
+        ...(o.nobles.green ? Array.from({ length: o.nobles.green }, () => `<span class="ord-bust-pill is-green" title="Grüner Adliger (12-SP-Set)">${renderIconHtml("noble_green")}</span>`) : []),
+        ...(o.nobles.purple ? Array.from({ length: o.nobles.purple }, () => `<span class="ord-bust-pill is-purple" title="Lila Adliger (12-SP-Set)">${renderIconHtml("noble_purple")}</span>`) : []),
       ].join("");
 
       return `<article class="order-card ord-theme-${rewKey}${canBase ? " can-fulfill" : ""}">
@@ -998,14 +999,14 @@ function renderOrderRow(viewIdx, localTurn) {
               ? `<span class="ord-cost-pill is-bonus" title="Optionale Zusatzkosten für +${o.bonusAmphora} Amphore">+${renderIconHtml(extraEntry[0])}<strong>${extraEntry[1]}</strong></span>`
               : ""}
           </div>
-          <div class="ord-noble-ribbon">${nobleTags}</div>
+          <div class="ord-center-reward" title="Sofort-Belohnung: ${rewVal}× ${resLabel(rewKey)}">
+            ${rewardIconsHtml}
+          </div>
         </div>
 
         <div class="ord-body">
           <div class="ord-accent ord-bar-${rewKey}"></div>
-          <div class="ord-effect-row">
-            <span class="ord-effect-pill" title="Sofort-Belohnung: +${rewVal} ${resLabel(rewKey)}">${renderIconHtml(rewKey)} <strong>+${rewVal}</strong></span>
-          </div>
+          <div class="ord-busts-row">${nobleBusts}</div>
           ${inOrders
             ? `<div class="order-actions">
                 <button type="button" class="btn btn-sm btn-primary" data-ord="${o.id}" data-bonus="0" ${!canBase ? "disabled" : ""}>Erfüllen</button>
