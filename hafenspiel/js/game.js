@@ -527,14 +527,18 @@ function renderMap(viewIdx, localTurn) {
   const nodes = app.catalog.board.map.nodes;
   const nodesById = app.catalog.nodesById;
 
-  // 1. SVG-Linien
-  const lines = [];
+  // 1. SVG-Linien (Seewege + gestrichelte Küstenbereich-Grenze auf 1600x900)
+  const lines = [
+    `<path d="M 485 170 Q 465 460 390 830" fill="none" stroke="rgba(255,250,235,0.72)" stroke-width="4" stroke-dasharray="12 10"/>`,
+    `<text x="372" y="846" text-anchor="end" fill="rgba(255,250,235,0.78)" font-size="18" font-family="Georgia, serif" font-weight="700" letter-spacing="2">KÜSTENBEREICH</text>`,
+  ];
   for (const n of nodes) {
     for (const nextId of n.next || []) {
       const target = nodesById[nextId];
       if (!target) continue;
       lines.push(
-        `<line x1="${n.x * 10}" y1="${n.y * 5.8}" x2="${target.x * 10}" y2="${target.y * 5.8}" stroke="rgba(254,243,199,0.58)" stroke-width="2.6" stroke-linecap="round"/>`
+        `<line x1="${n.x * 16}" y1="${n.y * 9}" x2="${target.x * 16}" y2="${target.y * 9}" stroke="rgba(18,38,48,0.45)" stroke-width="6.5" stroke-linecap="round"/>`,
+        `<line x1="${n.x * 16}" y1="${n.y * 9}" x2="${target.x * 16}" y2="${target.y * 9}" stroke="rgba(255,248,225,0.88)" stroke-width="3.2" stroke-linecap="round"/>`
       );
     }
   }
