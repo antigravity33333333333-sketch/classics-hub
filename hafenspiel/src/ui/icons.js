@@ -20,13 +20,14 @@ export function renderSvgResInner(key) {
       <line x1="5" y1="10.5" x2="10" y2="10.5" stroke="#78350f" stroke-width="1" stroke-linecap="round"/>`;
   }
   if (key === "wheat") {
-    return `<path d="M9 16 L9 2.5" stroke="#eab308" stroke-width="1.7" stroke-linecap="round"/>
-      <ellipse cx="6.2" cy="5.5" rx="2" ry="1.1" transform="rotate(-32 6.2 5.5)" fill="#fde047"/>
-      <ellipse cx="11.8" cy="5.5" rx="2" ry="1.1" transform="rotate(32 11.8 5.5)" fill="#fde047"/>
-      <ellipse cx="6" cy="9" rx="2.1" ry="1.1" transform="rotate(-32 6 9)" fill="#facc15"/>
-      <ellipse cx="12" cy="9" rx="2.1" ry="1.1" transform="rotate(32 12 9)" fill="#facc15"/>
-      <ellipse cx="6.3" cy="12.5" rx="2" ry="1.1" transform="rotate(-32 6.3 12.5)" fill="#eab308"/>
-      <ellipse cx="11.7" cy="12.5" rx="2" ry="1.1" transform="rotate(32 11.7 12.5)" fill="#eab308"/>`;
+    return `<path d="M9 16.2 L9 2.2" stroke="#2b1803" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M9 16 L9 2.5" stroke="#eab308" stroke-width="1.3" stroke-linecap="round"/>
+      <ellipse cx="6" cy="5.4" rx="2.2" ry="1.2" transform="rotate(-32 6 5.4)" fill="#fde047" stroke="#2b1803" stroke-width="0.85"/>
+      <ellipse cx="12" cy="5.4" rx="2.2" ry="1.2" transform="rotate(32 12 5.4)" fill="#fde047" stroke="#2b1803" stroke-width="0.85"/>
+      <ellipse cx="5.8" cy="9" rx="2.3" ry="1.25" transform="rotate(-32 5.8 9)" fill="#facc15" stroke="#2b1803" stroke-width="0.85"/>
+      <ellipse cx="12.2" cy="9" rx="2.3" ry="1.25" transform="rotate(32 12.2 9)" fill="#facc15" stroke="#2b1803" stroke-width="0.85"/>
+      <ellipse cx="6.1" cy="12.6" rx="2.2" ry="1.2" transform="rotate(-32 6.1 12.6)" fill="#eab308" stroke="#2b1803" stroke-width="0.85"/>
+      <ellipse cx="11.9" cy="12.6" rx="2.2" ry="1.2" transform="rotate(32 11.9 12.6)" fill="#eab308" stroke="#2b1803" stroke-width="0.85"/>`;
   }
   if (key === "stone") {
     return `<polygon points="2.5,12 5.5,4.5 13.5,4.5 15.8,10.5 12,14.8 3.5,14.8" fill="#94a3b8" stroke="#e2e8f0" stroke-width="1.2" stroke-linejoin="round"/>

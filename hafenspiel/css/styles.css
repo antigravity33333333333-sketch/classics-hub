@@ -252,7 +252,7 @@ body {
   border-color: #78350f;
 }
 .map-node.kind-transit {
-  background: linear-gradient(180deg, #1b4657 0%, #0f2b38 100%);
+  background: linear-gradient(180deg, rgba(245, 226, 184, 0.94) 0%, rgba(214, 178, 118, 0.94) 100%);
   border: none;
   border-radius: 0;
   width: 72px;
@@ -261,10 +261,10 @@ body {
   padding: 5px;
   justify-content: center;
   clip-path: polygon(25% 4%, 75% 4%, 98% 50%, 75% 96%, 25% 96%, 2% 50%);
-  filter: drop-shadow(0 0 2px rgba(254, 240, 138, 0.92)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 0 1.8px rgba(92, 56, 18, 0.95)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.42));
 }
 .map-node.kind-transit.can-move-target {
-  background: linear-gradient(180deg, #16a34a 0%, #14532d 100%);
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
   filter: drop-shadow(0 0 4px #4ade80) drop-shadow(0 0 12px rgba(74, 222, 128, 0.9));
 }
 .transit-hex-icons {
@@ -277,6 +277,7 @@ body {
   width: 24px;
   height: 24px;
   vertical-align: middle;
+  filter: drop-shadow(0 1px 1.2px rgba(0, 0, 0, 0.45));
 }
 .map-node.kind-destination {
   background: transparent;
