@@ -67,7 +67,8 @@
       </div>
 
       <div class="topbar-actions">
-        <button id="btn-glossary" type="button" class="btn btn-ghost btn-sm" title="Spielregeln & Symbole">📖 Regeln</button>
+        <button id="btn-icon-glossary" type="button" class="btn btn-ghost btn-sm" title="Alle Symbole & Icons erklärt">🔎 Icon-Glossar</button>
+        <button id="btn-glossary" type="button" class="btn btn-ghost btn-sm" title="Spielregeln im Überblick">📖 Regeln</button>
         <button id="btn-toggle-sound" type="button" class="btn btn-ghost btn-sm" title="Sound an/aus">🔊</button>
         <button id="btn-toggle-log" type="button" class="btn btn-ghost btn-sm" hidden>Verlauf</button>
         <button id="btn-new-game" type="button" class="btn btn-ghost btn-sm" hidden>Neues Spiel</button>
@@ -217,11 +218,11 @@
       <!-- Aktionskontext-Leiste (für aktive Aktion A–F mit Direkt-Steuerung) -->
       <section id="action-panel" class="panel action-panel" hidden></section>
 
-      <!-- Persönlicher Ostia-Hafenplan (Mancala) + Leisten + Bauplätze -->
+      <!-- Persönlicher Ostia-Hafenplan (Großes 6-Eck inkl. Bauplätzen) + Leisten -->
       <section class="harbor-grid">
         <div class="panel harbor-wheel-panel">
           <div class="panel-head-row">
-            <h3 class="panel-title">Ostia-Hafenplan (Mancala)</h3>
+            <h3 class="panel-title">Ostia-Hafenplan (Mancala &amp; 8 Bauplätze)</h3>
             <label id="ship-order-wrap" class="ship-order-toggle" title="Reihenfolge, falls Corbitae und Pontos im selben Abschnitt liegen">
               <span>Verteilung:</span>
               <select id="ship-order-select">
@@ -236,10 +237,7 @@
         <div class="panel tracks-panel">
           <h3 class="panel-title">Bau- &amp; Schiffbauleiste</h3>
           <div id="player-tracks" class="player-tracks"></div>
-        </div>
-
-        <div class="panel plots-panel">
-          <h3 class="panel-title">Bauplätze (Ostia)</h3>
+          <h4 class="plots-legend-title">Bauplätze-Übersicht</h4>
           <div id="player-plots" class="player-plots"></div>
         </div>
       </section>

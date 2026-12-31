@@ -318,13 +318,14 @@ body {
 }
 .action-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-/* Harbor Grid: Mancala + Tracks + Plots */
+/* Harbor Grid: Großes 6-Eck (inkl. 8 Bauplätzen) + Leisten */
 .harbor-grid {
   display: grid;
-  grid-template-columns: 1.25fr 0.95fr 1fr;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.95fr);
+  gap: 14px;
+  align-items: start;
 }
-@media (max-width: 1120px) {
+@media (max-width: 1080px) {
   .harbor-grid { grid-template-columns: 1fr; }
 }
 
@@ -333,16 +334,23 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 .hex-harbor-svg {
   width: 100%;
-  max-width: 440px;
+  max-width: 680px;
   height: auto;
   display: block;
-  border-radius: 14px;
-  border: 1.5px solid rgba(250, 204, 21, 0.35);
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55);
+  border-radius: 16px;
+  border: 2px solid rgba(250, 204, 21, 0.42);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6);
+}
+.plots-legend-title {
+  margin: 14px 0 8px;
+  font-size: 0.86rem;
+  color: var(--gold-bright);
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
 }
 .hex-wedge { transition: filter 0.14s ease, opacity 0.14s ease; }
 .hex-wedge.clickable { cursor: pointer; }
@@ -568,3 +576,19 @@ body {
   z-index: 120; box-shadow: 0 12px 30px rgba(0,0,0,0.5);
 }
 .toast[hidden] { display: none; }
+
+/* Icon-Glossar */
+.glossary-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.glossary-group-title {
+  margin: 0; font-size: 0.86rem; color: var(--gold-bright);
+  border-bottom: 1px solid var(--border); padding-bottom: 4px;
+}
+.glossary-list { display: grid; gap: 6px; }
+.glossary-item {
+  display: grid; grid-template-columns: 38px 1fr; gap: 10px; align-items: start;
+  padding: 7px 9px; border-radius: 10px; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--border);
+}
+.glossary-ico {
+  font-size: 1.25rem; text-align: center; line-height: 1.2;
+  background: rgba(255, 255, 255, 0.06); border-radius: 8px; padding: 4px 2px;
+}
