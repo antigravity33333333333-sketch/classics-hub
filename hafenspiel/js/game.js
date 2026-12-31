@@ -39,10 +39,101 @@ const app = {
 // ── Initialisierung ──────────────────────────────────────────────────────────
 async function init() {
   app.catalog = await loadCatalog("./data");
+  initHoverTooltips();
   setupControls();
   renderLocalSeats();
   setupMultiplayer();
   updateSoundButton();
+}
+
+function initHoverTooltips() {
+  const tipEl = document.createElement("div");
+  tipEl.className = "ev-hover-tooltip";
+  tipEl.hidden = true;
+  const tipTitle = document.createElement("strong");
+  tipTitle.className = "ev-hover-tip-title";
+  const tipSub = document.createElement("div");
+  tipSub.className = "ev-hover-tip-sub";
+  const tipBody = document.createElement("p");
+  tipBody.className = "ev-hover-tip-body";
+  tipEl.append(tipTitle, tipSub, tipBody);
+  document.body.appendChild(tipEl);
+
+  let activeTarget = null;
+  function hideTip() {
+    activeTarget = null;
+    tipEl.hidden = true;
+  }
+  function positionTip(clientX, clientY) {
+    const pad = 14;
+    const rect = tipEl.getBoundingClientRect();
+    let left = clientX + pad;
+    let top = clientY + pad;
+    if (left + rect.width > window.innerWidth - 10) {
+      left = Math.max(10, clientX - rect.width - pad);
+    }
+    if (top + rect.height > window.innerHeight - 10) {
+      top = Math.max(10, clientY - rect.height - pad);
+    }
+    tipEl.style.left = `${left}px`;
+    tipEl.style.top = `${top}px`;
+  }
+
+  document.addEventListener("pointermove", (e) => {
+    const stack = document.elementsFromPoint(e.clientX, e.clientY);
+    let found = null;
+    let titleText = "";
+    let subText = "";
+    let bodyText = "";
+
+    for (const node of stack) {
+      if (!(node instanceof Element)) continue;
+      const dtBody = node.getAttribute("data-tip-body");
+      if (dtBody) {
+        found = node;
+        titleText = node.getAttribute("data-tip-title") || "";
+        subText = node.getAttribute("data-tip-sub") || "";
+        bodyText = dtBody;
+        break;
+      }
+      const nativeTitle = node.getAttribute("title");
+      if (nativeTitle) {
+        // Native Browser-Tooltip einmalig in data-tip umwandeln, damit kein Doppel-Tooltip erscheint
+        const parts = nativeTitle.split(": ");
+        if (parts.length >= 2) {
+          node.setAttribute("data-tip-title", parts[0]);
+          node.setAttribute("data-tip-body", parts.slice(1).join(": "));
+        } else {
+          node.setAttribute("data-tip-body", nativeTitle);
+        }
+        node.removeAttribute("title");
+        found = node;
+        titleText = node.getAttribute("data-tip-title") || "";
+        subText = node.getAttribute("data-tip-sub") || "";
+        bodyText = node.getAttribute("data-tip-body") || "";
+        break;
+      }
+    }
+
+    if (!found || !bodyText) {
+      if (activeTarget) hideTip();
+      return;
+    }
+    if (found !== activeTarget) {
+      activeTarget = found;
+      tipTitle.textContent = titleText;
+      tipTitle.hidden = !titleText;
+      tipSub.textContent = subText;
+      tipSub.hidden = !subText;
+      tipBody.textContent = bodyText;
+      tipEl.hidden = false;
+    }
+    positionTip(e.clientX, e.clientY);
+  });
+
+  document.addEventListener("pointerdown", hideTip);
+  window.addEventListener("scroll", hideTip, true);
+  window.addEventListener("blur", hideTip);
 }
 
 function showToast(msg) {
@@ -912,8 +1003,7 @@ function renderMancalaWheel(viewIdx, localTurn) {
     const built = p.builtPlots.includes(pl.id);
     const [ax, ay] = pos.anchor;
     plotsSvg += `
-      <g class="hex-plot${built ? " built" : ""}">
-        <title>${pl.name}: ${pl.desc}</title>
+      <g class="hex-plot${built ? " built" : ""}" data-tip-title="${escapeHtml(pl.name)}" data-tip-sub="${built ? "Bebaut (Aktiv)" : "Freier Bauplatz (Aktion D)"}" data-tip-body="${escapeHtml(pl.desc)}">
         <line x1="${pos.x}" y1="${pos.y}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}"
           stroke="${built ? "#facc15" : pos.isBorder ? "rgba(96, 165, 250, 0.7)" : "rgba(254, 243, 199, 0.45)"}"
           stroke-width="${pos.isBorder ? 2.4 : 1.6}" stroke-dasharray="${built ? "none" : "5 4"}"/>

@@ -729,6 +729,42 @@ body {
 }
 .toast[hidden] { display: none; }
 
+/* Einheitlicher schwebender Eichental-Hover-Tooltip für alle Felder, Bauplätze & Karten */
+.ev-hover-tooltip {
+  position: fixed;
+  z-index: 140;
+  max-width: min(310px, 86vw);
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: rgba(20, 14, 9, 0.96);
+  border: 1.5px solid rgba(212, 175, 55, 0.82);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.78), inset 0 0 0 1px rgba(254, 240, 138, 0.16);
+  color: #f5ebd5;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  text-align: left;
+  pointer-events: none;
+}
+.ev-hover-tip-title {
+  display: block;
+  font-family: Georgia, "Palatino Linotype", serif;
+  color: var(--gold-bright);
+  font-size: 0.88rem;
+  margin-bottom: 2px;
+}
+.ev-hover-tip-sub {
+  font-size: 0.67rem;
+  font-weight: 700;
+  color: #cbb893;
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+}
+.ev-hover-tip-body {
+  margin: 0;
+  color: #f5ebd5;
+}
+
 /* Icon-Glossar */
 .glossary-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
 .glossary-group-title {
