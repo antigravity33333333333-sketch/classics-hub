@@ -364,7 +364,6 @@ function renderAll() {
   renderActionPanel(viewIdx, localTurn);
   renderMancalaWheel(viewIdx, localTurn);
   renderTracks(viewIdx);
-  renderPlots(viewIdx);
   renderOrderRow(viewIdx, localTurn);
   renderHonorsRow(viewIdx, localTurn);
   renderOpponents();
@@ -941,19 +940,6 @@ function renderTracks(viewIdx) {
         .join("")}
     </div>
   `;
-}
-
-function renderPlots(viewIdx) {
-  const p = app.state.players[viewIdx];
-  $("player-plots").innerHTML = app.catalog.board.buildingPlots
-    .map((pl) => {
-      const built = p.builtPlots.includes(pl.id);
-      return `<div class="plot-card${built ? " built" : ""}" title="${pl.desc}">
-        <strong>${built ? "🏛️ " : ""}${pl.name}</strong>
-        <span>${pl.short}</span>
-      </div>`;
-    })
-    .join("");
 }
 
 function renderOrderRow(viewIdx, localTurn) {
