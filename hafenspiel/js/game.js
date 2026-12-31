@@ -528,10 +528,10 @@ function renderMap(viewIdx, localTurn) {
   const nodes = app.catalog.board.map.nodes;
   const nodesById = app.catalog.nodesById;
 
-  // 1. SVG-Linien (Seewege + gestrichelte Küstenbereich-Grenze auf 1600x900)
+  // 1. SVG-Linien (Seewege + gestrichelte Küstenbereich-Grenze nach dem jeweils 1. Transit auf 1600x900)
   const lines = [
-    `<path d="M 485 170 Q 465 460 390 830" fill="none" stroke="rgba(255,250,235,0.72)" stroke-width="4" stroke-dasharray="12 10"/>`,
-    `<text x="372" y="846" text-anchor="end" fill="rgba(255,250,235,0.78)" font-size="18" font-family="Georgia, serif" font-weight="700" letter-spacing="2">KÜSTENBEREICH</text>`,
+    `<path d="M 605 140 Q 615 480 555 835" fill="none" stroke="rgba(255,250,235,0.78)" stroke-width="4" stroke-dasharray="12 10"/>`,
+    `<text x="535" y="852" text-anchor="end" fill="rgba(255,250,235,0.82)" font-size="18" font-family="Georgia, serif" font-weight="700" letter-spacing="2">KÜSTENBEREICH</text>`,
   ];
   for (const n of nodes) {
     for (const nextId of n.next || []) {
