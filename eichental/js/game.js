@@ -7,8 +7,6 @@
 import { createBrowserAiManager } from "../src/ai/browserTrainer.js";
 import { createLinearTdBot } from "../src/ai/linearTdBot.js";
 import { createLookaheadBot } from "../src/ai/lookaheadBot.js";
-import { createHeuristicBot } from "../src/bots/heuristicBot.js";
-import { createRandomBot } from "../src/bots/randomBot.js";
 import { BASIC_LOCATIONS, JOURNEY_LOCATIONS } from "../src/engine/board.js";
 import { loadCatalogFromUrls } from "../src/engine/catalog.js";
 import { applyAction, createGame } from "../src/engine/engine.js";
@@ -3368,8 +3366,6 @@ function initBrowserApp() {
         ["hard", "Bot: Schwer (AlphaZero v8 · MCTS + Policy/Value)"],
         ["medium", "Bot: Mittel (KI v6 · 2-Ply + MLP)"],
         ["easy", "Bot: Leicht (KI v4 · Linear)"],
-        ["heuristic", "Bot: Einsteiger (Heuristik)"],
-        ["random", "Bot: Zufall"],
       ]) {
         const opt = make("option", "", label);
         opt.value = val;
@@ -3466,15 +3462,11 @@ function initBrowserApp() {
               maxPly2: 7,
               seed: app.gameSeed,
             })
-            : s.controller === "easy"
-              ? (() => {
-                const lin = createLinearTdBot({ id: `v4-easy#${idx}`, epsilon: 0, recordTrajectory: false });
-                if (app.linearModel) lin.importModel(app.linearModel);
-                return lin;
-              })()
-              : s.controller === "random"
-                ? createRandomBot({ id: `random#${idx}`, seed: app.gameSeed })
-                : createHeuristicBot({ id: `heuristic#${idx}`, seed: app.gameSeed });
+            : (() => {
+              const lin = createLinearTdBot({ id: `v4-easy#${idx}`, epsilon: 0, recordTrajectory: false });
+              if (app.linearModel) lin.importModel(app.linearModel);
+              return lin;
+            })();
       b.reset?.(idx, app.gameSeed);
       return b;
     });
