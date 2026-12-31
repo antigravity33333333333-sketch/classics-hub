@@ -318,14 +318,14 @@ body {
 }
 .action-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-/* Harbor Grid: Großes 6-Eck (inkl. 8 Bauplätzen) + Leisten */
+/* Harbor Grid: Breites 4:3-6-Eck (inkl. 8 Original-Bauplätzen) + Leisten */
 .harbor-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.95fr);
+  grid-template-columns: minmax(0, 1.8fr) minmax(290px, 0.9fr);
   gap: 14px;
   align-items: start;
 }
-@media (max-width: 1080px) {
+@media (max-width: 1120px) {
   .harbor-grid { grid-template-columns: 1fr; }
 }
 
@@ -338,7 +338,7 @@ body {
 }
 .hex-harbor-svg {
   width: 100%;
-  max-width: 680px;
+  max-width: 860px;
   height: auto;
   display: block;
   border-radius: 16px;

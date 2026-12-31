@@ -740,10 +740,10 @@ function renderMancalaWheel(viewIdx, localTurn) {
   const canSelect = localTurn && st.phase === "select_sector";
   const wrap = $("mancala-wheel");
 
-  const cx = 300;
+  const cx = 400;
   const cy = 300;
-  const rSea = 166;
-  const rHub = 54;
+  const rSea = 222;
+  const rHub = 58;
 
   const pt = (r, deg) => {
     const rad = (deg * Math.PI) / 180;
@@ -773,9 +773,9 @@ function renderMancalaWheel(viewIdx, localTurn) {
 
     const seaPts = `${hx1.toFixed(1)},${hy1.toFixed(1)} ${sx1.toFixed(1)},${sy1.toFixed(1)} ${sx2.toFixed(1)},${sy2.toFixed(1)} ${hx2.toFixed(1)},${hy2.toFixed(1)}`;
 
-    // Kai-Label direkt am Rand des Hafenbeckens, Schiffe mitten im Wasser
-    const [dx, dy] = pt(196, aMid);
-    const [wx, wy] = pt(112, aMid);
+    // Kai-Label direkt am Beckenrand, Schiffe im Wasser
+    const [dx, dy] = pt(200, aMid);
+    const [wx, wy] = pt(124, aMid);
 
     const shipTypes = [
       ...Array.from({ length: sec.ponto }, () => "ponto"),
@@ -787,25 +787,25 @@ function renderMancalaWheel(viewIdx, localTurn) {
       const cols = Math.min(3, maxDraw);
       const row = Math.floor(k / 3);
       const colIdx = k % 3;
-      const sx = wx + (colIdx - (cols - 1) / 2) * 23;
-      const sy = wy + (row - (maxDraw > 3 ? 0.5 : 0)) * 20 - 5;
+      const sx = wx + (colIdx - (cols - 1) / 2) * 26;
+      const sy = wy + (row - (maxDraw > 3 ? 0.5 : 0)) * 22 - 6;
       if (shipTypes[k] === "ponto") {
-        shipsSvg += `<g transform="translate(${(sx - 13).toFixed(1)},${(sy - 10).toFixed(1)})" filter="url(#shipShadow)">
-          <path d="M1 13 L25 13 L20 20 L6 20 Z" fill="${p.color}" stroke="#fff" stroke-width="1.4"/>
-          <path d="M13 1 L13 13" stroke="#fef3c7" stroke-width="1.8"/>
-          <path d="M13 1 Q22 6 20 12 L13 12 Z" fill="#fef3c7"/>
-          <path d="M12 4 Q5 7 6 12 L12 12 Z" fill="#fde68a"/>
+        shipsSvg += `<g transform="translate(${(sx - 14).toFixed(1)},${(sy - 11).toFixed(1)})" filter="url(#shipShadow)">
+          <path d="M1 14 L27 14 L22 22 L6 22 Z" fill="${p.color}" stroke="#fff" stroke-width="1.5"/>
+          <path d="M14 1 L14 14" stroke="#fef3c7" stroke-width="1.9"/>
+          <path d="M14 1 Q24 6 22 13 L14 13 Z" fill="#fef3c7"/>
+          <path d="M13 4 Q5 7 6 13 L13 13 Z" fill="#fde68a"/>
         </g>`;
       } else {
-        shipsSvg += `<g transform="translate(${(sx - 10).toFixed(1)},${(sy - 9).toFixed(1)})" filter="url(#shipShadow)">
-          <path d="M2 12 L18 12 L15 18 L5 18 Z" fill="${p.color}" stroke="#fff" stroke-width="1.2"/>
-          <path d="M10 2 L10 12" stroke="#fef3c7" stroke-width="1.5"/>
-          <path d="M10 2 Q17 6 15 11 L10 11 Z" fill="#fef3c7"/>
+        shipsSvg += `<g transform="translate(${(sx - 11).toFixed(1)},${(sy - 10).toFixed(1)})" filter="url(#shipShadow)">
+          <path d="M2 13 L20 13 L16 20 L6 20 Z" fill="${p.color}" stroke="#fff" stroke-width="1.3"/>
+          <path d="M11 2 L11 13" stroke="#fef3c7" stroke-width="1.6"/>
+          <path d="M11 2 Q18 6 16 12 L11 12 Z" fill="#fef3c7"/>
         </g>`;
       }
     }
     if (shipTypes.length > 6) {
-      shipsSvg += `<text x="${wx.toFixed(1)}" y="${(wy + 26).toFixed(1)}" text-anchor="middle" fill="#fef08a" font-size="12" font-weight="900">+${shipTypes.length - 6}</text>`;
+      shipsSvg += `<text x="${wx.toFixed(1)}" y="${(wy + 28).toFixed(1)}" text-anchor="middle" fill="#fef08a" font-size="13" font-weight="900">+${shipTypes.length - 6}</text>`;
     }
 
     const resEmoji = def.resource ? RES_META[def.resource].emoji : "🏛️";
@@ -814,29 +814,32 @@ function renderMancalaWheel(viewIdx, localTurn) {
 
     wedgesSvg += `
       <g class="hex-wedge${clickable ? " clickable" : ""}${isActiveAction ? " active-action" : ""}" data-sector="${sIdx}" data-landed="${landed ?? ""}">
-        <polygon class="hex-sea" points="${seaPts}" fill="rgba(10,30,42,0.08)" stroke="${isActiveAction ? "#facc15" : "rgba(254,243,199,0.28)"}" stroke-width="${isActiveAction ? 4 : 1.5}"/>
+        <polygon class="hex-sea" points="${seaPts}" fill="rgba(10,30,42,0.06)" stroke="${isActiveAction ? "#facc15" : "rgba(254,243,199,0.26)"}" stroke-width="${isActiveAction ? 4.2 : 1.5}"/>
         ${shipsSvg}
-        ${previewTxt ? `<rect x="${(wx - 32).toFixed(1)}" y="${(wy + 16).toFixed(1)}" width="64" height="19" rx="9" fill="rgba(7,20,27,0.86)" stroke="rgba(134,239,172,0.5)" stroke-width="1.1"/>
-        <text x="${wx.toFixed(1)}" y="${(wy + 29).toFixed(1)}" text-anchor="middle" fill="${clickable ? "#86efac" : "#cbd5e1"}" font-size="11" font-weight="800">${previewTxt}</text>` : ""}
+        ${previewTxt ? `<rect x="${(wx - 34).toFixed(1)}" y="${(wy + 18).toFixed(1)}" width="68" height="20" rx="10" fill="rgba(7,20,27,0.88)" stroke="rgba(134,239,172,0.55)" stroke-width="1.2"/>
+        <text x="${wx.toFixed(1)}" y="${(wy + 32).toFixed(1)}" text-anchor="middle" fill="${clickable ? "#86efac" : "#cbd5e1"}" font-size="11.5" font-weight="800">${previewTxt}</text>` : ""}
         <g transform="translate(${dx.toFixed(1)},${dy.toFixed(1)})">
-          <rect x="-54" y="-20" width="108" height="40" rx="10" fill="rgba(9,24,32,0.9)" stroke="${isActiveAction ? "#facc15" : "rgba(250,204,21,0.6)"}" stroke-width="${isActiveAction ? 2.5 : 1.3}"/>
-          <text x="0" y="-4" text-anchor="middle" fill="#fef9c3" font-size="11" font-weight="800">${def.letter}. ${def.name}</text>
-          <text x="0" y="13" text-anchor="middle" fill="#fde047" font-size="13" font-weight="900">${resEmoji} ${resVal}</text>
+          <rect x="-56" y="-21" width="112" height="42" rx="10" fill="rgba(9,24,32,0.92)" stroke="${isActiveAction ? "#facc15" : "rgba(250,204,21,0.65)"}" stroke-width="${isActiveAction ? 2.6 : 1.4}"/>
+          <text x="0" y="-4" text-anchor="middle" fill="#fef9c3" font-size="11.5" font-weight="800">${def.letter}. ${def.name}</text>
+          <text x="0" y="14" text-anchor="middle" fill="#fde047" font-size="13.5" font-weight="900">${resEmoji} ${resVal}</text>
         </g>
       </g>
     `;
   }
 
-  // 8 Bauplätze direkt auf den 8 hellen Travertin-Plätzen rund um das 6-Eck!
+  // Exakte Original-Anordnung der 8 Bauplätze laut Regelbuch Seite 15:
+  // prod_permit_wood liegt exakt auf der Grenze A/B (-30°), prod_wheat_stone exakt auf der Grenze C/D (+90°)!
+  const [bABx, bABy] = pt(rSea, -30);
+  const [bCDx, bCDy] = pt(rSea, 90);
   const plotCoords = {
-    start: { x: 168, y: 66 },
-    reward_bonus: { x: 432, y: 66 },
-    prod_permit_wood: { x: 510, y: 122 },
-    disc_shipbuilding: { x: 510, y: 478 },
-    disc_orders: { x: 432, y: 534 },
-    prod_wheat_stone: { x: 168, y: 534 },
-    disc_building: { x: 90, y: 478 },
-    gold_exchange: { x: 90, y: 122 },
+    reward_bonus: { x: 260, y: 38, anchor: pt(rSea, -110) },
+    start: { x: 540, y: 38, anchor: pt(rSea, -70) },
+    prod_permit_wood: { x: 710, y: 150, anchor: [bABx, bABy], isBorder: true },
+    disc_shipbuilding: { x: 726, y: 320, anchor: pt(rSea, 8) },
+    disc_orders: { x: 696, y: 486, anchor: pt(rSea, 54) },
+    prod_wheat_stone: { x: 400, y: 562, anchor: [bCDx, bCDy], isBorder: true },
+    disc_building: { x: 104, y: 486, anchor: pt(rSea, 126) },
+    gold_exchange: { x: 74, y: 300, anchor: pt(rSea, 180) },
   };
 
   let plotsSvg = "";
@@ -844,32 +847,39 @@ function renderMancalaWheel(viewIdx, localTurn) {
     const pos = plotCoords[pl.id];
     if (!pos) continue;
     const built = p.builtPlots.includes(pl.id);
+    const [ax, ay] = pos.anchor;
     plotsSvg += `
-      <g class="hex-plot${built ? " built" : ""}" transform="translate(${pos.x},${pos.y})">
+      <g class="hex-plot${built ? " built" : ""}">
         <title>${pl.name}: ${pl.desc}</title>
-        <rect x="-54" y="-21" width="108" height="42" rx="9"
-          fill="${built ? "rgba(120, 53, 15, 0.92)" : "rgba(12, 27, 36, 0.78)"}"
-          stroke="${built ? "#facc15" : "rgba(254, 243, 199, 0.55)"}"
-          stroke-width="${built ? 2.4 : 1.3}"
-          stroke-dasharray="${built ? "none" : "4 3"}"/>
-        <text x="0" y="-4" text-anchor="middle" fill="${built ? "#fef08a" : "#e2e8f0"}" font-size="10" font-weight="800">${built ? "🏛️ " : ""}${pl.name}</text>
-        <text x="0" y="12" text-anchor="middle" fill="${built ? "#fde68a" : "#94a3b8"}" font-size="9.5" font-weight="700">${pl.short}</text>
+        <line x1="${pos.x}" y1="${pos.y}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}"
+          stroke="${built ? "#facc15" : pos.isBorder ? "rgba(96, 165, 250, 0.7)" : "rgba(254, 243, 199, 0.45)"}"
+          stroke-width="${pos.isBorder ? 2.4 : 1.6}" stroke-dasharray="${built ? "none" : "5 4"}"/>
+        <circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="${pos.isBorder ? 5.5 : 4}" fill="${built ? "#facc15" : pos.isBorder ? "#60a5fa" : "#fef08a"}"/>
+        <g transform="translate(${pos.x},${pos.y})">
+          <rect x="-64" y="-23" width="128" height="46" rx="10"
+            fill="${built ? "rgba(120, 53, 15, 0.94)" : "rgba(9, 22, 30, 0.88)"}"
+            stroke="${built ? "#facc15" : pos.isBorder ? "#60a5fa" : "rgba(254, 243, 199, 0.6)"}"
+            stroke-width="${built ? 2.6 : 1.5}"
+            stroke-dasharray="${built ? "none" : "5 3"}"/>
+          <text x="0" y="-4" text-anchor="middle" fill="${built ? "#fef08a" : "#f1f5f9"}" font-size="11" font-weight="800">${built ? "🏛️ " : ""}${pl.name}</text>
+          <text x="0" y="13" text-anchor="middle" fill="${built ? "#fde68a" : "#93c5fd"}" font-size="10.5" font-weight="700">${pl.short}</text>
+        </g>
       </g>
     `;
   }
 
   wrap.innerHTML = `
-    <svg class="hex-harbor-svg" viewBox="0 0 600 600" role="group" aria-label="Ostia-Hafenplan Sechseck mit Bauplätzen">
+    <svg class="hex-harbor-svg" viewBox="0 0 800 600" role="group" aria-label="Ostia-Hafenplan Sechseck mit Original-Bauplätzen">
       <defs>
         <filter id="shipShadow" x="-30%" y="-30%" width="160%" height="160%">
-          <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#000" flood-opacity="0.75"/>
+          <feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#000" flood-opacity="0.8"/>
         </filter>
       </defs>
-      <image href="./assets/art/ostia-hex-board.jpg" x="0" y="0" width="600" height="600" preserveAspectRatio="xMidYMid slice"/>
+      <image href="./assets/art/ostia-hex-board.jpg" x="0" y="0" width="800" height="600" preserveAspectRatio="xMidYMid slice"/>
       ${wedgesSvg}
       ${plotsSvg}
     </svg>
-    <div id="hex-hover-hint" class="hex-hover-hint muted small">${canSelect ? "Klicke auf einen Wasser-Abschnitt mit Schiff(en), um zu produzieren & zu verteilen." : "Übersicht deiner Schiffe, Ressourcen & 8 Bauplätze im Hafen von Ostia."}</div>
+    <div id="hex-hover-hint" class="hex-hover-hint muted small">${canSelect ? "Klicke auf einen Wasser-Abschnitt mit Schiff(en), um zu produzieren & zu verteilen." : "Übersicht deiner Schiffe, Ressourcen & 8 Bauplätze (Original-Anordnung, inkl. Grenz-Bauplätze A/B und C/D)."}</div>
   `;
 
   wrap.querySelectorAll(".hex-wedge.clickable").forEach((el) => {
