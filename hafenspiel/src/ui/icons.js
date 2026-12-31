@@ -58,13 +58,15 @@ export function renderSvgResInner(key) {
       <rect x="5.5" y="13.2" width="7" height="2.4" rx="0.8" fill="#4c1d95" stroke="#d8b4fe" stroke-width="0.9"/>`;
   }
   if (key === "wild") {
-    // Antiker römischer Löwenkopf (heraldisch in Bronze & Gold)
-    return `<path d="M9 1.8 L11.4 3.4 L14.2 3.6 L14.8 6.4 L16.2 9 L14.6 11.8 L13.8 14.6 L11 15.2 L9 16.4 L7 15.2 L4.2 14.6 L3.4 11.8 L1.8 9 L3.2 6.4 L3.8 3.6 L6.6 3.4 Z" fill="#b45309" stroke="#2b1404" stroke-width="1" stroke-linejoin="round"/>
-      <circle cx="9" cy="9.2" r="4.3" fill="#fbbf24" stroke="#78350f" stroke-width="0.9"/>
-      <circle cx="7.4" cy="8.3" r="0.7" fill="#2b1404"/>
-      <circle cx="10.6" cy="8.3" r="0.7" fill="#2b1404"/>
-      <path d="M8.1 10.2 L9.9 10.2 L9 11.4 Z" fill="#451a03"/>
-      <path d="M7.5 12.1 Q9 13.1 10.5 12.1" fill="none" stroke="#451a03" stroke-width="0.9" stroke-linecap="round"/>`;
+    // Majestätischer römischer Löwenkopf (geschichtete Mähne, stolze Brauen & Krone)
+    return `<path d="M9 1.2 L11.2 2.9 L14 2.4 L14.6 5.2 L16.8 6.8 L15.6 9.6 L16.4 12.4 L13.8 14 L12.2 16.4 L9 15.6 L5.8 16.4 L4.2 14 L1.6 12.4 L2.4 9.6 L1.2 6.8 L3.4 5.2 L4 2.4 L6.8 2.9 Z" fill="#92400e" stroke="#230f02" stroke-width="0.95" stroke-linejoin="round"/>
+      <path d="M9 3.2 L12.6 4.8 L13.8 8.8 L12.2 13.2 L9 14.4 L5.8 13.2 L4.2 8.8 L5.4 4.8 Z" fill="#d97706" stroke="#451a03" stroke-width="0.7"/>
+      <path d="M5.6 6.2 Q9 4.4 12.4 6.2 L11.9 10.6 Q9 13.4 6.1 10.6 Z" fill="#fcd34d" stroke="#78350f" stroke-width="0.75"/>
+      <path d="M6.2 7.5 L8.3 8.1 M11.8 7.5 L9.7 8.1" stroke="#451a03" stroke-width="0.95" stroke-linecap="round"/>
+      <circle cx="7.2" cy="8.6" r="0.65" fill="#1c0a00"/>
+      <circle cx="10.8" cy="8.6" r="0.65" fill="#1c0a00"/>
+      <path d="M8 10.2 L10 10.2 L9 11.4 Z" fill="#451a03"/>
+      <path d="M9 11.4 L9 12.4 M7.4 12.3 Q9 13.3 10.6 12.3" fill="none" stroke="#451a03" stroke-width="0.85" stroke-linecap="round"/>`;
   }
   if (key === "exotic") {
     // Antikes römisches Pferd (klassischer Münz-/Springer-Kopf in Elfenbein & Bronze)
