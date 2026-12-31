@@ -247,7 +247,33 @@ body {
 }
 .map-node:hover { z-index: 12; border-color: var(--gold-bright); transform: translate(-50%, -50%) scale(1.06); }
 .map-node.kind-start { background: rgba(120, 53, 15, 0.92); border-color: var(--gold-bright); }
-.map-node.kind-transit { background: rgba(154, 52, 18, 0.88); border-radius: 999px; min-width: 54px; padding: 3px 8px; }
+.map-node.kind-transit {
+  background: linear-gradient(180deg, #b45309 0%, #7c2d12 100%);
+  border: none;
+  border-radius: 0;
+  width: 56px;
+  min-width: 56px;
+  height: 50px;
+  padding: 4px;
+  justify-content: center;
+  clip-path: polygon(25% 4%, 75% 4%, 98% 50%, 75% 96%, 25% 96%, 2% 50%);
+  filter: drop-shadow(0 0 1.5px rgba(254, 243, 199, 0.9)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+}
+.map-node.kind-transit.can-move-target {
+  background: linear-gradient(180deg, #16a34a 0%, #14532d 100%);
+  filter: drop-shadow(0 0 4px #4ade80) drop-shadow(0 0 10px rgba(74, 222, 128, 0.85));
+}
+.transit-hex-icons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.transit-hex-icons .ico {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
 .map-node.kind-destination { background: rgba(88, 28, 135, 0.92); border-color: #e9d5ff; min-width: 76px; }
 .map-node.can-move-target {
   border-color: #4ade80;

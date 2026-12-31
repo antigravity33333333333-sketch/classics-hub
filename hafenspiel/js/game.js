@@ -446,42 +446,51 @@ function renderMap(viewIdx, localTurn) {
     }
 
     // Ports / Transit / Ziel-Info
-    let subHtml = "";
     if (n.kind === "transit") {
       const tr = st.board.transits[n.transitSlot]?.tile;
-      subHtml = `<div class="node-sub">${tr ? tr.label : "Transit"}</div>`;
-    } else if (n.kind === "destination") {
-      const dest = st.board.destinations[n.destSlot];
-      const arrivalsHtml = dest.arrivals
-        .map((pi, idx) => `<span class="disc-pip" style="background:${st.players[pi].color}" title="${idx === 0 ? "1. Platz" : "2.+"}: ${st.players[pi].name}"></span>`)
-        .join("");
-      subHtml = `<div class="node-sub" title="${dest.tile.desc}">🏆 ${dest.tile.kind === "instant_reward" ? "+3/+2 Bel." : `+3/+2 ${dest.tile.per.slice(0, 3)}`} ${arrivalsHtml}</div>`;
-    }
-
-    const portIds = [...(n.startPorts || []), ...(n.tradePorts || [])];
-    const portsHtml = portIds
-      .map((pid) => {
-        const port = st.board.startPorts[pid] || st.board.tradePorts[pid];
-        if (!port) return "";
-        const discs = port.discs
-          .map((pi) => `<span class="disc-pip" style="background:${st.players[pi].color}"></span>`)
+      const iconsHtml = tr
+        ? Array.from({ length: tr.amount }, () => renderIconHtml(tr.resource)).join("")
+        : "";
+      div.title = tr ? `Transitfeld: ${tr.label} (bei Halt)` : "Transitfeld";
+      div.innerHTML = `
+        <div class="transit-hex-icons">${iconsHtml}</div>
+        ${shipsHtml.length ? `<div class="node-ships">${shipsHtml.join("")}</div>` : ""}
+      `;
+    } else {
+      let subHtml = "";
+      if (n.kind === "destination") {
+        const dest = st.board.destinations[n.destSlot];
+        const arrivalsHtml = dest.arrivals
+          .map((pi, idx) => `<span class="disc-pip" style="background:${st.players[pi].color}" title="${idx === 0 ? "1. Platz" : "2.+"}: ${st.players[pi].name}"></span>`)
           .join("");
-        const buildable =
-          localTurn &&
-          st.phase === "action_phase" &&
-          st.actionCtx.sectorIndex === 3 &&
-          !port.discs.includes(viewIdx) &&
-          hasReachedOrPassed(st, app.catalog, viewIdx, port.nodeId);
-        return `<span class="port-chip${buildable ? " buildable" : ""}" title="${port.tile.name}: ${port.tile.desc}">⚓${discs}</span>`;
-      })
-      .join("");
+        subHtml = `<div class="node-sub" title="${dest.tile.desc}">🏆 ${dest.tile.kind === "instant_reward" ? "+3/+2 Bel." : `+3/+2 ${dest.tile.per.slice(0, 3)}`} ${arrivalsHtml}</div>`;
+      }
 
-    div.innerHTML = `
-      <div class="node-title">${n.name}</div>
-      ${subHtml}
-      ${portsHtml ? `<div class="node-ports">${portsHtml}</div>` : ""}
-      ${shipsHtml.length ? `<div class="node-ships">${shipsHtml.join("")}</div>` : ""}
-    `;
+      const portIds = [...(n.startPorts || []), ...(n.tradePorts || [])];
+      const portsHtml = portIds
+        .map((pid) => {
+          const port = st.board.startPorts[pid] || st.board.tradePorts[pid];
+          if (!port) return "";
+          const discs = port.discs
+            .map((pi) => `<span class="disc-pip" style="background:${st.players[pi].color}"></span>`)
+            .join("");
+          const buildable =
+            localTurn &&
+            st.phase === "action_phase" &&
+            st.actionCtx.sectorIndex === 3 &&
+            !port.discs.includes(viewIdx) &&
+            hasReachedOrPassed(st, app.catalog, viewIdx, port.nodeId);
+          return `<span class="port-chip${buildable ? " buildable" : ""}" title="${port.tile.name}: ${port.tile.desc}">⚓${discs}</span>`;
+        })
+        .join("");
+
+      div.innerHTML = `
+        <div class="node-title">${n.name}</div>
+        ${subHtml}
+        ${portsHtml ? `<div class="node-ports">${portsHtml}</div>` : ""}
+        ${shipsHtml.length ? `<div class="node-ships">${shipsHtml.join("")}</div>` : ""}
+      `;
+    }
 
     div.addEventListener("click", () => {
       if (inMove && validTargets.includes(n.id)) {
