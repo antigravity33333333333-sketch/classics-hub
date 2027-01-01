@@ -85,6 +85,9 @@ export function renderSvgResInner(key) {
 
 /** @param {string | null | undefined} key */
 export function renderIconHtml(key) {
+  if (key === "reward") {
+    return `<span class="ico-emoji" aria-hidden="true" title="Belohnung">🌿</span>`;
+  }
   const meta = key ? RES_META[key] : null;
   const title = meta ? meta.label : "Verwaltung";
   return `<svg class="ico ico-${key || "admin"}" viewBox="0 0 18 18" aria-hidden="true" title="${title}">${renderSvgResInner(key)}</svg>`;
