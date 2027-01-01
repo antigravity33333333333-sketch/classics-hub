@@ -376,10 +376,26 @@ html, body {
 
 /* Players Section */
 .players-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.opponents-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
   gap: 10px;
 }
+.player-board.is-hero {
+  border-width: 2px;
+  padding: 14px 16px;
+  gap: 10px;
+}
+.player-board.is-hero .pb-head { font-size: 1.05rem; }
+.player-board.is-hero .pb-estates { min-height: 92px; padding: 10px; gap: 8px; }
+.player-board.is-hero .pb-estates .estate-tile { width: 76px; height: 76px; font-size: 0.74rem; }
+.player-board.is-hero .pb-buildings { min-height: 78px; padding: 10px; gap: 8px; }
+.player-board.is-hero .mini-bld { padding: 7px 10px; font-size: 0.84rem; gap: 8px; }
+.player-board.is-hero .good-chip { padding: 4px 9px; font-size: 0.88rem; }
 .player-board {
   background: var(--panel);
   border: 1.5px solid rgba(255,255,255,0.14);
@@ -521,12 +537,41 @@ html, body {
   font-size: 0.65rem;
 }
 .bld-foot {
-  padding: 4px 6px;
-  font-size: 0.68rem;
-  line-height: 1.25;
-  color: #3a2a18;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   background: var(--parchment);
-  flex: 1;
+  min-height: 30px;
+}
+.bld-worker-slots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.w-slot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #6b4e2e;
+  background: rgba(107, 78, 46, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.62rem;
+  line-height: 1;
+}
+.w-slot.filled {
+  background: #c89d6c;
+  border-color: #3b2614;
+  color: #2b1f12;
+  font-weight: 900;
+}
+.mini-bld .w-slot {
+  width: 15px;
+  height: 15px;
+  border-width: 1.6px;
 }
 
 /* Modals & Drawer */

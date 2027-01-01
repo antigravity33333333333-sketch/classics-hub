@@ -441,15 +441,28 @@ function renderShips(human, legal) {
   }
 }
 
+function renderWorkerSlots(filled, total) {
+  let html = '<span class="bld-worker-slots">';
+  for (let i = 0; i < total; i++) {
+    html += `<span class="w-slot ${i < filled ? 'filled' : ''}">${i < filled ? '●' : ''}</span>`;
+  }
+  html += '</span>';
+  return html;
+}
+
 function renderPlayers(activePid, human, legal) {
   const sec = $('players-section');
   sec.innerHTML = '';
   const isRecruiterHuman = human && state.phase === 'role_action' && state.currentRole === 'recruiter';
 
-  for (const p of state.players) {
+  // Menschlichen Spieler (oder Spieler 0) groß oben anzeigen, Gegner darunter
+  const heroPlayer = state.players.find((p) => !p.isBot) || state.players[0];
+  const opponents = state.players.filter((p) => p.id !== heroPlayer.id);
+
+  const buildBoard = (p, isHero) => {
     const bd = scorePlayerBreakdown(p, catalog);
     const board = document.createElement('div');
-    board.className = `player-board ${p.id === activePid ? 'is-turn' : ''}`;
+    board.className = `player-board ${isHero ? 'is-hero' : ''} ${p.id === activePid ? 'is-turn' : ''}`;
     const canEditWorkers = isRecruiterHuman && p.id === activePid;
 
     const goodsHtml = GOODS.map((g) => `<span class="good-chip">${icon(g)}${p.goods[g]}</span>`).join('');
@@ -467,7 +480,7 @@ function renderPlayers(activePid, human, legal) {
       const clickCls = canEditWorkers ? 'is-clickable' : '';
       return `<div class="mini-bld ${def.size === 2 ? 'is-expanded' : ''} ${clickCls}" data-w-kind="building" data-w-idx="${idx}" ${tipAttrs(def.name, `Kosten ${def.cost} · ${def.vp} SP`, def.text)}>
         <span>${def.name}</span>
-        <span>${icon('worker')}${b.workers}/${def.slots}</span>
+        ${renderWorkerSlots(b.workers, def.slots)}
       </div>`;
     }).join('');
 
@@ -506,8 +519,18 @@ function renderPlayers(activePid, human, legal) {
         });
       });
     }
+    return board;
+  };
 
-    sec.appendChild(board);
+  sec.appendChild(buildBoard(heroPlayer, true));
+
+  if (opponents.length > 0) {
+    const oppGrid = document.createElement('div');
+    oppGrid.className = 'opponents-grid';
+    for (const op of opponents) {
+      oppGrid.appendChild(buildBoard(op, false));
+    }
+    sec.appendChild(oppGrid);
   }
 }
 
@@ -544,7 +567,7 @@ function renderBuildingsMarket(pid, human, legal) {
         <span class="bld-stock">×${stock}</span>
         <span class="bld-vp">${def.vp} SP</span>
       </div>
-      <div class="bld-foot">${escapeHtml(def.text)}</div>
+      <div class="bld-foot">${renderWorkerSlots(0, def.slots)}</div>
     `;
     if (act) card.onclick = () => doAction(act);
     el.appendChild(card);
