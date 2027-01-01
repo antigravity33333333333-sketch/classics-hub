@@ -73,7 +73,14 @@ export function evaluateBaseV3(state, catalog, playerIdx, w = EVOLVED_WEIGHTS, p
   const p = state.players[playerIdx];
   const sc = preSc || scorePlayer(state, catalog, playerIdx);
   const prog = estimateProgressV3(state, catalog);
-  const early = 1 - prog;
+  const isMP = state.players.length >= 3;
+  // Im 3–4-Spieler-Spiel leeren 2–3 Gegner den Amphoren-Vorrat viel schneller → echte Restzüge schätzen!
+  const estTurnsLeft = state.endTriggered
+    ? 1
+    : Math.max(1, state.amphoraSupply / (state.players.length * 0.85));
+  const early = isMP
+    ? Math.min(1 - prog, Math.max(0, Math.min(1, (estTurnsLeft - 1.5) / 6.5)))
+    : 1 - prog;
 
   let bestOppSp = 0;
   for (let i = 0; i < state.players.length; i++) {
@@ -197,11 +204,20 @@ export function evaluateBaseV3(state, catalog, playerIdx, w = EVOLVED_WEIGHTS, p
     (minSet * 4 + partialNext);
   val += partialNext * (setSpVal * w.setPartial1) + partialNext2 * (setSpVal * w.setPartial2);
 
-  // 9. Ehrenkarten
+  // 9. Ehrenkarten (inkl. 3-Gegner-Bedrohungsradar im 3–4P-Spiel!)
   val += p.honors.length * w.honorLockIn;
   for (const hId of state.board.honorsAvailable) {
     if (meetsHonorCondition(state, catalog, playerIdx, hId)) {
-      val += p.resources.gold >= 4 ? 2.0 : 1.2;
+      let oppThreat = 0;
+      if (isMP) {
+        for (let i = 0; i < state.players.length; i++) {
+          if (i !== playerIdx && state.players[i].resources.gold >= 2 && meetsHonorCondition(state, catalog, i, hId)) {
+            oppThreat++;
+          }
+        }
+      }
+      // Wenn ein Gegner die Ehrenkarte wegschnappen kann, ist Liegenlassen gefährlich → lieber sofort sichern!
+      val += (p.resources.gold >= 4 ? 2.0 : 1.2) - oppThreat * 1.8;
     }
   }
 

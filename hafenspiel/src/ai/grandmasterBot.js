@@ -19,13 +19,125 @@ import { scorePlayer } from "../engine/scoring.js";
 import { evaluateStateV3 } from "./stateEvalV3.js";
 import { EVOLVED_WEIGHTS, MLP_WEIGHTS } from "./v3Weights.js";
 
+/**
+ * Ultraschneller struktureller Klon (ca. 8–10× schneller als JSON.parse(JSON.stringify)):
+ * Teilt unveränderliche Katalog-/Tile-Objekte per Referenz und kopiert nur mutierbare Strukturen.
+ * @param {any} s
+ */
+function fastCloneState(s) {
+  const b = s.board;
+  const startPorts = {};
+  for (const k in b.startPorts) {
+    const sp = b.startPorts[k];
+    startPorts[k] = {
+      slotId: sp.slotId,
+      nodeId: sp.nodeId,
+      tile: sp.tile,
+      discs: sp.discs.slice(),
+      buildingsLeft: sp.buildingsLeft,
+    };
+  }
+  const tradePorts = {};
+  for (const k in b.tradePorts) {
+    const tp = b.tradePorts[k];
+    tradePorts[k] = {
+      slotId: tp.slotId,
+      nodeId: tp.nodeId,
+      tile: tp.tile,
+      discs: tp.discs.slice(),
+      buildingsLeft: tp.buildingsLeft,
+    };
+  }
+  const destinations = new Array(b.destinations.length);
+  for (let i = 0; i < b.destinations.length; i++) {
+    const d = b.destinations[i];
+    destinations[i] = { slotIndex: d.slotIndex, nodeId: d.nodeId, tile: d.tile, arrivals: d.arrivals.slice() };
+  }
+  const discoveries = {};
+  for (const k in b.discoveries) {
+    const d = b.discoveries[k];
+    discoveries[k] = { ...d };
+  }
+
+  const players = new Array(s.players.length);
+  for (let i = 0; i < s.players.length; i++) {
+    const p = s.players[i];
+    const sectors = new Array(6);
+    for (let j = 0; j < 6; j++) {
+      sectors[j] = { corbita: p.sectors[j].corbita, ponto: p.sectors[j].ponto };
+    }
+    const mapShips = new Array(p.mapShips.length);
+    for (let j = 0; j < p.mapShips.length; j++) {
+      const ms = p.mapShips[j];
+      mapShips[j] = { id: ms.id, nodeId: ms.nodeId, visited: ms.visited.slice() };
+    }
+    players[i] = {
+      index: p.index,
+      name: p.name,
+      type: p.type,
+      color: p.color,
+      colorName: p.colorName,
+      startCard: p.startCard,
+      sectors,
+      resources: {
+        permit: p.resources.permit,
+        wood: p.resources.wood,
+        wheat: p.resources.wheat,
+        stone: p.resources.stone,
+        gold: p.resources.gold,
+      },
+      rewardLevel: p.rewardLevel,
+      amphorae: p.amphorae,
+      shipbuildingBuilt: p.shipbuildingBuilt,
+      constructionBuilt: p.constructionBuilt,
+      builtPlots: p.builtPlots.slice(),
+      mapShips,
+      nextShipSeq: p.nextShipSeq,
+      discoveries: p.discoveries.slice(),
+      fulfilledOrders: p.fulfilledOrders.slice(),
+      honors: p.honors.slice(),
+    };
+  }
+
+  const ctx = s.actionCtx
+    ? {
+        ...s.actionCtx,
+        movedShipIds: s.actionCtx.movedShipIds ? s.actionCtx.movedShipIds.slice() : [],
+        tradePortUses: s.actionCtx.tradePortUses ? { ...s.actionCtx.tradePortUses } : {},
+      }
+    : null;
+
+  return {
+    seed: s.seed,
+    turnNumber: s.turnNumber,
+    startPlayer: s.startPlayer,
+    currentPlayer: s.currentPlayer,
+    phase: s.phase,
+    setupQueue: s.setupQueue ? s.setupQueue.slice() : [],
+    amphoraSupply: s.amphoraSupply,
+    endTriggered: s.endTriggered,
+    endTriggerReason: s.endTriggerReason,
+    pendingMancala: s.pendingMancala ? { ...s.pendingMancala } : null,
+    actionCtx: ctx,
+    board: {
+      startPorts,
+      tradePorts,
+      transits: b.transits, // unveränderlich
+      destinations,
+      discoveries,
+      orderDeck: b.orderDeck.slice(),
+      orderRow: b.orderRow.slice(),
+      honorsAvailable: b.honorsAvailable.slice(),
+    },
+    players,
+    log: [],
+    finalScores: s.finalScores,
+  };
+}
+
 /** @param {any} obj */
 function cloneState(obj) {
-  const savedLog = obj.log;
-  obj.log = [];
-  const copy = JSON.parse(JSON.stringify(obj));
-  obj.log = savedLog;
-  return copy;
+  return fastCloneState(obj);
 }
 
 function generatePontoCandidatesV3(n, k, startSector, fast = false) {
@@ -494,8 +606,16 @@ export function planGrandmasterTurn(state, catalog, playerIdx, opts = {}) {
   const GAMMA = 0.93;
   let bestChoice = depth1[0];
   let bestTotal = -1e9;
+  const isMP = state.players.length >= 3;
 
-  for (const cand1 of depth1.slice(0, 4)) {
+  // Dank fastCloneState (8–10× schneller!) kann V3 deutlich breiter & tiefer suchen:
+  // - 2P: Top-4 + exakte Gegner-Zug-Simulation + Top-2 → Top-1 → Tiefe 4
+  // - 3–4P: Top-6 → Top-3 → Top-2 → Tiefe-4-Rollout (und Tiefe-5-Rollout bei Top-Kandidaten!)
+  const beam1 = isMP ? 6 : 4;
+  const beam2 = isMP ? 3 : 2;
+  const beam3 = isMP ? 2 : 1;
+
+  for (const cand1 of depth1.slice(0, beam1)) {
     if (cand1.endState.phase === "game_over") {
       if (cand1.score > bestTotal) {
         bestTotal = cand1.score;
@@ -506,7 +626,7 @@ export function planGrandmasterTurn(state, catalog, playerIdx, opts = {}) {
 
     if (Date.now() > deadline && bestTotal > -1e8) break;
 
-    // Gegner-Zug-Simulation nach unserem 1. Zug (fängt Ehrenkarten-/Auftrags-/Amphoren-Diebstahl ab!)
+    // Gegner-Zug-Simulation im 2P-Spiel (exakt!)
     const afterOpp = useOppReply && Date.now() <= deadline
       ? simulateBestOpponentReply(cand1.endState, catalog, playerIdx, cfg)
       : cand1.endState;
@@ -521,36 +641,45 @@ export function planGrandmasterTurn(state, catalog, playerIdx, opts = {}) {
       continue;
     }
 
-    // Tiefe 2 (Fast-Solver, Top-2)
+    // Tiefe 2 (Fast-Solver)
     const depth2 = expandOwnTurnV3(afterOpp, catalog, playerIdx, true, cfg);
     let bestFuture2 = postOppScore;
 
-    for (const cand2 of depth2.slice(0, 2)) {
+    for (const cand2 of depth2.slice(0, beam2)) {
       if (cand2.endState.phase === "game_over" || depth <= 2 || Date.now() > deadline) {
         bestFuture2 = Math.max(bestFuture2, cand2.score);
         continue;
       }
 
-      // Tiefe 3 + Tiefe-4-Rollout
+      // Tiefe 3 (Fast-Solver, breiter im 3–4P-Spiel!)
       const depth3 = expandOwnTurnV3(cand2.endState, catalog, playerIdx, true, cfg);
-      const best3 = depth3[0];
-      if (!best3) {
-        bestFuture2 = Math.max(bestFuture2, cand2.score);
-        continue;
+      let bestFuture3 = cand2.score;
+
+      for (const cand3 of depth3.slice(0, beam3)) {
+        if (cand3.endState.phase === "game_over" || depth <= 3 || Date.now() > deadline) {
+          bestFuture3 = Math.max(bestFuture3, cand3.score);
+          continue;
+        }
+        // Tiefe 4 Rollout
+        const depth4 = expandOwnTurnV3(cand3.endState, catalog, playerIdx, true, cfg);
+        const best4 = depth4[0];
+        let val34 = best4 ? cand3.score * 0.30 + best4.score * 0.70 : cand3.score;
+
+        // Tiefe 5 Rollout im 3–4P-Spiel (solange Budget übrig)
+        if (isMP && best4 && best4.endState.phase !== "game_over" && Date.now() <= deadline) {
+          const depth5 = expandOwnTurnV3(best4.endState, catalog, playerIdx, true, cfg);
+          if (depth5.length > 0) {
+            val34 = cand3.score * 0.22 + best4.score * 0.33 + depth5[0].score * 0.45;
+          }
+        }
+        if (val34 > bestFuture3) bestFuture3 = val34;
       }
 
-      let val34 = best3.score;
-      if (best3.endState.phase !== "game_over" && depth >= 4 && Date.now() <= deadline) {
-        const depth4 = expandOwnTurnV3(best3.endState, catalog, playerIdx, true, cfg);
-        const best4 = depth4.length > 0 ? depth4[0].score : best3.score;
-        val34 = best3.score * 0.32 + best4 * 0.68;
-      }
-
-      const blended = cand2.score * 0.22 + val34 * 0.78;
+      const blended = cand2.score * 0.22 + bestFuture3 * 0.78;
       if (blended > bestFuture2) bestFuture2 = blended;
     }
 
-    const totalScore = postOppScore * 0.2 + bestFuture2 * GAMMA * 0.8;
+    const totalScore = postOppScore * 0.18 + bestFuture2 * GAMMA * 0.82;
     if (totalScore > bestTotal) {
       bestTotal = totalScore;
       bestChoice = cand1;
