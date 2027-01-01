@@ -34,6 +34,7 @@ const app = {
   selectedShipId: null,
   selectedPontoSteps: [],
   turnStartSnapshot: null,
+  resultDismissed: false,
   botTimer: null,
   toastTimer: null,
 };
@@ -194,12 +195,26 @@ function setupControls() {
     stopBotTimer();
     if (app.mode === "mp" && app.mp) app.mp.leave();
     app.state = null;
+    app.resultDismissed = false;
     $("game-screen").hidden = true;
     $("hud-info").hidden = true;
     $("btn-toggle-log").hidden = true;
+    $("btn-show-result").hidden = true;
     $("btn-new-game").hidden = true;
     $("result-overlay").hidden = true;
     $("setup-screen").hidden = false;
+  });
+
+  $("btn-show-result").addEventListener("click", () => {
+    if (!app.state || app.state.phase !== "game_over") return;
+    app.resultDismissed = false;
+    renderResultModal();
+  });
+  $("result-overlay").addEventListener("click", (e) => {
+    if (e.target === $("result-overlay")) {
+      app.resultDismissed = true;
+      $("result-overlay").hidden = true;
+    }
   });
 
   $("btn-end-action").addEventListener("click", () => dispatchAction({ type: "end_action" }));
@@ -337,6 +352,8 @@ function startGame(players, seed) {
   app.selectedShipId = null;
   app.selectedPontoSteps = [];
   app.turnStartSnapshot = null;
+  app.resultDismissed = false;
+  $("btn-show-result").hidden = true;
   $("setup-screen").hidden = true;
   $("game-screen").hidden = false;
   $("hud-info").hidden = false;
@@ -502,7 +519,8 @@ function renderAll() {
   renderOpponents();
   renderLog();
 
-  if (st.phase === "game_over") {
+  $("btn-show-result").hidden = st.phase !== "game_over";
+  if (st.phase === "game_over" && !app.resultDismissed) {
     renderResultModal();
   }
 }
@@ -512,7 +530,14 @@ function renderTurnBanner() {
   const cur = st.players[st.currentPlayer];
   const el = $("turn-banner");
   if (st.phase === "game_over") {
-    el.textContent = `🏆 Spielende! Sieger: ${st.finalScores[0].name} (${st.finalScores[0].total} SP)`;
+    el.innerHTML = `🏆 Spielende! Sieger: <strong>${escapeHtml(st.finalScores[0].name)}</strong> (${st.finalScores[0].total} SP) <button type="button" class="btn btn-primary btn-sm" id="btn-banner-result" style="margin-left:10px;padding:3px 10px;">🏆 Ergebnis anzeigen</button>`;
+    const btn = $("btn-banner-result");
+    if (btn) {
+      btn.addEventListener("click", () => {
+        app.resultDismissed = false;
+        renderResultModal();
+      });
+    }
     return;
   }
   const prefix = canLocalAct() ? "Du bist am Zug" : `${cur.name} ist am Zug`;
@@ -1759,7 +1784,10 @@ function renderResultModal() {
     <button type="button" class="btn btn-primary" id="btn-res-new">Neue Partie</button>
   `;
   $("result-overlay").hidden = false;
-  $("btn-res-close").addEventListener("click", () => { $("result-overlay").hidden = true; });
+  $("btn-res-close").addEventListener("click", () => {
+    app.resultDismissed = true;
+    $("result-overlay").hidden = true;
+  });
   $("btn-res-new").addEventListener("click", () => $("btn-new-game").click());
 }
 
