@@ -426,7 +426,7 @@ body {
   border: 1.5px solid rgba(250, 204, 21, 0.45);
   background: #1a2d42;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
-  min-height: 520px;
+  min-height: 630px;
   display: flex;
   flex-direction: column;
 }
@@ -459,8 +459,8 @@ body {
 .hex-map-svg {
   width: 100%;
   height: auto;
-  max-height: 68vh;
-  min-height: 490px;
+  max-height: 82vh;
+  min-height: 600px;
   display: block;
   user-select: none;
 }

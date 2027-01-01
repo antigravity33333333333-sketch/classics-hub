@@ -27,7 +27,7 @@ import { svgTerrain, svgPiece, svgPrey, svgMoon, svgBonus, ICON_GLOSSARY } from 
 import { createSoundManager } from "../src/ui/SoundManager.js";
 import { createMultiplayerManager } from "../src/network/PeerMultiplayer.js";
 
-const HEX_SIZE = 38;
+const HEX_SIZE = 46;
 const TERRAIN_FILLS = {
   forest: "#295c25",
   grass: "#878226",
@@ -631,7 +631,7 @@ function renderHexMap() {
     if (p.y - HEX_SIZE < minY) minY = p.y - HEX_SIZE;
     if (p.y + HEX_SIZE > maxY) maxY = p.y + HEX_SIZE;
   }
-  const pad = 26;
+  const pad = 12;
   const vbW = maxX - minX + pad * 2;
   const vbH = maxY - minY + pad * 2;
   svg.setAttribute("viewBox", `${minX - pad} ${minY - pad} ${vbW} ${vbH}`);
@@ -762,7 +762,7 @@ function renderHexMap() {
         const [c1, c2] = dirToEdge[d];
         const p1 = corners[c1];
         const p2 = corners[c2];
-        bordersBlack += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="#000000" stroke-width="6.5" stroke-linecap="round" pointer-events="none"/>`;
+        bordersBlack += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="#000000" stroke-width="7.8" stroke-linecap="round" pointer-events="none"/>`;
       }
     }
   }
