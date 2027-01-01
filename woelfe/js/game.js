@@ -1247,7 +1247,7 @@ function renderPlayerBoard() {
   }
 
   // Original-Tableau-Platzhalter mit exakten Live-Figuren-Overlays (Baue, Lager, Beute, Rudelwölfe)
-  const bgImg = state.playerCount === 2 ? "./assets/art/player-board-2p.jpg?v=hd2" : "./assets/art/player-board-standard.jpg?v=hd2";
+  const bgImg = state.playerCount === 2 ? "./assets/art/player-board-2p.jpg?v=de4k" : "./assets/art/player-board-standard.jpg?v=de4k";
   const overlays = [];
 
   // 1. Baue (Dens) auf den 3 Attribut-Leisten (noch nicht gebaute Plätze sind bedeckt!)
