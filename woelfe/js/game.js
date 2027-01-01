@@ -580,7 +580,7 @@ function buildTerrainDefs() {
     .map(
       (t) => `
     <pattern id="tex-${t}" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width="1" height="1">
-      <image href="./assets/art/hex-${t}.jpg" x="-0.04" y="-0.04" width="1.08" height="1.08" preserveAspectRatio="xMidYMid slice"/>
+      <image href="./assets/art/hex-${t}.jpg?v=2" x="-0.04" y="-0.04" width="1.08" height="1.08" preserveAspectRatio="xMidYMid slice"/>
     </pattern>`
     )
     .join("");
@@ -1239,7 +1239,7 @@ function renderPlayerBoard() {
   }
 
   // Original-Tableau-Platzhalter mit exakten Live-Figuren-Overlays (Baue, Lager, Beute, Rudelwölfe)
-  const bgImg = state.playerCount === 2 ? "./assets/art/player-board-2p.jpg" : "./assets/art/player-board-standard.jpg";
+  const bgImg = state.playerCount === 2 ? "./assets/art/player-board-2p.jpg?v=hd2" : "./assets/art/player-board-standard.jpg?v=hd2";
   const overlays = [];
 
   // 1. Baue (Dens) auf den 3 Attribut-Leisten (noch nicht gebaute Plätze sind bedeckt!)
