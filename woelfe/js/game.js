@@ -512,55 +512,30 @@ function onHexClick(hexId) {
   }
 }
 
-// ---------- SVG Terrain Artwork & Depth Helpers ----------
+// ---------- SVG Terrain Artwork Patterns (Original Placeholder Graphics) ----------
 function buildTerrainDefs() {
+  const types = ["forest", "grass", "desert", "rocky", "tundra", "water", "chasm"];
+  const patterns = types
+    .map(
+      (t) => `
+    <pattern id="tex-${t}" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width="1" height="1">
+      <image href="./assets/art/hex-${t}.jpg" x="-0.04" y="-0.04" width="1.08" height="1.08" preserveAspectRatio="xMidYMid slice"/>
+    </pattern>`
+    )
+    .join("");
   return `<defs>
     <filter id="piece-shadow" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="2.2" stdDeviation="2" flood-color="#000" flood-opacity="0.78"/>
+      <feDropShadow dx="0" dy="2.2" stdDeviation="2" flood-color="#000" flood-opacity="0.82"/>
     </filter>
     <filter id="hex-drop" x="-15%" y="-15%" width="130%" height="130%">
-      <feDropShadow dx="0" dy="2.5" stdDeviation="2.2" flood-color="#040911" flood-opacity="0.58"/>
+      <feDropShadow dx="0" dy="2" stdDeviation="1.8" flood-color="#040911" flood-opacity="0.55"/>
     </filter>
-    <radialGradient id="grad-forest" cx="35%" cy="28%" r="78%">
-      <stop offset="0%" stop-color="#4d9c3d"/>
-      <stop offset="52%" stop-color="#2c6927"/>
-      <stop offset="100%" stop-color="#173d16"/>
-    </radialGradient>
-    <radialGradient id="grad-grass" cx="36%" cy="26%" r="78%">
-      <stop offset="0%" stop-color="#dcd555"/>
-      <stop offset="55%" stop-color="#9e992b"/>
-      <stop offset="100%" stop-color="#615f14"/>
-    </radialGradient>
-    <radialGradient id="grad-desert" cx="34%" cy="25%" r="78%">
-      <stop offset="0%" stop-color="#eca05b"/>
-      <stop offset="54%" stop-color="#c46c31"/>
-      <stop offset="100%" stop-color="#7c3c16"/>
-    </radialGradient>
-    <radialGradient id="grad-rocky" cx="35%" cy="25%" r="78%">
-      <stop offset="0%" stop-color="#9689a8"/>
-      <stop offset="55%" stop-color="#645975"/>
-      <stop offset="100%" stop-color="#383045"/>
-    </radialGradient>
-    <radialGradient id="grad-tundra" cx="35%" cy="25%" r="80%">
-      <stop offset="0%" stop-color="#e3f7ff"/>
-      <stop offset="52%" stop-color="#95cee6"/>
-      <stop offset="100%" stop-color="#4d89a8"/>
-    </radialGradient>
-    <radialGradient id="grad-water" cx="40%" cy="32%" r="75%">
-      <stop offset="0%" stop-color="#4ec6f2"/>
-      <stop offset="52%" stop-color="#1c78a8"/>
-      <stop offset="100%" stop-color="#0d3f61"/>
-    </radialGradient>
-    <radialGradient id="grad-chasm" cx="50%" cy="50%" r="72%">
-      <stop offset="0%" stop-color="#070a10"/>
-      <stop offset="60%" stop-color="#18202c"/>
-      <stop offset="100%" stop-color="#3d4959"/>
-    </radialGradient>
     <linearGradient id="hex-bevel" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="rgba(255,255,255,0.34)"/>
-      <stop offset="45%" stop-color="rgba(255,255,255,0.02)"/>
-      <stop offset="100%" stop-color="rgba(0,0,0,0.42)"/>
+      <stop offset="0%" stop-color="rgba(255,255,255,0.16)"/>
+      <stop offset="50%" stop-color="rgba(255,255,255,0)"/>
+      <stop offset="100%" stop-color="rgba(0,0,0,0.22)"/>
     </linearGradient>
+    ${patterns}
   </defs>`;
 }
 
@@ -675,9 +650,8 @@ function renderHexMap() {
     const innerPts = hexCorners(x, y, HEX_SIZE - 3.6)
       .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
       .join(" ");
-    const gradFill = `url(#grad-${h.terrain})`;
-    const stroke = TERRAIN_STROKES[h.terrain] || "#64748b";
-    const seedHash = Math.abs(h.q * 31 + h.r * 17 + 7);
+    const texFill = `url(#tex-${h.terrain})`;
+    const stroke = "rgba(245, 250, 255, 0.55)";
 
     // Tooltip text
     const tName = catalog.factions.terrainNamesDe[h.terrain] || h.terrain;
@@ -713,17 +687,9 @@ function renderHexMap() {
     const tipBody = parts.join(" · ") || "Freies Geländefeld";
 
     html += `<g class="hex-cell" data-hex="${h.id}" data-tip-title="${escapeAttr(tipTitle)}" data-tip-sub="${escapeAttr(tipSub)}" data-tip-body="${escapeAttr(tipBody)}">`;
-    // Base textured gradient polygon with subtle drop shadow
-    html += `<polygon class="hex-poly" points="${pts}" fill="${gradFill}" stroke="${stroke}" stroke-width="1.5" filter="url(#hex-drop)"/>`;
-    // 3D Bevel sheen + crisp inner rim
-    html += `<polygon points="${innerPts}" fill="url(#hex-bevel)" stroke="rgba(255,255,255,0.2)" stroke-width="0.9" pointer-events="none"/>`;
-    // Detailed painterly terrain motif
-    html += renderHexTerrainDetail(h.terrain, x, y, seedHash);
-
-    // Subtle terrain badge in top-center for instant readability even under pieces
-    if (h.terrain !== "water" && h.terrain !== "chasm") {
-      html += `<g transform="translate(${(x - 7.5).toFixed(1)}, ${(y - 29).toFixed(1)})" opacity="0.72" pointer-events="none">${svgTerrain(h.terrain, 15)}</g>`;
-    }
+    // Original-Geländegrafik (Platzhalter) mit dezentem 3D-Glanzrand
+    html += `<polygon class="hex-poly" points="${pts}" fill="${texFill}" stroke="${stroke}" stroke-width="1.2" filter="url(#hex-drop)"/>`;
+    html += `<polygon points="${innerPts}" fill="url(#hex-bevel)" pointer-events="none"/>`;
 
     // Water Source: Region Scoring Token + Region Name
     if (h.terrain === "water" && reg) {
@@ -785,8 +751,7 @@ function renderHexMap() {
     [1, 2], // [0,1]   bottom
   ];
   const dirs = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
-  let bordersDark = "";
-  let bordersGold = "";
+  let bordersBlack = "";
   for (const h of hexList) {
     const { x, y } = coords.get(h.id);
     const corners = hexCorners(x, y, HEX_SIZE);
@@ -797,13 +762,11 @@ function renderHexMap() {
         const [c1, c2] = dirToEdge[d];
         const p1 = corners[c1];
         const p2 = corners[c2];
-        const seg = `x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}"`;
-        bordersDark += `<line ${seg} stroke="rgba(8,14,22,0.85)" stroke-width="5.2" stroke-linecap="round" pointer-events="none"/>`;
-        bordersGold += `<line ${seg} stroke="rgba(250,214,72,0.85)" stroke-width="2.3" stroke-linecap="round" pointer-events="none"/>`;
+        bordersBlack += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="#000000" stroke-width="6.5" stroke-linecap="round" pointer-events="none"/>`;
       }
     }
   }
-  html += `<g class="region-borders">${bordersDark}${bordersGold}</g>`;
+  html += `<g class="region-borders">${bordersBlack}</g>`;
 
   // 3. Queued Move Arrows
   if (ui.mode === "move" && ui.queuedMoves.length > 0) {

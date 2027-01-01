@@ -792,11 +792,11 @@ body {
   justify-content: center;
 }
 
-.tile-bg-forest { background: radial-gradient(circle at 30% 22%, #4da13f, #265c23 62%, #133012 100%); }
-.tile-bg-grass { background: radial-gradient(circle at 30% 22%, #c9c240, #8a8320 60%, #4d480e 100%); }
-.tile-bg-desert { background: radial-gradient(circle at 30% 22%, #de8643, #a34f1e 62%, #5c280b 100%); }
-.tile-bg-rocky { background: radial-gradient(circle at 30% 22%, #867999, #524763 62%, #2b2436 100%); }
-.tile-bg-tundra { background: radial-gradient(circle at 30% 22%, #9be0f7, #488eb0 62%, #1e4b63 100%); }
+.tile-bg-forest { background: linear-gradient(rgba(10, 26, 10, 0.28), rgba(10, 26, 10, 0.45)), url("../assets/art/hex-forest.jpg") center/cover no-repeat; }
+.tile-bg-grass { background: linear-gradient(rgba(26, 30, 6, 0.22), rgba(26, 30, 6, 0.42)), url("../assets/art/hex-grass.jpg") center/cover no-repeat; }
+.tile-bg-desert { background: linear-gradient(rgba(40, 18, 6, 0.22), rgba(40, 18, 6, 0.42)), url("../assets/art/hex-desert.jpg") center/cover no-repeat; }
+.tile-bg-rocky { background: linear-gradient(rgba(18, 16, 26, 0.25), rgba(18, 16, 26, 0.45)), url("../assets/art/hex-rocky.jpg") center/cover no-repeat; }
+.tile-bg-tundra { background: linear-gradient(rgba(14, 34, 48, 0.2), rgba(14, 34, 48, 0.4)), url("../assets/art/hex-tundra.jpg") center/cover no-repeat; }
 
 .pb-tracks-grid {
   display: grid;
