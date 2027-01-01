@@ -620,11 +620,15 @@ function renderMap(viewIdx, localTurn) {
         if (s.nodeId === n.id) {
           const isSel = inMove && pl.index === viewIdx && s.id === app.selectedShipId;
           shipsHtml.push(
-            `<span style="${isSel ? "outline:2px solid #4ade80;border-radius:4px;" : ""}" title="${pl.name}">${renderShipSvg(pl.color, "corbita")}</span>`
+            `<span class="map-ship-token${isSel ? " is-selected" : ""}" title="${escapeHtml(pl.name)}">${renderShipSvg(pl.color, "corbita")}</span>`
           );
         }
       }
     }
+    const shipCountClass = shipsHtml.length >= 4 ? " ships-crowded" : shipsHtml.length >= 2 ? " ships-multi" : "";
+    const shipsDockHtml = shipsHtml.length
+      ? `<div class="node-ships${shipCountClass}">${shipsHtml.join("")}</div>`
+      : "";
 
     // Ports / Transit / Ziel-Info
     if (n.kind === "transit") {
@@ -634,8 +638,10 @@ function renderMap(viewIdx, localTurn) {
         : "";
       div.title = tr ? `Transitfeld: ${tr.label} (bei Halt)` : "Transitfeld";
       div.innerHTML = `
-        <div class="transit-hex-icons">${iconsHtml}</div>
-        ${shipsHtml.length ? `<div class="node-ships">${shipsHtml.join("")}</div>` : ""}
+        <div class="transit-hex-body">
+          <div class="transit-hex-icons">${iconsHtml}</div>
+        </div>
+        ${shipsDockHtml}
       `;
     } else {
       let subHtml = "";
@@ -690,7 +696,7 @@ function renderMap(viewIdx, localTurn) {
         <div class="node-title">${n.name}</div>
         ${subHtml}
         ${portsHtml ? `<div class="node-ports">${portsHtml}</div>` : ""}
-        ${shipsHtml.length ? `<div class="node-ships">${shipsHtml.join("")}</div>` : ""}
+        ${shipsDockHtml}
       `;
 
       // Direktklick auf baubares Hafen-Plättchen in Aktion D öffnet Bauplatz-Auswahl!

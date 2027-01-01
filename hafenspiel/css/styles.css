@@ -252,20 +252,35 @@ body {
   border-color: #78350f;
 }
 .map-node.kind-transit {
-  background: linear-gradient(180deg, rgba(245, 226, 184, 0.94) 0%, rgba(214, 178, 118, 0.94) 100%);
+  background: transparent;
   border: none;
   border-radius: 0;
-  width: 72px;
+  width: auto;
   min-width: 72px;
+  height: auto;
+  padding: 0;
+  justify-content: center;
+  overflow: visible;
+  filter: none;
+}
+.transit-hex-body {
+  width: 72px;
   height: 62px;
   padding: 5px;
+  display: flex;
+  align-items: center;
   justify-content: center;
+  background: linear-gradient(180deg, rgba(245, 226, 184, 0.94) 0%, rgba(214, 178, 118, 0.94) 100%);
   clip-path: polygon(25% 4%, 75% 4%, 98% 50%, 75% 96%, 25% 96%, 2% 50%);
   filter: drop-shadow(0 0 1.8px rgba(92, 56, 18, 0.95)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.42));
 }
-.map-node.kind-transit.can-move-target {
+.map-node.kind-transit.can-move-target .transit-hex-body {
   background: linear-gradient(180deg, rgba(210, 245, 220, 0.92) 0%, rgba(167, 232, 188, 0.92) 100%);
   filter: drop-shadow(0 0 2px rgba(74, 222, 128, 0.85)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));
+}
+.map-node.kind-transit .node-ships {
+  margin-top: -10px;
+  z-index: 4;
 }
 .transit-hex-icons {
   display: flex;
@@ -365,7 +380,49 @@ body {
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
 }
 .node-sub { font-size: 0.72rem; color: #3b230a; white-space: nowrap; }
-.node-ships { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5)); }
+.node-ships {
+  display: inline-flex;
+  gap: 3px;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+}
+.node-ships.ships-multi,
+.node-ships.ships-crowded {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(11, 27, 36, 0.78);
+  border: 1px solid rgba(254, 243, 199, 0.42);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.48);
+  gap: 3px;
+}
+.node-ships.ships-multi .ship-svg {
+  width: 25px;
+  height: 20px;
+}
+.node-ships.ships-crowded {
+  flex-wrap: wrap;
+  max-width: 92px;
+  border-radius: 10px;
+  padding: 2px 5px;
+  gap: 2px;
+}
+.node-ships.ships-crowded .ship-svg {
+  width: 21px;
+  height: 17px;
+}
+.map-ship-token {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  padding: 1px;
+}
+.map-ship-token.is-selected {
+  background: rgba(34, 197, 94, 0.28);
+  box-shadow: 0 0 0 2px #4ade80;
+}
 .node-ports { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; margin-top: 1px; }
 .port-tile-badge {
   display: inline-flex;
