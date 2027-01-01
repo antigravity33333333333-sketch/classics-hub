@@ -212,7 +212,7 @@ body {
   position: absolute;
   inset: 0;
   background: url("../assets/art/wilderness-bg.jpg") center/cover no-repeat;
-  filter: brightness(1.55) saturate(1.18) contrast(1.04);
+  filter: brightness(2.35) contrast(0.92) saturate(1.32) sepia(0.12);
   z-index: 0;
 }
 
@@ -220,7 +220,7 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 30%, rgba(18, 34, 52, 0.25), rgba(8, 15, 24, 0.56));
+  background: radial-gradient(circle at 50% 30%, rgba(255, 250, 228, 0.34), rgba(28, 52, 68, 0.28));
   z-index: 0;
 }
 
@@ -423,9 +423,9 @@ body {
   position: relative;
   border-radius: 18px;
   overflow: hidden;
-  border: 1.5px solid rgba(250, 204, 21, 0.45);
-  background: #1a2d42;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+  border: 1.5px solid rgba(250, 204, 21, 0.5);
+  background: #7da2b5;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
   min-height: 630px;
   display: flex;
   flex-direction: column;
@@ -436,7 +436,7 @@ body {
   position: absolute;
   inset: 0;
   background: url("../assets/art/wilderness-bg.jpg") center/cover no-repeat;
-  filter: brightness(1.65) saturate(1.22) contrast(1.04);
+  filter: brightness(2.65) contrast(0.9) saturate(1.38) sepia(0.15);
   pointer-events: none;
   z-index: 0;
 }
@@ -445,7 +445,7 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 45%, rgba(255, 250, 230, 0.08), rgba(10, 20, 34, 0.28));
+  background: radial-gradient(circle at 50% 35%, rgba(255, 251, 228, 0.46), rgba(196, 232, 248, 0.22) 65%, rgba(135, 182, 204, 0.14) 100%);
   pointer-events: none;
   z-index: 0;
 }
