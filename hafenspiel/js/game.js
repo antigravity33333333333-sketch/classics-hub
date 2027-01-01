@@ -717,7 +717,7 @@ function renderMap(viewIdx, localTurn) {
 
     div.addEventListener("click", () => {
       if (inMove && reachInfo) {
-        dispatchAction({ type: "move_ship", shipId: app.selectedShipId, path: reachInfo.path });
+        initiateShipMove(app.selectedShipId, reachInfo.path);
         return;
       }
       // Falls eigenes Schiff hier steht, in Aktion A auswählen
@@ -1523,6 +1523,74 @@ function renderLog() {
 }
 
 // ── Modals ───────────────────────────────────────────────────────────────────
+function initiateShipMove(shipId, path) {
+  const st = app.state;
+  const p = st.players[getPerspectivePlayerIdx()];
+  const ship = p.mapShips.find((s) => s.id === shipId);
+  if (!ship || !Array.isArray(path) || path.length === 0) return;
+
+  // Prüfen, ob auf einer der überquerten Kanten 2 verschiedene offene Entdeckungs-/Tiermarker liegen
+  const choiceEdges = [];
+  let cur = ship.nodeId;
+  for (const nextId of path) {
+    const edgeDiscs = Object.values(st.board.discoveries).filter(
+      (d) => d.from === cur && d.to === nextId && d.claimedBy === null
+    );
+    if (edgeDiscs.length >= 2) {
+      const distinctLabels = new Set(edgeDiscs.map((d) => d.tile.label));
+      if (distinctLabels.size >= 2) {
+        choiceEdges.push({ from: cur, to: nextId, edgeKey: `${cur}->${nextId}`, discs: edgeDiscs });
+      }
+    }
+    cur = nextId;
+  }
+
+  if (choiceEdges.length === 0) {
+    dispatchAction({ type: "move_ship", shipId, path });
+    return;
+  }
+  openDiscoveryChoiceModal(shipId, path, choiceEdges, 0, {});
+}
+
+function renderDiscoveryTileChoiceHtml(tile) {
+  const parts = [];
+  if (tile.gold > 0) parts.push(`${tile.gold} ${renderIconHtml("gold")}`);
+  if (tile.wild > 0) parts.push(renderIconHtml("wild"));
+  if (tile.exotic > 0) parts.push(renderIconHtml("exotic"));
+  if (tile.reward > 0) parts.push(`+${tile.reward} ${renderIconHtml("reward")}`);
+  return `${parts.join(" ")} <strong>${escapeHtml(tile.label)}</strong>`;
+}
+
+function openDiscoveryChoiceModal(shipId, path, choiceEdges, stepIdx, chosenMap) {
+  const edge = choiceEdges[stepIdx];
+  const fromName = app.catalog.nodesById[edge.from]?.name || edge.from;
+  const toName = app.catalog.nodesById[edge.to]?.name || edge.to;
+
+  $("choice-title").innerHTML = `${renderIconHtml("wild")} Tiermarker wählen${choiceEdges.length > 1 ? ` (${stepIdx + 1}/${choiceEdges.length})` : ""}`;
+  $("choice-desc").textContent = `Auf dem Abschnitt ${fromName} → ${toName} liegen mehrere Marker. Welchen möchtest du einsammeln?`;
+  $("choice-body").innerHTML = edge.discs
+    .map(
+      (d) => `<button type="button" class="btn btn-primary" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;" data-pick-disc="${d.id}">
+        ${renderDiscoveryTileChoiceHtml(d.tile)}
+      </button>`
+    )
+    .join("");
+  $("choice-actions").innerHTML = "";
+  $("choice-overlay").hidden = false;
+
+  $("choice-body").querySelectorAll("[data-pick-disc]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const nextChosen = { ...chosenMap, [edge.edgeKey]: btn.getAttribute("data-pick-disc") };
+      if (stepIdx + 1 < choiceEdges.length) {
+        openDiscoveryChoiceModal(shipId, path, choiceEdges, stepIdx + 1, nextChosen);
+      } else {
+        closeChoiceModal();
+        dispatchAction({ type: "move_ship", shipId, path, discoveryChoices: nextChosen });
+      }
+    });
+  });
+}
+
 function openPlotChoiceModal(portSlotId) {
   const st = app.state;
   const p = st.players[getPerspectivePlayerIdx()];

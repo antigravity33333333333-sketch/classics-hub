@@ -680,10 +680,37 @@ export function applyAction(state, catalog, playerIdx, action) {
         ship.nodeId = nextId;
         if (!ship.visited.includes(nextId)) ship.visited.push(nextId);
 
-        // Entdeckungs-/Tiermarker auf dieser überschrittenen Kante einsammeln
-        const discEntry = Object.values(state.board.discoveries).find(
+        // Entdeckungs-/Tiermarker auf dieser überschrittenen Kante einsammeln (bei 2 Markern: Wahl des Spielers!)
+        const edgeDiscs = Object.values(state.board.discoveries).filter(
           (d) => d.from === fromNodeId && d.to === nextId && d.claimedBy === null
         );
+        let discEntry = null;
+        if (edgeDiscs.length === 1) {
+          discEntry = edgeDiscs[0];
+        } else if (edgeDiscs.length >= 2) {
+          const edgeKey = `${fromNodeId}->${nextId}`;
+          const chosenId = action.discoveryChoices && action.discoveryChoices[edgeKey];
+          discEntry = (chosenId && edgeDiscs.find((d) => d.id === chosenId)) || null;
+          if (!discEntry) {
+            // Intelligenter Fallback (z. B. für Bots): Doppel-Tier > Engpass-Tier > Belohnung
+            let curWild = 0;
+            let curExotic = 0;
+            for (const d of p.discoveries) {
+              curWild += d.wild || 0;
+              curExotic += d.exotic || 0;
+            }
+            const scoreDisc = (d) => {
+              const t = d.tile;
+              const w = t.wild || 0;
+              const ex = t.exotic || 0;
+              const needW = curWild <= curExotic ? 1.5 : 1.0;
+              const needEx = curExotic <= curWild ? 1.5 : 1.0;
+              return w * needW + ex * needEx + (t.reward || 0) * 2.5 + (t.gold || 0) * 0.1;
+            };
+            edgeDiscs.sort((a, b) => scoreDisc(b) - scoreDisc(a));
+            discEntry = edgeDiscs[0];
+          }
+        }
         if (discEntry) {
           discEntry.claimedBy = playerIdx;
           p.discoveries.push(discEntry.tile);
