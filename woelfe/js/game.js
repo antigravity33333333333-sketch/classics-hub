@@ -1238,6 +1238,71 @@ function renderPlayerBoard() {
     });
   }
 
+  // Original-Tableau-Platzhalter mit exakten Live-Figuren-Overlays (Baue, Lager, Beute, Rudelwölfe)
+  const bgImg = state.playerCount === 2 ? "./assets/art/player-board-2p.jpg" : "./assets/art/player-board-standard.jpg";
+  const overlays = [];
+
+  // 1. Baue (Dens) auf den 3 Attribut-Leisten (noch nicht gebaute Plätze sind bedeckt!)
+  const denCoords = {
+    packSpread: [
+      [14.5, 34.5], [20.5, 34.5], [11.5, 43.5], [17.5, 43.5],
+    ],
+    wolfSpeed: [
+      [48.0, 40.5], [53.8, 40.5], [45.2, 49.0], [51.0, 49.0],
+    ],
+    howlRange: [
+      [81.5, 34.5], [87.3, 34.5], [78.8, 43.5], [84.5, 43.5],
+    ],
+  };
+  for (const [trackKey, coords] of Object.entries(denCoords)) {
+    const removed = p.tracks[trackKey];
+    const label = trackKey === "packSpread" ? "Rudelbreite" : trackKey === "wolfSpeed" ? "Geschwindigkeit" : "Heulreichweite";
+    coords.forEach(([lx, ty], i) => {
+      if (i >= removed) {
+        const slot = pb[trackKey].slots[i];
+        overlays.push(
+          `<span class="pb-piece-marker" style="left:${lx}%;top:${ty}%;" data-tip-title="Bau auf ${label}" data-tip-body="Wird beim Bau errichten entfernt → schaltet Wert ${slot.value}${slot.vp ? ` (${slot.vp} SP)` : ""}${slot.bonus ? ` + Bonus-${slot.bonus === "action" ? "Aktion" : "Gelände"}` : ""} frei.">${svgPiece("den", p.color, 28)}</span>`
+        );
+      }
+    });
+  }
+
+  // 2. Lager (Lairs) unten links (noch nicht gebaute Lager liegen auf dem Tableau)
+  const lairXs = [8.8, 13.8, 19.0, 24.2];
+  lairXs.forEach((lx, i) => {
+    if (i >= p.lairsPlaced) {
+      const slot = pb.lairs[i];
+      overlays.push(
+        `<span class="pb-piece-marker" style="left:${lx}%;top:79.5%;" data-tip-title="Lager ${i + 1}/4" data-tip-body="Wird beim Lager-Ausbau entfernt → sofort +1 Bonus-Gelände & ${slot.vp} SP am Spielende.">${svgPiece("lair", p.color, 30)}</span>`
+      );
+    }
+  });
+
+  // 3. Gejagte Beute unten Mitte (gejagte Tierarten werden auf die 5 Sechsecke gelegt!)
+  const preyXs = [33.4, 41.7, 50.0, 58.3, 66.6];
+  p.huntedPrey.forEach((preyId, i) => {
+    if (i < preyXs.length) {
+      const pName = catalog.preyById[preyId]?.name || preyId;
+      overlays.push(
+        `<span class="pb-piece-marker" style="left:${preyXs[i]}%;top:81.5%;" data-tip-title="Gejagte Beute: ${pName}" data-tip-body="Bereits gejagt (${pb.prey[i]?.vp ?? 0} SP).">${svgPrey(preyId, 34)}</span>`
+      );
+    }
+  });
+
+  // 4. Rudelwölfe & Alphas unten rechts (noch nicht rekrutierte Wölfe liegen auf dem Tableau)
+  const wolfCoords = [
+    [77.2, 69.5], [81.2, 69.5], [85.2, 69.5], [89.2, 69.5],
+    [77.2, 88.0], [81.2, 88.0], [85.2, 88.0], [89.2, 88.0],
+  ];
+  wolfCoords.forEach(([lx, ty], i) => {
+    if (i >= p.packWolvesPlaced) {
+      const slot = pb.packWolves[i];
+      overlays.push(
+        `<span class="pb-piece-marker" style="left:${lx}%;top:${ty}%;" data-tip-title="${slot.piece === "alpha" ? "Alpha-Wolf" : "Rudelwolf"} (${i + 1}/8)" data-tip-body="Wird beim Heulen/Dominieren auf den Spielplan gesetzt (${slot.vp} SP).">${svgPiece(slot.piece, p.color, slot.piece === "alpha" ? 28 : 25)}</span>`
+      );
+    }
+  });
+
   el("player-board").innerHTML = `
     <div class="pb-header">
       <div class="pb-identity">
@@ -1249,23 +1314,14 @@ function renderPlayerBoard() {
         <span class="badge" data-tip-title="Bonus-Geländemarker (Joker)" data-tip-body="Zählt bei jeder Aktion als beliebiges Geländeplättchen.">${svgBonus("terrain", 15)} ${p.bonusTerrain}</span>
         <span class="badge">Regionen: ${p.regionVp} SP</span>
       </div>
+      <div class="pb-attr-badges">
+        <span class="badge">Rudelbreite: <strong>${attrs.packSpread}</strong></span>
+        <span class="badge">Geschwindigkeit: <strong>${attrs.wolfSpeed}</strong></span>
+        <span class="badge">Heulreichweite: <strong>${attrs.howlRange}</strong></span>
+      </div>
     </div>
-    <div class="pb-tracks-grid">
-      ${renderAttrTrack("Rudelbreite", pb.packSpread, p.tracks.packSpread, attrs.packSpread)}
-      ${renderAttrTrack("Geschwindigkeit", pb.wolfSpeed, p.tracks.wolfSpeed, attrs.wolfSpeed)}
-      ${renderAttrTrack("Heulreichweite", pb.howlRange, p.tracks.howlRange, attrs.howlRange)}
-      <div class="track-box">
-        <div class="track-title"><span>Lager (${p.lairsPlaced}/4)</span><span class="badge">${sc.lairsVp}★</span></div>
-        <div class="track-slots">${lairsHtml}</div>
-      </div>
-      <div class="track-box">
-        <div class="track-title"><span>Beutejagd (${p.huntedPrey.length}/5)</span><span class="badge">${sc.preyVp}★</span></div>
-        <div class="track-slots">${preyHtml}</div>
-      </div>
-      <div class="track-box">
-        <div class="track-title"><span>Rudelwölfe (${p.packWolvesPlaced}/8)</span><span class="badge">${sc.packWolvesVp}★</span></div>
-        <div class="track-slots">${packHtml}</div>
-      </div>
+    <div class="pb-tableau-stage" style="background-image:url('${bgImg}');border-color:${p.color};">
+      ${overlays.join("")}
     </div>
   `;
 }
