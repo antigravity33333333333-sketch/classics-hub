@@ -183,7 +183,7 @@
           <div id="map-legend" class="map-legend"></div>
         </div>
 
-        <!-- Rechte Seitenleiste: Aktionen, Mondlicht-Plan, Gegner -->
+        <!-- Rechte Seitenleiste: Aktionen + Geländeplättchen direkt darunter -->
         <aside class="side-column">
           <section id="action-panel" class="panel action-panel">
             <div class="panel-head">
@@ -199,25 +199,36 @@
             </div>
           </section>
 
-          <section class="panel moonlight-panel">
+          <section class="panel tiles-panel">
             <div class="panel-head">
-              <h3>Mondlicht-Plan</h3>
-              <span id="moonlight-summary" class="muted small">0 / 22</span>
+              <h3>Geländeplättchen</h3>
+              <span id="tiles-bonus-pill" class="muted small"></span>
             </div>
-            <div id="moonlight-grid" class="moonlight-grid"></div>
-          </section>
-
-          <section class="panel opponents-panel">
-            <div class="panel-head">
-              <h3>Rudel im Überblick</h3>
-            </div>
-            <div id="opponents-list" class="opponents-list"></div>
+            <div id="sidebar-tiles" class="sidebar-tiles-grid"></div>
           </section>
         </aside>
       </section>
 
-      <!-- Eigenes Spielertableau (Everdell-Stil) -->
+      <!-- Eigenes Spielertableau (Attribute, Lager, Beute, Rudelwölfe) -->
       <section id="player-board" class="player-board"></section>
+
+      <!-- Mondlicht-Plan & Rudel im Überblick unter dem Spielfeld -->
+      <section class="below-board-grid">
+        <section class="panel moonlight-panel">
+          <div class="panel-head">
+            <h3>Mondlicht-Plan</h3>
+            <span id="moonlight-summary" class="muted small">0 / 22</span>
+          </div>
+          <div id="moonlight-grid" class="moonlight-grid"></div>
+        </section>
+
+        <section class="panel opponents-panel">
+          <div class="panel-head">
+            <h3>Rudel im Überblick</h3>
+          </div>
+          <div id="opponents-list" class="opponents-list"></div>
+        </section>
+      </section>
     </main>
 
     <!-- Verlauf-Drawer -->

@@ -1072,6 +1072,12 @@ function renderPlayerBoard() {
     })
     .join("");
 
+  // 6 doppelseitige Geländeplättchen direkt unter den Aktionen in der rechten Seitenleiste rendern
+  const sidebarTiles = el("sidebar-tiles");
+  if (sidebarTiles) sidebarTiles.innerHTML = tilesHtml;
+  const bonusPill = el("tiles-bonus-pill");
+  if (bonusPill) bonusPill.innerHTML = `${svgBonus("terrain", 14)} Joker: ${p.bonusTerrain}`;
+
   el("player-board").innerHTML = `
     <div class="pb-header">
       <div class="pb-identity">
@@ -1083,7 +1089,6 @@ function renderPlayerBoard() {
         <span class="badge" data-tip-title="Bonus-Geländemarker (Joker)" data-tip-body="Zählt bei jeder Aktion als beliebiges Geländeplättchen.">${svgBonus("terrain", 15)} ${p.bonusTerrain}</span>
         <span class="badge">Regionen: ${p.regionVp} SP</span>
       </div>
-      <div class="pb-tiles-row">${tilesHtml}</div>
     </div>
     <div class="pb-tracks-grid">
       ${renderAttrTrack("Rudelbreite", pb.packSpread, p.tracks.packSpread, attrs.packSpread)}

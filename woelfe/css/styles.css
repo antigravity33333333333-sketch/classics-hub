@@ -630,11 +630,37 @@ body.bg-night .map-wrap::after {
   flex: 1;
 }
 
+/* Side Column Tiles & Below-Board Grid */
+.sidebar-tiles-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  justify-items: center;
+}
+
+.sidebar-tiles-grid .terrain-tile-card {
+  width: 100%;
+  height: 82px;
+}
+
+.below-board-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .below-board-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Moonlight Grid */
 .moonlight-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(11, 1fr);
+  gap: 5px;
 }
 
 .moon-cell {
