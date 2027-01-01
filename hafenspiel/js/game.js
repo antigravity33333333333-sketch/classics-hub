@@ -33,6 +33,7 @@ const app = {
   sound: createSoundManager(),
   selectedShipId: null,
   selectedPontoSteps: [],
+  turnStartSnapshot: null,
   botTimer: null,
   toastTimer: null,
 };
@@ -202,6 +203,7 @@ function setupControls() {
   });
 
   $("btn-end-action").addEventListener("click", () => dispatchAction({ type: "end_action" }));
+  $("btn-undo-turn").addEventListener("click", undoCurrentTurn);
   $("btn-free-exchange").addEventListener("click", openFreeExchangeModal);
   $("btn-icon-glossary").addEventListener("click", openIconGlossaryModal);
   $("btn-glossary").addEventListener("click", openGlossaryModal);
@@ -322,6 +324,8 @@ function startGame(players, seed) {
   stopBotTimer();
   app.state = createGameState(app.catalog, { players, seed });
   app.selectedShipId = null;
+  app.selectedPontoSteps = [];
+  app.turnStartSnapshot = null;
   $("setup-screen").hidden = true;
   $("game-screen").hidden = false;
   $("hud-info").hidden = false;
@@ -352,6 +356,19 @@ function canLocalAct() {
   return true;
 }
 
+function undoCurrentTurn() {
+  if (!app.turnStartSnapshot || !canLocalAct()) return;
+  if (app.mode === "mp" && app.mp.getRole() === "client") return;
+  app.state = JSON.parse(app.turnStartSnapshot);
+  app.selectedShipId = null;
+  app.selectedPontoSteps = [];
+  if (app.mode === "mp" && app.mp.getRole() === "host") {
+    app.mp.broadcastState(app.state);
+  }
+  showToast("↩️ Zug zurückgesetzt — du kannst neu wählen!");
+  renderAll();
+}
+
 function dispatchAction(action) {
   if (!app.state || !canLocalAct()) return;
 
@@ -360,10 +377,20 @@ function dispatchAction(action) {
     return;
   }
 
+  // Zu Beginn eines menschlichen Zuges (vor Sektorwahl) Snapshot für "Zug abbrechen" sichern
+  if (app.state.phase === "select_sector" && action.type === "select_sector") {
+    app.turnStartSnapshot = JSON.stringify(app.state);
+  }
+
   const res = applyAction(app.state, app.catalog, app.state.currentPlayer, action);
   if (!res.ok) {
     showToast(res.error || "Aktion nicht möglich.");
     return;
+  }
+
+  // Sobald der Zug beendet ist (nächster Spieler oder Spielende), Snapshot leeren
+  if (app.state.phase === "select_sector" || app.state.phase === "game_over") {
+    app.turnStartSnapshot = null;
   }
 
   playActionSound(action.type);
@@ -439,7 +466,9 @@ function renderAll() {
 
   const localTurn = canLocalAct();
   const inAction = st.phase === "action_phase";
+  const canUndo = localTurn && Boolean(app.turnStartSnapshot) && (st.phase === "action_phase" || st.phase === "place_pontos") && !(app.mode === "mp" && app.mp.getRole() === "client");
   const exchCost = hasPlot(vp, "gold_exchange") ? 2 : 3;
+  $("btn-undo-turn").hidden = !canUndo;
   $("btn-free-exchange").hidden = !(localTurn && inAction);
   $("btn-free-exchange").innerHTML = `${renderIconHtml("gold")} Tausch (${exchCost}→1)`;
   $("btn-free-exchange").disabled = vp.resources.gold < exchCost;
@@ -781,6 +810,7 @@ function renderActionPanel(viewIdx, localTurn) {
       <div class="action-panel-head">
         <h3 class="panel-title">⛵ Ponto-Verteilung (${selSet.size}/${pm.pontoCount}): Klicke direkt auf die blau markierten Wasser-Abschnitte im 6-Eck</h3>
         <div class="action-panel-footer">
+          ${app.turnStartSnapshot ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-panel-undo">↩️ Zug abbrechen</button>` : ""}
           <button type="button" class="btn btn-primary btn-sm" id="btn-confirm-pontos" ${remaining !== 0 ? "disabled" : ""}>
             ✓ Verteilung bestätigen
           </button>
@@ -789,6 +819,8 @@ function renderActionPanel(viewIdx, localTurn) {
       <p class="muted small" style="margin:0">Wähle genau <strong>${pm.pontoCount}</strong> Ziel-Abschnitt(e) im Ostia-Hafenplan für deine Ponto-Schiffe (alle übrigen Ziel-Abschnitte erhalten automatisch eine Corbita).</p>
     `;
 
+    const undoP = $("btn-panel-undo");
+    if (undoP) undoP.addEventListener("click", undoCurrentTurn);
     $("btn-confirm-pontos").addEventListener("click", () => {
       const chosen = app.selectedPontoSteps.slice();
       app.selectedPontoSteps = [];
@@ -824,14 +856,18 @@ function renderActionPanel(viewIdx, localTurn) {
   const ctx = st.actionCtx;
   const endBtnLabel = ctx.isAdminSideAction ? "✓ Nebenaktion fertig → Verwaltung" : "✓ Aktion / Zug beenden";
   const exchCost = hasPlot(p, "gold_exchange") ? 2 : 3;
+  const canUndoPanel = Boolean(app.turnStartSnapshot) && !(app.mode === "mp" && app.mp.getRole() === "client");
   const inlineFooterHtml = ctx.sectorIndex !== 5
     ? `<div class="action-panel-footer">
+        ${canUndoPanel ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-panel-undo">↩️ Zug abbrechen</button>` : ""}
         <button type="button" class="btn btn-ghost btn-sm" id="btn-panel-exchange" ${p.resources.gold < exchCost ? "disabled" : ""}>${renderIconHtml("gold")} Tausch (${exchCost}→1)</button>
         <button type="button" class="btn btn-primary btn-sm" id="btn-panel-end-action">${endBtnLabel}</button>
       </div>`
     : "";
 
   const bindInlineFooter = () => {
+    const undoBtn = $("btn-panel-undo");
+    if (undoBtn) undoBtn.addEventListener("click", undoCurrentTurn);
     const endBtn = $("btn-panel-end-action");
     if (endBtn) endBtn.addEventListener("click", () => dispatchAction({ type: "end_action" }));
     const exBtn = $("btn-panel-exchange");
