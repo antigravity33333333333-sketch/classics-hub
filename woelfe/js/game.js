@@ -533,14 +533,31 @@ function onHexClick(hexId) {
     }
   }
 
-  // Direkter Klick auf eigenen Wolf -> Wolf für Bewegung auswählen
-  const ownWolf = previewHex.pieces.find((p) => p.owner === pIdx && (p.type === "alpha" || p.type === "pack"));
-  if (ownWolf && (ui.mode === null || ui.mode === "move")) {
-    // Verhindern, dass derselbe bereits in diesem Zug bewegte Wolf erneut gewählt wird
-    const alreadyMovedHere = ui.queuedMoves.some((m) => m.toHexId === hexId && m.wolfType === ownWolf.type);
-    if (!alreadyMovedHere && ui.queuedMoves.length < attrs.packSpread) {
+  // Direkter Klick auf eigenen Wolf -> Wolf für Bewegung auswählen (bei Alpha + Rudelwolf auf demselben Feld umschaltbar!)
+  const ownWolvesHere = previewHex.pieces.filter((p) => p.owner === pIdx && (p.type === "alpha" || p.type === "pack"));
+  if (ownWolvesHere.length > 0 && (ui.mode === null || ui.mode === "move")) {
+    // Bereits in diesem Zug hierher gezogene Wölfe ausfiltern
+    const availableHere = [];
+    const usedCounts = {};
+    for (const m of ui.queuedMoves) {
+      if (m.toHexId === hexId) usedCounts[m.wolfType] = (usedCounts[m.wolfType] || 0) + 1;
+    }
+    for (const w of ownWolvesHere) {
+      if ((usedCounts[w.type] || 0) > 0) {
+        usedCounts[w.type]--;
+      } else {
+        availableHere.push(w);
+      }
+    }
+    if (availableHere.length > 0 && ui.queuedMoves.length < attrs.packSpread) {
+      const distinctTypes = [...new Set(availableHere.map((w) => w.type))];
+      let chosenType = distinctTypes[0];
+      // Erneuter Klick auf dasselbe Feld wechselt zwischen Alpha und Rudelwolf
+      if (ui.mode === "move" && ui.selectedWolf?.hexId === hexId && distinctTypes.length > 1) {
+        chosenType = ui.selectedWolf.type === distinctTypes[0] ? distinctTypes[1] : distinctTypes[0];
+      }
       ui.mode = "move";
-      ui.selectedWolf = { hexId, type: ownWolf.type };
+      ui.selectedWolf = { hexId, type: chosenType, availableTypes: distinctTypes };
       renderAll();
       return;
     }
@@ -947,20 +964,37 @@ function renderActionPanel() {
     });
   } else if (myTurn && ui.mode === "move") {
     const attrs = getPlayerAttributes(state, catalog, pIdx);
+    const wolfLabel = ui.selectedWolf
+      ? (ui.selectedWolf.type === "alpha" ? "Alpha-Wolf" : "Rudelwolf")
+      : "";
+    const hasBothTypes = ui.selectedWolf?.availableTypes && ui.selectedWolf.availableTypes.length > 1;
     sub.hidden = false;
     sub.innerHTML = `
       <div><strong>Bewegen (${ui.queuedMoves.length} / ${attrs.packSpread} Wölfe):</strong> ${
         ui.selectedWolf
-          ? `Klicke ein grün markiertes Zielfeld${ui.moveTerrain ? ` (${catalog.factions.terrainNamesDe[ui.moveTerrain]})` : ""}.`
+          ? `Aktiv: <strong>${wolfLabel}</strong> — klicke ein grün markiertes Zielfeld${ui.moveTerrain ? ` (${catalog.factions.terrainNamesDe[ui.moveTerrain]})` : ""}.`
           : ui.queuedMoves.length > 0
             ? `Klicke einen weiteren Wolf für ${catalog.factions.terrainNamesDe[ui.moveTerrain]} oder bestätige.`
             : "Klicke einen deiner Wölfe auf dem Spielplan an."
       }</div>
+      ${hasBothTypes ? `
+        <div class="row-gap">
+          <button type="button" class="btn btn-sm ${ui.selectedWolf.type === "alpha" ? "btn-primary" : "btn-ghost"}" data-pick-wolf="alpha">${svgPiece("alpha", cur.color, 16)} Alpha-Wolf</button>
+          <button type="button" class="btn btn-sm ${ui.selectedWolf.type === "pack" ? "btn-primary" : "btn-ghost"}" data-pick-wolf="pack">${svgPiece("pack", cur.color, 16)} Rudelwolf</button>
+        </div>
+      ` : ""}
       <div class="row-gap">
         ${ui.queuedMoves.length > 0 ? `<button id="btn-confirm-move" type="button" class="btn btn-primary btn-sm">✓ Bewegung ausführen (${ui.queuedMoves.length})</button>` : ""}
         <button id="btn-cancel-mode" type="button" class="btn btn-ghost btn-sm">Abbrechen</button>
       </div>
     `;
+    sub.querySelectorAll("[data-pick-wolf]").forEach((b) => {
+      b.addEventListener("click", () => {
+        if (!ui.selectedWolf) return;
+        ui.selectedWolf.type = b.getAttribute("data-pick-wolf");
+        renderAll();
+      });
+    });
     el("btn-confirm-move")?.addEventListener("click", () => {
       submitPaidAction(
         { type: "move", terrain: ui.moveTerrain, moves: ui.queuedMoves },
