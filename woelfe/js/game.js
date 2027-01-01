@@ -66,6 +66,9 @@ const ui = {
   queuedMoves: [], // [{ fromHexId, wolfType, toHexId }]
   pendingDenHexId: null, // Hex für Bau/Dominieren-Bau, wartet auf Attribut-Leisten-Klick
   pendingDominateHexId: null,
+  selectedTileIndices: [], // manuell gewählte Geländeplättchen (0..5)
+  selectedBonusTerrain: 0, // manuell gewählte Bonus-Geländemarker (Joker)
+  pendingTileConfirm: null, // { action, terrain, cost, label } wenn Spieler Plättchen zum Umdrehen wählen muss
 };
 
 const el = (id) => document.getElementById(id);
@@ -77,6 +80,46 @@ function resetUiSelection() {
   ui.queuedMoves = [];
   ui.pendingDenHexId = null;
   ui.pendingDominateHexId = null;
+  ui.selectedTileIndices = [];
+  ui.selectedBonusTerrain = 0;
+  ui.pendingTileConfirm = null;
+}
+
+/**
+ * Prüft vor dem Ausführen einer geländekostenden Aktion, ob der Spieler die umzudrehenden Plättchen
+ * selbst auswählen muss (bei mehreren passenden Plättchen oder verfügbarem Joker).
+ */
+function submitPaidAction(action, terrain, cost, label) {
+  const player = state.players[state.currentPlayer];
+  const matchingIndices = [];
+  for (let i = 0; i < player.tiles.length; i++) {
+    if (getTileFace(player.tiles[i]) === terrain) matchingIndices.push(i);
+  }
+
+  // Prüfen ob die aktuell manuell gewählten Plättchen + Joker exakt zur Aktion passen
+  const validManualTiles = ui.selectedTileIndices.filter((idx) => matchingIndices.includes(idx));
+  const manualBonus = Math.min(ui.selectedBonusTerrain, player.bonusTerrain);
+  if (validManualTiles.length + manualBonus === cost && validManualTiles.length === ui.selectedTileIndices.length) {
+    dispatchAction({ ...action, tileIndices: validManualTiles, bonusTerrainUsed: manualBonus });
+    return;
+  }
+
+  // Wenn es keine echte Wahl gibt (genau `cost` passende Plättchen und 0 Joker): direkt ausführen
+  if (matchingIndices.length === cost && player.bonusTerrain === 0) {
+    dispatchAction({ ...action, tileIndices: matchingIndices, bonusTerrainUsed: 0 });
+    return;
+  }
+  // Wenn nur Joker-Einsatz möglich ist (0 passende Plättchen, genau genug Joker): direkt ausführen
+  if (matchingIndices.length === 0 && player.bonusTerrain >= cost) {
+    dispatchAction({ ...action, tileIndices: [], bonusTerrainUsed: cost });
+    return;
+  }
+
+  // Sonst: Spieler wählt explizit die umzudrehenden Plättchen (und ggf. Joker) im Seitenpanel!
+  ui.selectedTileIndices = validManualTiles.slice(0, cost);
+  ui.selectedBonusTerrain = Math.min(manualBonus, Math.max(0, cost - ui.selectedTileIndices.length));
+  ui.pendingTileConfirm = { action, terrain, cost, label };
+  renderAll();
 }
 
 // ---------- Eichental Hover Tooltip ----------
@@ -408,7 +451,7 @@ function onHexClick(hexId) {
     const match = legal.find((t) => t.hexId === hexId);
     if (!match) return;
     if (match.openTracks.length === 1) {
-      dispatchAction({ type: "build_den", hexId, track: match.openTracks[0] });
+      submitPaidAction({ type: "build_den", hexId, track: match.openTracks[0] }, hex.terrain, 2, "Bau errichten");
     } else {
       ui.pendingDenHexId = hexId;
       renderAll();
@@ -420,7 +463,7 @@ function onHexClick(hexId) {
   if (ui.mode === "upgrade_lair") {
     const legal = getLegalUpgradeLairTargets(state, catalog, pIdx);
     if (legal.some((t) => t.hexId === hexId)) {
-      dispatchAction({ type: "upgrade_lair", hexId });
+      submitPaidAction({ type: "upgrade_lair", hexId }, hex.terrain, 2, "Lager ausbauen");
     }
     return;
   }
@@ -429,7 +472,7 @@ function onHexClick(hexId) {
   if (ui.mode === "howl") {
     const legal = getLegalHowlTargets(state, catalog, pIdx);
     if (legal.some((t) => t.hexId === hexId)) {
-      dispatchAction({ type: "howl", hexId });
+      submitPaidAction({ type: "howl", hexId }, hex.terrain, 2, "Heulen");
     }
     return;
   }
@@ -440,9 +483,9 @@ function onHexClick(hexId) {
     const match = legal.find((t) => t.hexId === hexId);
     if (!match) return;
     if (match.targetType === "pack") {
-      dispatchAction({ type: "dominate", hexId, targetType: "pack" });
+      submitPaidAction({ type: "dominate", hexId, targetType: "pack" }, hex.terrain, 3, "Dominieren");
     } else if (match.openTracks.length === 1) {
-      dispatchAction({ type: "dominate", hexId, targetType: "den", track: match.openTracks[0] });
+      submitPaidAction({ type: "dominate", hexId, targetType: "den", track: match.openTracks[0] }, hex.terrain, 3, "Dominieren");
     } else {
       ui.pendingDominateHexId = hexId;
       renderAll();
@@ -477,11 +520,12 @@ function onHexClick(hexId) {
       const movedSources = new Set(ui.queuedMoves.map((m) => m.toHexId));
       const remainingWolves = getPlayerWolves(getPreviewState(), pIdx).filter((w) => !movedSources.has(w.hexId));
       if (ui.queuedMoves.length >= attrs.packSpread || remainingWolves.length === 0) {
-        dispatchAction({
-          type: "move",
-          terrain: ui.moveTerrain,
-          moves: ui.queuedMoves,
-        });
+        submitPaidAction(
+          { type: "move", terrain: ui.moveTerrain, moves: ui.queuedMoves },
+          ui.moveTerrain,
+          1,
+          "Bewegen"
+        );
       } else {
         renderAll();
       }
@@ -502,11 +546,11 @@ function onHexClick(hexId) {
     }
   }
 
-  // Direkter Klick auf Einzelwolf im Idle-Modus -> sofort Heulen!
+  // Direkter Klick auf Einzelwolf im Idle-Modus -> Heulen!
   if (ui.mode === null && hex.loneWolf) {
     const howlLegal = getLegalHowlTargets(state, catalog, pIdx);
     if (howlLegal.some((t) => t.hexId === hexId)) {
-      dispatchAction({ type: "howl", hexId });
+      submitPaidAction({ type: "howl", hexId }, hex.terrain, 2, "Heulen");
       return;
     }
   }
@@ -876,7 +920,32 @@ function renderActionPanel() {
 
   // Contextual subpanel (inline choices — no modal!)
   sub.hidden = true;
-  if (myTurn && ui.mode === "move") {
+  if (myTurn && ui.pendingTileConfirm) {
+    const pt = ui.pendingTileConfirm;
+    const tName = catalog.factions.terrainNamesDe[pt.terrain] || pt.terrain;
+    const totalPicked = ui.selectedTileIndices.length + ui.selectedBonusTerrain;
+    const ready = totalPicked === pt.cost;
+    sub.hidden = false;
+    sub.innerHTML = `
+      <div><strong>${pt.label} (${tName}):</strong> Klicke unten exakt <strong>${pt.cost}</strong> passende Plättchen${cur.bonusTerrain > 0 ? " (oder Joker)" : ""} zum Umdrehen an (${totalPicked}/${pt.cost}).</div>
+      <div class="row-gap">
+        <button id="btn-confirm-tiles" type="button" class="btn btn-primary btn-sm" ${ready ? "" : "disabled"}>✓ Umdrehen &amp; Ausführen</button>
+        <button id="btn-cancel-mode" type="button" class="btn btn-ghost btn-sm">Abbrechen</button>
+      </div>
+    `;
+    el("btn-confirm-tiles")?.addEventListener("click", () => {
+      if (!ready) return;
+      dispatchAction({
+        ...pt.action,
+        tileIndices: ui.selectedTileIndices.slice(),
+        bonusTerrainUsed: ui.selectedBonusTerrain,
+      });
+    });
+    el("btn-cancel-mode")?.addEventListener("click", () => {
+      resetUiSelection();
+      renderAll();
+    });
+  } else if (myTurn && ui.mode === "move") {
     const attrs = getPlayerAttributes(state, catalog, pIdx);
     sub.hidden = false;
     sub.innerHTML = `
@@ -893,7 +962,12 @@ function renderActionPanel() {
       </div>
     `;
     el("btn-confirm-move")?.addEventListener("click", () => {
-      dispatchAction({ type: "move", terrain: ui.moveTerrain, moves: ui.queuedMoves });
+      submitPaidAction(
+        { type: "move", terrain: ui.moveTerrain, moves: ui.queuedMoves },
+        ui.moveTerrain,
+        1,
+        "Bewegen"
+      );
     });
     el("btn-cancel-mode")?.addEventListener("click", () => {
       resetUiSelection();
@@ -902,6 +976,7 @@ function renderActionPanel() {
   } else if (myTurn && (ui.pendingDenHexId || ui.pendingDominateHexId)) {
     const isDom = Boolean(ui.pendingDominateHexId);
     const hexId = isDom ? ui.pendingDominateHexId : ui.pendingDenHexId;
+    const targetHex = state.hexes[hexId];
     const open = [];
     if (cur.tracks.packSpread < 4) open.push(["packSpread", "Rudelbreite"]);
     if (cur.tracks.wolfSpeed < 4) open.push(["wolfSpeed", "Geschwindigkeit"]);
@@ -917,8 +992,10 @@ function renderActionPanel() {
     sub.querySelectorAll("[data-track]").forEach((b) => {
       b.addEventListener("click", () => {
         const track = b.getAttribute("data-track");
-        if (isDom) dispatchAction({ type: "dominate", hexId, targetType: "den", track });
-        else dispatchAction({ type: "build_den", hexId, track });
+        ui.pendingDenHexId = null;
+        ui.pendingDominateHexId = null;
+        if (isDom) submitPaidAction({ type: "dominate", hexId, targetType: "den", track }, targetHex.terrain, 3, "Dominieren");
+        else submitPaidAction({ type: "build_den", hexId, track }, targetHex.terrain, 2, "Bau errichten");
       });
     });
     el("btn-cancel-mode")?.addEventListener("click", () => {
@@ -1015,17 +1092,32 @@ function renderPlayerBoard() {
   const pb = catalog.factions.playerBoards[boardKey];
   const fac = catalog.factionsById[p.factionId];
 
+  const pt = ui.pendingTileConfirm;
   const tilesHtml = p.tiles
     .map((t, idx) => {
       const face = getTileFace(t);
       const back = getTileBack(t);
       const fName = catalog.factions.terrainNamesDe[face];
       const bName = catalog.factions.terrainNamesDe[back];
+      const isSelected = ui.selectedTileIndices.includes(idx);
+      const isEligible = pt ? face === pt.terrain : false;
+      const isDimmed = pt ? face !== pt.terrain : false;
+      const cls = [
+        "terrain-tile-card",
+        `tile-bg-${face}`,
+        t.isFaction ? "is-faction" : "",
+        isSelected ? "tile-selected" : "",
+        isEligible && !isSelected ? "tile-eligible" : "",
+        isDimmed ? "tile-dimmed" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
       return `
-        <div class="terrain-tile-card tile-bg-${face} ${t.isFaction ? "is-faction" : ""}"
+        <div class="${cls}" data-tile-idx="${idx}"
              data-tip-title="Plättchen ${idx + 1}: ${fName}"
              data-tip-sub="${t.isFaction ? "Heimatplättchen (beidseitig " + fName + ")" : "Rückseite: " + bName}"
-             data-tip-body="Wird beim Bezahlen einer Aktion auf ${fName} umgedreht und zeigt danach ${bName}.">
+             data-tip-body="Klicken zum Auswählen/Abwählen. Wird beim Bezahlen einer Aktion auf ${fName} umgedreht und zeigt danach ${bName}.">
+          ${isSelected ? `<span class="tile-check-badge">✓</span>` : ""}
           ${svgTerrain(face, 28)}
           <span class="tile-label">${fName}</span>
           <span class="tile-back-corner">${svgTerrain(back, 14)}</span>
@@ -1072,11 +1164,45 @@ function renderPlayerBoard() {
     })
     .join("");
 
-  // 6 doppelseitige Geländeplättchen direkt unter den Aktionen in der rechten Seitenleiste rendern
+  // 6 doppelseitige Geländeplättchen direkt unter den Aktionen in der rechten Seitenleiste rendern (klickbar!)
   const sidebarTiles = el("sidebar-tiles");
-  if (sidebarTiles) sidebarTiles.innerHTML = tilesHtml;
+  if (sidebarTiles) {
+    sidebarTiles.innerHTML = tilesHtml;
+    sidebarTiles.querySelectorAll("[data-tile-idx]").forEach((node) => {
+      node.addEventListener("click", () => {
+        if (!isLocalHumanTurn() || state.phase !== "play") return;
+        const idx = Number(node.getAttribute("data-tile-idx"));
+        const face = getTileFace(p.tiles[idx]);
+        if (ui.pendingTileConfirm && face !== ui.pendingTileConfirm.terrain) return;
+        const pos = ui.selectedTileIndices.indexOf(idx);
+        if (pos !== -1) {
+          ui.selectedTileIndices.splice(pos, 1);
+        } else {
+          if (ui.pendingTileConfirm) {
+            const maxTiles = ui.pendingTileConfirm.cost - ui.selectedBonusTerrain;
+            if (ui.selectedTileIndices.length >= maxTiles) ui.selectedTileIndices.shift();
+          }
+          ui.selectedTileIndices.push(idx);
+        }
+        renderAll();
+      });
+    });
+  }
   const bonusPill = el("tiles-bonus-pill");
-  if (bonusPill) bonusPill.innerHTML = `${svgBonus("terrain", 14)} Joker: ${p.bonusTerrain}`;
+  if (bonusPill) {
+    const active = ui.selectedBonusTerrain > 0;
+    bonusPill.innerHTML = `<button type="button" id="btn-toggle-joker" class="joker-btn ${active ? "active" : ""}" ${p.bonusTerrain <= 0 ? "disabled" : ""} data-tip-title="Bonus-Geländemarker (Joker)" data-tip-body="Klicken, um Joker-Einsatz für die nächste Aktion durchzuschalten (0 bis ${p.bonusTerrain}).">${svgBonus("terrain", 14)} Joker: ${ui.selectedBonusTerrain}/${p.bonusTerrain}</button>`;
+    el("btn-toggle-joker")?.addEventListener("click", () => {
+      if (!isLocalHumanTurn() || p.bonusTerrain <= 0) return;
+      const maxJ = ui.pendingTileConfirm ? Math.min(p.bonusTerrain, ui.pendingTileConfirm.cost) : p.bonusTerrain;
+      ui.selectedBonusTerrain = (ui.selectedBonusTerrain + 1) % (maxJ + 1);
+      if (ui.pendingTileConfirm) {
+        const maxT = Math.max(0, ui.pendingTileConfirm.cost - ui.selectedBonusTerrain);
+        while (ui.selectedTileIndices.length > maxT) ui.selectedTileIndices.pop();
+      }
+      renderAll();
+    });
+  }
 
   el("player-board").innerHTML = `
     <div class="pb-header">

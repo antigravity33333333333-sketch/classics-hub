@@ -641,6 +641,63 @@ body.bg-night .map-wrap::after {
 .sidebar-tiles-grid .terrain-tile-card {
   width: 100%;
   height: 82px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.terrain-tile-card.tile-selected {
+  border-color: #facc15 !important;
+  transform: translateY(-4px) scale(1.03);
+  box-shadow:
+    0 0 0 2px #facc15,
+    0 0 18px rgba(250, 204, 21, 0.55),
+    inset 0 2px 6px rgba(255, 255, 255, 0.35) !important;
+}
+
+.terrain-tile-card.tile-eligible {
+  border-color: #4ade80;
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.45);
+}
+
+.terrain-tile-card.tile-dimmed {
+  opacity: 0.42;
+}
+
+.tile-check-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #facc15;
+  color: #171202;
+  font-size: 0.72rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+.joker-btn {
+  cursor: pointer;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.joker-btn.active {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.22);
+  color: #fef08a;
 }
 
 .below-board-grid {
