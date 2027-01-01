@@ -355,7 +355,7 @@ export function fastCloneState(state) {
     hexes,
     regions,
     players,
-    log: state.log.slice(-40),
+    log: state.log.slice(),
     lastScoringEvent: state.lastScoringEvent,
     finalStandings: state.finalStandings,
   };

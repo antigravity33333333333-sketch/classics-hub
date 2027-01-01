@@ -82,7 +82,7 @@
         "slots": [
           { "value": 3, "vp": 0, "bonus": null },
           { "value": 3, "vp": 0, "bonus": "action" },
-          { "value": 4, "vp": 4, "bonus": null },
+          { "value": 4, "vp": 3, "bonus": null },
           { "value": 4, "vp": 7, "bonus": "terrain" }
         ]
       },
@@ -92,7 +92,7 @@
           { "value": 4, "vp": 0, "bonus": null },
           { "value": 4, "vp": 0, "bonus": "terrain" },
           { "value": 5, "vp": 3, "bonus": null },
-          { "value": 5, "vp": 6, "bonus": "action" }
+          { "value": 5, "vp": 7, "bonus": "action" }
         ]
       },
       "howlRange": {
@@ -100,7 +100,7 @@
         "slots": [
           { "value": 3, "vp": 0, "bonus": null },
           { "value": 3, "vp": 0, "bonus": "terrain" },
-          { "value": 4, "vp": 4, "bonus": null },
+          { "value": 4, "vp": 3, "bonus": null },
           { "value": 4, "vp": 7, "bonus": "action" }
         ]
       },
@@ -111,21 +111,21 @@
         { "vp": 20, "bonus": "terrain" }
       ],
       "prey": [
-        { "vp": 2, "bonus": "action" },
-        { "vp": 5, "bonus": "action" },
+        { "vp": 1, "bonus": "action" },
+        { "vp": 4, "bonus": "action" },
         { "vp": 9, "bonus": "action" },
-        { "vp": 14, "bonus": "action" },
-        { "vp": 20, "bonus": "action" }
+        { "vp": 16, "bonus": "action" },
+        { "vp": 25, "bonus": "action" }
       ],
       "packWolves": [
         { "piece": "pack", "vp": 1 },
         { "piece": "pack", "vp": 2 },
-        { "piece": "alpha", "vp": 4 },
-        { "piece": "pack", "vp": 5 },
-        { "piece": "pack", "vp": 7 },
-        { "piece": "alpha", "vp": 9 },
-        { "piece": "pack", "vp": 11 },
-        { "piece": "pack", "vp": 13 }
+        { "piece": "alpha", "vp": 3 },
+        { "piece": "pack", "vp": 4 },
+        { "piece": "pack", "vp": 6 },
+        { "piece": "alpha", "vp": 8 },
+        { "piece": "pack", "vp": 10 },
+        { "piece": "pack", "vp": 12 }
       ]
     },
     "twoPlayer": {
