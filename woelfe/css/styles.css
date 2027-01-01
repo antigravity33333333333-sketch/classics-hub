@@ -395,7 +395,7 @@ body.bg-night .setup-screen::after {
   flex-direction: column;
   gap: 10px;
   padding: 10px 14px 16px;
-  max-width: 1700px;
+  max-width: 1920px;
   width: 100%;
   margin: 0 auto;
 }
@@ -435,7 +435,7 @@ body.bg-night .setup-screen::after {
   border: 1.5px solid rgba(250, 204, 21, 0.5);
   background: #c8d9b8;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
-  min-height: 630px;
+  min-height: 750px;
   display: flex;
   flex-direction: column;
 }
@@ -481,8 +481,8 @@ body.bg-night .map-wrap::after {
 .hex-map-svg {
   width: 100%;
   height: auto;
-  max-height: 82vh;
-  min-height: 600px;
+  max-height: 96vh;
+  min-height: 720px;
   display: block;
   user-select: none;
 }
