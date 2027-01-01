@@ -182,7 +182,7 @@ export function createMultiplayerManager(callbacks) {
 
   function addBot(botType) {
     if (role !== "host" || lobby.seats.length >= 4) return;
-    const label = botType === "bot_heuristic" ? `Bot (Klug) ${lobby.seats.length}` : `Bot (Zufall) ${lobby.seats.length}`;
+    const label = botType === "bot_stier" ? `Bot (S-Tier) ${lobby.seats.length}` : botType === "bot_heuristic" ? `Bot (Mittel) ${lobby.seats.length}` : `Bot (Zufall) ${lobby.seats.length}`;
     lobby.seats.push({ peerId: `bot-${Date.now()}-${Math.random()}`, name: label, type: botType });
     broadcastLobby();
   }

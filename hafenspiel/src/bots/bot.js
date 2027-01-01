@@ -12,15 +12,19 @@ import {
   meetsHonorCondition,
   RESOURCE_KEYS,
 } from "../engine/engine.js";
+import { chooseSTierBotAction } from "../ai/sTierBot.js";
 
 /**
  * Wählt die nächste legale Aktion für den Bot.
  * @param {any} state
  * @param {any} catalog
  * @param {number} playerIdx
- * @param {"bot_heuristic" | "bot_random"} [mode]
+ * @param {"bot_stier" | "bot_heuristic" | "bot_random"} [mode]
  */
-export function chooseBotAction(state, catalog, playerIdx, mode = "bot_heuristic") {
+export function chooseBotAction(state, catalog, playerIdx, mode = "bot_stier") {
+  if (mode === "bot_stier") {
+    return chooseSTierBotAction(state, catalog, playerIdx);
+  }
   const p = state.players[playerIdx];
   const isHeur = mode !== "bot_random";
 

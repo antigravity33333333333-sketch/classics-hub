@@ -221,13 +221,14 @@ function renderLocalSeats() {
     const row = document.createElement("div");
     row.className = "seat-row";
     const defName = i === 0 ? "Du" : `Bot ${i}`;
-    const defType = i === 0 ? "human" : "bot_heuristic";
+    const defType = i === 0 ? "human" : "bot_stier";
     row.innerHTML = `
       <span class="color-dot" style="background:${PLAYER_COLORS[i].hex}"></span>
       <input id="seat-name-${i}" type="text" value="${defName}" maxlength="20" />
       <select id="seat-type-${i}">
         <option value="human" ${defType === "human" ? "selected" : ""}>Mensch (Lokal)</option>
-        <option value="bot_heuristic" ${defType === "bot_heuristic" ? "selected" : ""}>Bot: Klug</option>
+        <option value="bot_stier" ${defType === "bot_stier" ? "selected" : ""}>Bot: S-Tier (3-Zug-KI)</option>
+        <option value="bot_heuristic" ${defType === "bot_heuristic" ? "selected" : ""}>Bot: Mittel</option>
         <option value="bot_random" ${defType === "bot_random" ? "selected" : ""}>Bot: Zufall</option>
       </select>
     `;
@@ -249,7 +250,7 @@ function setupMultiplayer() {
           const kickBtn = isHost && idx > 0
             ? `<button type="button" class="btn btn-ghost btn-sm" data-kick="${idx}">✕</button>`
             : "";
-          return `<li><span><span class="color-dot" style="background:${PLAYER_COLORS[idx].hex}"></span> <strong>${escapeHtml(s.name)}</strong> <span class="muted small">(${s.type === "human" ? "Spieler" : s.type === "bot_heuristic" ? "Bot: Klug" : "Bot: Zufall"})</span></span>${kickBtn}</li>`;
+          return `<li><span><span class="color-dot" style="background:${PLAYER_COLORS[idx].hex}"></span> <strong>${escapeHtml(s.name)}</strong> <span class="muted small">(${s.type === "human" ? "Spieler" : s.type === "bot_stier" ? "Bot: S-Tier" : s.type === "bot_heuristic" ? "Bot: Mittel" : "Bot: Zufall"})</span></span>${kickBtn}</li>`;
         })
         .join("");
       list.querySelectorAll("[data-kick]").forEach((btn) => {
@@ -309,6 +310,7 @@ function setupMultiplayer() {
     $("mp-entry").hidden = false;
   });
 
+  $("btn-mp-add-stier").addEventListener("click", () => app.mp.addBot("bot_stier"));
   $("btn-mp-add-heur").addEventListener("click", () => app.mp.addBot("bot_heuristic"));
   $("btn-mp-add-rand").addEventListener("click", () => app.mp.addBot("bot_random"));
   $("btn-mp-start").addEventListener("click", () => {
