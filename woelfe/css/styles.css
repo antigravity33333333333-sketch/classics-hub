@@ -211,9 +211,14 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background: url("../assets/art/wilderness-bg.jpg") center/cover no-repeat;
+  background: url("../assets/art/wilderness-bg-day.jpg") center/cover no-repeat;
   filter: none;
   z-index: 0;
+}
+
+body.bg-night .setup-screen::before {
+  background: url("../assets/art/wilderness-bg-night.jpg") center/cover no-repeat;
+  filter: brightness(1.55) saturate(1.18) contrast(1.04);
 }
 
 .setup-screen::after {
@@ -222,6 +227,10 @@ body {
   inset: 0;
   background: radial-gradient(circle at 50% 35%, rgba(12, 28, 20, 0.16), rgba(9, 22, 16, 0.42));
   z-index: 0;
+}
+
+body.bg-night .setup-screen::after {
+  background: radial-gradient(circle at 50% 30%, rgba(18, 34, 52, 0.25), rgba(8, 15, 24, 0.56));
 }
 
 .setup-card {
@@ -435,10 +444,19 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background: url("../assets/art/wilderness-bg.jpg") center/cover no-repeat;
+  background: url("../assets/art/wilderness-bg-day.jpg") center/cover no-repeat;
   filter: none;
   pointer-events: none;
   z-index: 0;
+}
+
+body.bg-night .map-wrap {
+  background: #1a2d42;
+}
+
+body.bg-night .map-wrap::before {
+  background: url("../assets/art/wilderness-bg-night.jpg") center/cover no-repeat;
+  filter: brightness(1.65) saturate(1.22) contrast(1.04);
 }
 
 .map-wrap::after {
@@ -448,6 +466,10 @@ body {
   background: none;
   pointer-events: none;
   z-index: 0;
+}
+
+body.bg-night .map-wrap::after {
+  background: radial-gradient(circle at 50% 45%, rgba(255, 250, 230, 0.08), rgba(10, 20, 34, 0.28));
 }
 
 .hex-map-svg,

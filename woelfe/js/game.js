@@ -1362,6 +1362,22 @@ async function init() {
     soundBtn.textContent = muted ? "🔇" : "🔊";
   });
 
+  // Hintergrund-Atmosphäre (Tag / Nacht) umschaltbar & gespeichert
+  const BG_KEY = "woelfe-bg-theme";
+  const bgBtn = el("btn-toggle-bg");
+  const applyBgTheme = (mode) => {
+    const isNight = mode === "night";
+    document.body.classList.toggle("bg-night", isNight);
+    if (bgBtn) bgBtn.textContent = isNight ? "🌙 Nacht" : "☀️ Tag";
+    try { localStorage.setItem(BG_KEY, isNight ? "night" : "day"); } catch {}
+  };
+  let savedBg = "day";
+  try { savedBg = localStorage.getItem(BG_KEY) || "day"; } catch {}
+  applyBgTheme(savedBg);
+  bgBtn?.addEventListener("click", () => {
+    applyBgTheme(document.body.classList.contains("bg-night") ? "day" : "night");
+  });
+
   el("btn-undo-turn").addEventListener("click", () => {
     if (!turnStartSnapshot) return;
     state = fastCloneState(turnStartSnapshot);
