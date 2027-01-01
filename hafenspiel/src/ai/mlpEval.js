@@ -8,7 +8,7 @@
 import { hasCoastalCorbita, hasPlot, meetsHonorCondition } from "../engine/engine.js";
 import { countDestinationShips, countOpenSeaShips, scorePlayer } from "../engine/scoring.js";
 
-export const FEATURE_COUNT = 28;
+export const FEATURE_COUNT = 29;
 export const H1_SIZE = 24;
 export const H2_SIZE = 12;
 
@@ -113,6 +113,7 @@ export function extractFeatures(state, catalog, playerIdx, preSc = null) {
   f[k++] = bestOppReward / 12;                             // 25: Beste Gegner-Belohnung
   f[k++] = Math.min(1, ownReadyHonors / 2);                // 26: Eigene bereite Ehrenkarten
   f[k++] = Math.min(1, oppReadyHonors / 2);                // 27: Gegnerische bereite Ehrenkarten
+  f[k++] = (state.players.length - 2) / 2;                 // 28: Spieleranzahl (0=2P, 0.5=3P, 1=4P)
 
   return f;
 }

@@ -100,7 +100,7 @@ function runActions(st, catalog, playerIdx, actions) {
  * @param {{ weights?: any, mlp?: any }} [cfg]
  */
 export function solveActionPhaseV3(baseState, catalog, playerIdx, adminDepth = 0, fast = false, cfg = {}) {
-  const evalFn = (st) => evaluateStateV3(st, catalog, playerIdx, cfg.weights || EVOLVED_WEIGHTS, cfg.mlp !== undefined ? cfg.mlp : MLP_WEIGHTS);
+  const evalFn = (st) => evaluateStateV3(st, catalog, playerIdx, cfg.weights || null, cfg.mlp !== undefined ? cfg.mlp : MLP_WEIGHTS);
 
   if (baseState.phase === "place_pontos" && baseState.pendingMancala) {
     const pm = baseState.pendingMancala;
@@ -414,7 +414,7 @@ function expandOwnTurnV3(state, catalog, playerIdx, fast = false, cfg = {}) {
         }
         if (bought > 0) {
           applyAction(alt, catalog, playerIdx, { type: "end_action" });
-          const sc = evaluateStateV3(alt, catalog, playerIdx, cfg.weights || EVOLVED_WEIGHTS, cfg.mlp !== undefined ? cfg.mlp : MLP_WEIGHTS);
+          const sc = evaluateStateV3(alt, catalog, playerIdx, cfg.weights || null, cfg.mlp !== undefined ? cfg.mlp : MLP_WEIGHTS);
           results.push({ sectorIndex: s, actions: [selAct, ...seq, { type: "end_action" }], endState: alt, score: sc });
         }
       }
@@ -463,8 +463,9 @@ function simulateBestOpponentReply(state, catalog, selfIdx, cfg = {}) {
 export function planGrandmasterTurn(state, catalog, playerIdx, opts = {}) {
   const depth = opts.depth ?? 4;
   const budgetMs = opts.budgetMs ?? 280;
-  const useOppReply = opts.useOppReply ?? true;
-  const cfg = { weights: opts.weights || EVOLVED_WEIGHTS, mlp: opts.mlp !== undefined ? opts.mlp : MLP_WEIGHTS };
+  // Im 2-Spieler-Spiel ist 1-Gegner-Simulation exakt; bei 3–4 Spielern spart Verzicht Zeit für volle 4-Zug-Tiefe!
+  const useOppReply = opts.useOppReply ?? (state.players.length === 2);
+  const cfg = { weights: opts.weights || null, mlp: opts.mlp !== undefined ? opts.mlp : MLP_WEIGHTS };
 
   if (state.phase === "setup_start_port") {
     const p = state.players[playerIdx];
@@ -571,7 +572,11 @@ export function chooseGrandmasterBotAction(state, catalog, playerIdx) {
   const key = `V3:${state.seed}:${playerIdx}`;
 
   if (state.phase === "select_sector" || state.phase === "setup_start_port") {
-    const plan = planGrandmasterTurn(state, catalog, playerIdx, { depth: 4, budgetMs: 280, useOppReply: true });
+    const plan = planGrandmasterTurn(state, catalog, playerIdx, {
+      depth: 4,
+      budgetMs: 280,
+      useOppReply: state.players.length === 2,
+    });
     const first = plan.shift();
     cachedGrandmasterPlans.set(key, plan);
     return first || { type: "end_action" };

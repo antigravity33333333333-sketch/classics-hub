@@ -7,7 +7,17 @@
 import { hasCoastalCorbita, hasReachedOrPassed, meetsHonorCondition } from "../engine/engine.js";
 import { countDestinationShips, countOpenSeaShips, getOwnedPortTiles, scorePlayer } from "../engine/scoring.js";
 import { extractFeatures, mlpForward } from "./mlpEval.js";
-import { EVOLVED_WEIGHTS, MLP_WEIGHTS } from "./v3Weights.js";
+import { EVOLVED_WEIGHTS, EVOLVED_WEIGHTS_MP, MLP_WEIGHTS } from "./v3Weights.js";
+
+/**
+ * Wählt automatisch das passende Gewichtsset (2P vs. 3–4P).
+ * @param {any} state
+ * @param {any} [override]
+ */
+export function selectV3Weights(state, override = null) {
+  if (override) return override;
+  return state.players.length >= 3 ? EVOLVED_WEIGHTS_MP : EVOLVED_WEIGHTS;
+}
 
 /**
  * @param {any} state
@@ -227,9 +237,10 @@ export function evaluateBaseV3(state, catalog, playerIdx, w = EVOLVED_WEIGHTS, p
  * @param {typeof EVOLVED_WEIGHTS} [weightsOverride]
  * @param {any} [mlpOverride]
  */
-export function evaluateStateV3(state, catalog, playerIdx, weightsOverride = EVOLVED_WEIGHTS, mlpOverride = MLP_WEIGHTS) {
+export function evaluateStateV3(state, catalog, playerIdx, weightsOverride = null, mlpOverride = MLP_WEIGHTS) {
   const sc = scorePlayer(state, catalog, playerIdx);
-  const base = evaluateBaseV3(state, catalog, playerIdx, weightsOverride, sc);
+  const w = selectV3Weights(state, weightsOverride);
+  const base = evaluateBaseV3(state, catalog, playerIdx, w, sc);
   if (state.phase === "game_over" || !mlpOverride || !mlpOverride.scale) return base;
   const feats = extractFeatures(state, catalog, playerIdx, sc);
   return base + mlpForward(feats, mlpOverride);
