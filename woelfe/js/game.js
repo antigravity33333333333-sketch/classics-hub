@@ -704,30 +704,34 @@ function renderHexMap() {
       html += `<text x="${x.toFixed(1)}" y="${(y - 22).toFixed(1)}" text-anchor="middle" fill="#e2e8f0" font-size="8.2" font-weight="700" stroke="#081018" stroke-width="2.5" paint-order="stroke">${reg.name}</text>`;
     }
 
-    // Lone Wolf Token
+    // Lone Wolf Token (+50% größer)
     if (h.loneWolf) {
-      html += `<g transform="translate(${(x - 14).toFixed(1)}, ${(y - 10).toFixed(1)})" filter="url(#piece-shadow)">${svgPiece("loneWolf", "#e2e8f0", 28)}</g>`;
+      html += `<g transform="translate(${(x - 21).toFixed(1)}, ${(y - 21).toFixed(1)})" filter="url(#piece-shadow)">${svgPiece("loneWolf", "#e2e8f0", 42)}</g>`;
     }
 
     // Prey Token Stack
     if (h.prey && h.prey.count > 0) {
-      html += `<g transform="translate(${(x - 14).toFixed(1)}, ${(y - 11).toFixed(1)})" filter="url(#piece-shadow)">${svgPrey(h.prey.type, 28)}</g>`;
+      html += `<g transform="translate(${(x - 18).toFixed(1)}, ${(y - 18).toFixed(1)})" filter="url(#piece-shadow)">${svgPrey(h.prey.type, 36)}</g>`;
       if (h.prey.count > 1) {
-        html += `<circle cx="${(x + 12).toFixed(1)}" cy="${(y + 11).toFixed(1)}" r="7.5" fill="#0f172a" stroke="#fde2e6" stroke-width="1.2"/>`;
-        html += `<text x="${(x + 12).toFixed(1)}" y="${(y + 14.5).toFixed(1)}" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="800">${h.prey.count}</text>`;
+        html += `<circle cx="${(x + 15).toFixed(1)}" cy="${(y + 14).toFixed(1)}" r="8.5" fill="#0f172a" stroke="#fde2e6" stroke-width="1.3"/>`;
+        html += `<text x="${(x + 15).toFixed(1)}" y="${(y + 17.5).toFixed(1)}" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">${h.prey.count}</text>`;
       }
     }
 
-    // Pieces Docking (1 piece centered, 2 pieces cleanly side-by-side)
+    // Pieces Docking (Wölfe +50% größer; 1 Figur zentriert, 2 Figuren sauber nebeneinander)
     if (h.pieces.length === 1) {
       const p = h.pieces[0];
       const col = p.owner < 0 ? (catalog.factionsById[preview.neutralFactionId]?.color || "#94a3b8") : preview.players[p.owner].color;
-      html += `<g transform="translate(${(x - 15).toFixed(1)}, ${(y - 10).toFixed(1)})" filter="url(#piece-shadow)">${svgPiece(p.type, col, 30)}</g>`;
+      const sz = (p.type === "alpha" || p.type === "pack") ? 46 : 42;
+      const half = sz / 2;
+      html += `<g transform="translate(${(x - half).toFixed(1)}, ${(y - half).toFixed(1)})" filter="url(#piece-shadow)">${svgPiece(p.type, col, sz)}</g>`;
     } else if (h.pieces.length >= 2) {
-      const offsets = [-15, 2];
+      const dx = [-19, 19];
       h.pieces.slice(0, 2).forEach((p, idx) => {
         const col = p.owner < 0 ? (catalog.factionsById[preview.neutralFactionId]?.color || "#94a3b8") : preview.players[p.owner].color;
-        html += `<g transform="translate(${(x + offsets[idx] - 7).toFixed(1)}, ${(y - 8).toFixed(1)})" filter="url(#piece-shadow)">${svgPiece(p.type, col, 26)}</g>`;
+        const sz = (p.type === "alpha" || p.type === "pack") ? 40 : 36;
+        const half = sz / 2;
+        html += `<g transform="translate(${(x + dx[idx] - half).toFixed(1)}, ${(y - half).toFixed(1)})" filter="url(#piece-shadow)">${svgPiece(p.type, col, sz)}</g>`;
       });
     }
 
