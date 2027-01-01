@@ -578,8 +578,9 @@ function renderMap(viewIdx, localTurn) {
   const inMove = localTurn && st.phase === "action_phase" && st.actionCtx.sectorIndex === 0;
   const p = st.players[viewIdx];
   if (inMove) {
-    if (!app.selectedShipId || !p.mapShips.some((s) => s.id === app.selectedShipId)) {
-      app.selectedShipId = p.mapShips[0]?.id || null;
+    const movableShips = p.mapShips.filter((s) => app.catalog.nodesById[s.nodeId]?.kind !== "destination");
+    if (!app.selectedShipId || !movableShips.some((s) => s.id === app.selectedShipId)) {
+      app.selectedShipId = movableShips[0]?.id || null;
     }
   }
   const reachableMap = inMove && app.selectedShipId
@@ -878,22 +879,26 @@ function renderActionPanel(viewIdx, localTurn) {
   if (ctx.sectorIndex === 0) {
     const nextStep = ctx.stepsTaken + 1;
     const nextCost = nextStep <= 6 ? app.catalog.board.movementCosts[nextStep] - app.catalog.board.movementCosts[ctx.stepsTaken] : null;
+    const movableShips = p.mapShips
+      .map((s, i) => ({ s, num: i + 1, node: app.catalog.nodesById[s.nodeId] }))
+      .filter((x) => x.node?.kind !== "destination");
     panel.innerHTML = `
       <div class="action-panel-head">
         <h3 class="panel-title">📜 Aktion A: Bewegung (${ctx.stepsTaken}/6 Schritte · Nächster Schritt: ${nextCost !== null ? `${nextCost} Gen.` : "Max"})</h3>
         ${inlineFooterHtml}
       </div>
       <div class="action-controls">
-        <span class="muted small">Schiff wählen, dann grün pulsierendes Ziel auf der Karte anklicken:</span>
-        ${p.mapShips
-        .map((s, i) => {
-          const nodeName = app.catalog.nodesById[s.nodeId]?.name || s.nodeId;
-          const active = s.id === app.selectedShipId;
-          return `<button type="button" class="btn btn-sm ${active ? "btn-primary" : ""}" data-sel-ship="${s.id}">
-              ⛵ Corbita #${i + 1} (${nodeName})
-            </button>`;
-        })
-        .join("")}
+        ${movableShips.length === 0
+          ? `<span class="muted small">Alle eigenen Schiffe haben bereits ein Zielfeld erreicht.</span>`
+          : `<span class="muted small">Schiff wählen, dann grün markiertes Ziel auf der Karte anklicken:</span>
+            ${movableShips
+              .map(({ s, num, node }) => {
+                const active = s.id === app.selectedShipId;
+                return `<button type="button" class="btn btn-sm ${active ? "btn-primary" : ""}" data-sel-ship="${s.id}">
+                  ⛵ Corbita #${num} (${node?.name || s.nodeId})
+                </button>`;
+              })
+              .join("")}`}
       </div>
     `;
     panel.querySelectorAll("[data-sel-ship]").forEach((btn) => {
