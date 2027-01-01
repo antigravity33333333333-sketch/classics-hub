@@ -52,9 +52,7 @@ export function createInitialState(catalog, options = {}) {
         r,
         regionId: "start",
         terrain: hDef.terrain,
-        startRing: Boolean(hDef.startRing),
-        ringIdx: hDef.ringIdx ?? -1,
-        startOuter: Boolean(hDef.startOuter),
+        startSide: hDef.startSide ?? null,
         adjacentToWater: false,
         neighbors: [],
         pieces: [],
@@ -64,8 +62,9 @@ export function createInitialState(catalog, options = {}) {
     }
   }
 
-  // 2. Region Boards zufällig auswählen & platzieren
-  const shuffledTemplates = shuffle(boardDef.regionTemplates, rng).slice(0, layout.regionCoords.length);
+  // 2. Region Boards zufällig auswählen & platzieren (16-Hex-Originalform inkl. 180°-Rotation)
+  const regionSlots = layout.regionSlots;
+  const shuffledTemplates = shuffle(boardDef.regionTemplates, rng).slice(0, regionSlots.length);
   const preyPool = shuffle(boardDef.preyPools[String(playerCount)], rng);
   const preyStackSize = playerCount === 2 ? 1 : 2;
 
@@ -96,13 +95,20 @@ export function createInitialState(catalog, options = {}) {
     ? allFactions.find((f) => !usedFactionIds.has(f.id))
     : null;
 
-  for (let i = 0; i < layout.regionCoords.length; i++) {
-    const [ra, rb] = layout.regionCoords[i];
+  for (let i = 0; i < regionSlots.length; i++) {
+    const slot = regionSlots[i];
+    const [ra, rb] = slot.coord;
     const cq = ra * v1q + rb * v2q;
     const cr = ra * v1r + rb * v2r;
     const tpl = shuffledTemplates[i];
     const assign = tokenAssignments[i];
-    const waterId = hexKey(cq, cr);
+    const rot = Boolean(slot.rotate180);
+    // 180°-Rotation spiegelt Index oi -> 15 - oi (da tileOffsets punktsymmetrisch zu (0, 0.5) ist!)
+    const mapIdx = (oi) => (rot ? 15 - oi : oi);
+    const waterOffset = offsets[mapIdx(tpl.waterIdx)];
+    const waterQ = cq + waterOffset[0];
+    const waterR = cr + waterOffset[1];
+    const waterId = hexKey(waterQ, waterR);
 
     regions.push({
       id: tpl.id,
@@ -114,7 +120,8 @@ export function createInitialState(catalog, options = {}) {
     });
 
     for (let oi = 0; oi < offsets.length; oi++) {
-      const [dq, dr] = offsets[oi];
+      const targetOi = mapIdx(oi);
+      const [dq, dr] = offsets[targetOi];
       const q = cq + dq;
       const r = cr + dr;
       const id = hexKey(q, r);
@@ -125,10 +132,8 @@ export function createInitialState(catalog, options = {}) {
         r,
         regionId: tpl.id,
         terrain,
-        startRing: false,
-        ringIdx: -1,
-        startOuter: false,
-        adjacentToWater: oi >= 1 && oi <= 6, // Offsets 1..6 are exact 6 neighbors of (0,0) water!
+        startSide: null,
+        adjacentToWater: false,
         neighbors: [],
         pieces: [],
         loneWolf: tpl.loneWolfIdxs.includes(oi),
@@ -136,22 +141,26 @@ export function createInitialState(catalog, options = {}) {
       };
     }
 
-    // 2P: Neutral 3rd AI Wolf Pack pieces placed adjacent to Water Source
+    // 2P: Neutral 3rd AI Wolf Pack pieces placed on hexes adjacent to Water Source
     if (playerCount === 2 && assign.aiPack) {
       const ai = assign.aiPack;
-      // Place on offsetIdx 2 (top-right of Water) and offsetIdx 3 if >2 pieces (Quarter+Full has 1 Lair + 2 Alphas)
-      const [dq1, dr1] = offsets[2];
-      const [dq2, dr2] = offsets[3];
-      const h1 = hexes[hexKey(cq + dq1, cr + dr1)];
-      const h2 = hexes[hexKey(cq + dq2, cr + dr2)];
-      // Clear lone wolf / prey if any (offsetIdx 2 and 3 never have prey or loneWolf in our templates)
+      const adjToWater = [];
+      for (const [dq, dr] of HEX_DIRS) {
+        const nid = hexKey(waterQ + dq, waterR + dr);
+        const nh = hexes[nid];
+        if (nh && nh.regionId === tpl.id && !nh.loneWolf && !nh.prey) {
+          adjToWater.push(nh);
+        }
+      }
+      const h1 = adjToWater[0];
+      const h2 = adjToWater[1] || adjToWater[0];
       const toPlace = [];
       for (let k = 0; k < ai.lair; k++) toPlace.push({ owner: -1, type: "lair", neutral: true });
       for (let k = 0; k < ai.alpha; k++) toPlace.push({ owner: -1, type: "alpha", neutral: true });
       for (let k = 0; k < ai.pack; k++) toPlace.push({ owner: -1, type: "pack", neutral: true });
       for (let k = 0; k < toPlace.length; k++) {
-        if (k < 2) h1.pieces.push(toPlace[k]);
-        else h2.pieces.push(toPlace[k]);
+        if (k < 2 && h1) h1.pieces.push(toPlace[k]);
+        else if (h2) h2.pieces.push(toPlace[k]);
       }
     }
   }
@@ -266,9 +275,7 @@ export function fastCloneState(state) {
       r: h.r,
       regionId: h.regionId,
       terrain: h.terrain,
-      startRing: h.startRing,
-      ringIdx: h.ringIdx,
-      startOuter: h.startOuter,
+      startSide: h.startSide,
       adjacentToWater: h.adjacentToWater,
       neighbors: h.neighbors,
       pieces,
@@ -455,29 +462,23 @@ export function getLegalDraftHexes(state, playerIdx) {
     return valid;
   }
 
-  // 3–5P: Start Board (erst innerer Ring um die Schlucht, bei Bedarf äußere Felder)
+  // 3–5P: Start Board (5 Nord-Felder + 5 Süd-Felder beiderseits der 6-Hex-Schlucht)
   const startHexes = Object.values(state.hexes).filter(
     (h) => h.regionId === "start" && h.terrain !== "chasm" && h.pieces.length === 0
   );
-  const emptyRing = startHexes.filter((h) => h.startRing);
 
   if (player.draftHexes.length === 0) {
-    return (emptyRing.length > 0 ? emptyRing : startHexes).map((h) => h.id);
+    return startHexes.map((h) => h.id);
   }
 
-  // Zweite Platzierung: auf der gegenüberliegenden Seite der Zentralen Schlucht
+  // Zweite Platzierung: exakt auf der gegenüberliegenden Seite der Zentralen Schlucht (Nord <-> Süd)
   const firstHex = state.hexes[player.draftHexes[0]];
-  if (firstHex) {
-    // Gegenüberliegend: Skalarprodukt der Richtungsvektoren vom Ursprung (0,0) negativ (oder Distanz >= 2)
-    const opposite = startHexes.filter((h) => {
-      const d = hexDist(h.q, h.r, firstHex.q, firstHex.r);
-      return d >= 2 && (h.q * firstHex.q + h.r * firstHex.r <= 0);
-    });
-    const oppRing = opposite.filter((h) => h.startRing);
-    if (oppRing.length > 0) return oppRing.map((h) => h.id);
+  if (firstHex && firstHex.startSide) {
+    const oppSide = firstHex.startSide === "north" ? "south" : "north";
+    const opposite = startHexes.filter((h) => h.startSide === oppSide);
     if (opposite.length > 0) return opposite.map((h) => h.id);
   }
-  return (emptyRing.length > 0 ? emptyRing : startHexes).map((h) => h.id);
+  return startHexes.map((h) => h.id);
 }
 
 /**

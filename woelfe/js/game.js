@@ -775,14 +775,14 @@ function renderHexMap() {
     html += `</g>`;
   }
 
-  // 2. Crisp Golden Region Borders between different Region Boards
+  // 2. Crisp Beveled Region Borders between different Region Boards (exact flat-top dirToEdge!)
   const dirToEdge = [
-    [5, 0], // [1,0]
-    [4, 5], // [1,-1]
-    [3, 4], // [0,-1]
-    [2, 3], // [-1,0]
-    [1, 2], // [-1,1]
-    [0, 1], // [0,1]
+    [0, 1], // [1,0]   bottom-right
+    [5, 0], // [1,-1]  top-right
+    [4, 5], // [0,-1]  top
+    [3, 4], // [-1,0]  top-left
+    [2, 3], // [-1,1]  bottom-left
+    [1, 2], // [0,1]   bottom
   ];
   const dirs = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
   let bordersDark = "";

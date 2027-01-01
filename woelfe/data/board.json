@@ -1,73 +1,66 @@
 {
   "lattice": {
-    "v1": [4, -2],
+    "v1": [5, -3],
     "v2": [2, 2],
     "tileOffsets": [
-      [0, 0],
-      [0, -1],
-      [1, -1],
-      [1, 0],
-      [0, 1],
-      [-1, 1],
-      [-1, 0],
-      [-1, -1],
-      [0, -2],
-      [1, -2],
-      [2, -2],
-      [2, -1]
+      [-2, 1], [-2, 2], [-2, 3],
+      [-1, 0], [-1, 1], [-1, 2],
+      [ 0,-1], [ 0, 0], [ 0, 1], [ 0, 2],
+      [ 1,-1], [ 1, 0], [ 1, 1],
+      [ 2,-2], [ 2,-1], [ 2, 0]
     ]
   },
   "layouts": {
     "2": {
       "hasStartBoard": false,
-      "regionCoords": [
-        [0, 0],
-        [1, 0],
-        [0, 1],
-        [-1, 1],
-        [1, -1]
+      "regionSlots": [
+        { "coord": [0, 0], "rotate180": false },
+        { "coord": [1, 0], "rotate180": true },
+        { "coord": [0, 1], "rotate180": false },
+        { "coord": [-1, 1], "rotate180": true },
+        { "coord": [1, -1], "rotate180": true }
       ]
     },
     "3": {
       "hasStartBoard": true,
       "startCoord": [0, 0],
-      "regionCoords": [
-        [1, 0],
-        [0, 1],
-        [-1, 1],
-        [-1, 0],
-        [0, -1],
-        [1, -1]
+      "regionSlots": [
+        { "coord": [1, 0], "rotate180": true },
+        { "coord": [0, 1], "rotate180": false },
+        { "coord": [-1, 1], "rotate180": true },
+        { "coord": [-1, 0], "rotate180": false },
+        { "coord": [0, -1], "rotate180": false },
+        { "coord": [1, -1], "rotate180": true }
       ]
     },
     "4": {
       "hasStartBoard": true,
       "startCoord": [0, 0],
-      "regionCoords": [
-        [1, 0],
-        [0, 1],
-        [-1, 1],
-        [-1, 0],
-        [0, -1],
-        [1, -1],
-        [1, 1],
-        [-1, -1]
+      "regionSlots": [
+        { "coord": [1, 0], "rotate180": true },
+        { "coord": [0, 1], "rotate180": false },
+        { "coord": [-1, 1], "rotate180": true },
+        { "coord": [-1, 0], "rotate180": false },
+        { "coord": [0, -1], "rotate180": false },
+        { "coord": [1, -1], "rotate180": true },
+        { "coord": [1, -2], "rotate180": false },
+        { "coord": [-1, 2], "rotate180": true }
       ]
     },
     "5": {
       "hasStartBoard": true,
       "startCoord": [0, 0],
-      "regionCoords": [
-        [1, 0],
-        [0, 1],
-        [-1, 1],
-        [-1, 0],
-        [0, -1],
-        [1, -1],
-        [1, 1],
-        [-1, -1],
-        [2, -1],
-        [-2, 1]
+      "regionSlots": [
+        { "coord": [1, 0], "rotate180": true },
+        { "coord": [0, 1], "rotate180": false },
+        { "coord": [-1, 1], "rotate180": true },
+        { "coord": [-1, 0], "rotate180": false },
+        { "coord": [0, -1], "rotate180": false },
+        { "coord": [1, -1], "rotate180": true },
+        { "coord": [1, -2], "rotate180": false },
+        { "coord": [-1, 2], "rotate180": true },
+        { "coord": [2, -1], "rotate180": false },
+        { "coord": [-2, 1], "rotate180": true }
       ]
     }
   },
@@ -75,90 +68,164 @@
     "id": "start",
     "name": "Zentrale Schlucht",
     "hexes": [
-      { "offsetIdx": 0, "terrain": "chasm" },
-      { "offsetIdx": 1, "terrain": "forest", "startRing": true, "ringIdx": 0 },
-      { "offsetIdx": 2, "terrain": "grass", "startRing": true, "ringIdx": 1 },
-      { "offsetIdx": 3, "terrain": "desert", "startRing": true, "ringIdx": 2 },
-      { "offsetIdx": 4, "terrain": "rocky", "startRing": true, "ringIdx": 3 },
-      { "offsetIdx": 5, "terrain": "tundra", "startRing": true, "ringIdx": 4 },
-      { "offsetIdx": 6, "terrain": "forest", "startRing": true, "ringIdx": 5 },
-      { "offsetIdx": 7, "terrain": "tundra", "startOuter": true },
-      { "offsetIdx": 8, "terrain": "grass", "startOuter": true },
-      { "offsetIdx": 9, "terrain": "rocky", "startOuter": true },
-      { "offsetIdx": 10, "terrain": "desert", "startOuter": true },
-      { "offsetIdx": 11, "terrain": "grass", "startOuter": true }
+      { "offsetIdx": 0, "terrain": "tundra", "startSide": "north" },
+      { "offsetIdx": 1, "terrain": "chasm" },
+      { "offsetIdx": 2, "terrain": "desert", "startSide": "south" },
+      { "offsetIdx": 3, "terrain": "rocky", "startSide": "north" },
+      { "offsetIdx": 4, "terrain": "chasm" },
+      { "offsetIdx": 5, "terrain": "forest", "startSide": "south" },
+      { "offsetIdx": 6, "terrain": "forest", "startSide": "north" },
+      { "offsetIdx": 7, "terrain": "chasm" },
+      { "offsetIdx": 8, "terrain": "chasm" },
+      { "offsetIdx": 9, "terrain": "grass", "startSide": "south" },
+      { "offsetIdx": 10, "terrain": "grass", "startSide": "north" },
+      { "offsetIdx": 11, "terrain": "chasm" },
+      { "offsetIdx": 12, "terrain": "rocky", "startSide": "south" },
+      { "offsetIdx": 13, "terrain": "desert", "startSide": "north" },
+      { "offsetIdx": 14, "terrain": "chasm" },
+      { "offsetIdx": 15, "terrain": "tundra", "startSide": "south" }
     ]
   },
   "regionTemplates": [
     {
       "id": "R1",
       "name": "Nebelforst",
-      "terrains": ["water", "forest", "forest", "grass", "rocky", "tundra", "desert", "forest", "grass", "rocky", "desert", "tundra"],
-      "preyIdx": 8,
-      "loneWolfIdxs": [5, 10]
+      "terrains": [
+        "forest", "grass", "desert",
+        "forest", "water", "rocky",
+        "tundra", "forest", "grass", "desert",
+        "rocky", "forest", "tundra",
+        "grass", "desert", "rocky"
+      ],
+      "waterIdx": 4,
+      "preyIdx": 11,
+      "loneWolfIdxs": [6, 9]
     },
     {
       "id": "R2",
       "name": "Goldene Steppe",
-      "terrains": ["water", "grass", "grass", "desert", "forest", "rocky", "tundra", "grass", "desert", "forest", "tundra", "rocky"],
-      "preyIdx": 9,
-      "loneWolfIdxs": [6, 11]
+      "terrains": [
+        "grass", "desert", "rocky",
+        "grass", "water", "forest",
+        "desert", "grass", "tundra", "rocky",
+        "forest", "grass", "desert",
+        "tundra", "rocky", "forest"
+      ],
+      "waterIdx": 4,
+      "preyIdx": 11,
+      "loneWolfIdxs": [6, 9]
     },
     {
       "id": "R3",
       "name": "Rote Schluchten",
-      "terrains": ["water", "desert", "desert", "rocky", "grass", "forest", "tundra", "desert", "rocky", "grass", "forest", "tundra"],
-      "preyIdx": 8,
-      "loneWolfIdxs": [4, 10]
+      "terrains": [
+        "desert", "rocky", "tundra",
+        "desert", "water", "grass",
+        "rocky", "desert", "forest", "tundra",
+        "grass", "desert", "rocky",
+        "forest", "tundra", "grass"
+      ],
+      "waterIdx": 4,
+      "preyIdx": 11,
+      "loneWolfIdxs": [6, 9]
     },
     {
       "id": "R4",
       "name": "Graue Gipfel",
-      "terrains": ["water", "rocky", "rocky", "tundra", "desert", "forest", "grass", "rocky", "tundra", "desert", "grass", "forest"],
-      "preyIdx": 9,
-      "loneWolfIdxs": [5, 11]
+      "terrains": [
+        "rocky", "tundra", "forest",
+        "rocky", "water", "desert",
+        "tundra", "rocky", "grass", "forest",
+        "desert", "rocky", "tundra",
+        "grass", "forest", "desert"
+      ],
+      "waterIdx": 4,
+      "preyIdx": 11,
+      "loneWolfIdxs": [6, 9]
     },
     {
       "id": "R5",
       "name": "Frostweide",
-      "terrains": ["water", "tundra", "tundra", "forest", "grass", "rocky", "desert", "tundra", "forest", "grass", "desert", "rocky"],
-      "preyIdx": 8,
-      "loneWolfIdxs": [6, 10]
+      "terrains": [
+        "tundra", "forest", "grass",
+        "tundra", "water", "rocky",
+        "forest", "tundra", "desert", "grass",
+        "rocky", "tundra", "forest",
+        "desert", "grass", "rocky"
+      ],
+      "waterIdx": 4,
+      "preyIdx": 11,
+      "loneWolfIdxs": [6, 9]
     },
     {
       "id": "R6",
       "name": "Moostal",
-      "terrains": ["water", "forest", "grass", "grass", "tundra", "desert", "rocky", "forest", "rocky", "tundra", "grass", "desert"],
-      "preyIdx": 9,
-      "loneWolfIdxs": [4, 10]
+      "terrains": [
+        "forest", "tundra", "grass",
+        "grass", "water", "desert",
+        "rocky", "forest", "tundra", "grass",
+        "desert", "rocky", "forest",
+        "tundra", "grass", "desert"
+      ],
+      "waterIdx": 4,
+      "preyIdx": 11,
+      "loneWolfIdxs": [6, 9]
     },
     {
       "id": "R7",
       "name": "Sonnenkamm",
-      "terrains": ["water", "desert", "grass", "forest", "rocky", "rocky", "tundra", "grass", "desert", "tundra", "forest", "rocky"],
-      "preyIdx": 8,
-      "loneWolfIdxs": [5, 11]
+      "terrains": [
+        "desert", "grass", "forest",
+        "rocky", "water", "tundra",
+        "grass", "desert", "rocky", "forest",
+        "tundra", "grass", "desert",
+        "rocky", "forest", "tundra"
+      ],
+      "waterIdx": 4,
+      "preyIdx": 11,
+      "loneWolfIdxs": [6, 9]
     },
     {
       "id": "R8",
       "name": "Eisgrat",
-      "terrains": ["water", "tundra", "rocky", "desert", "forest", "grass", "tundra", "rocky", "grass", "forest", "desert", "tundra"],
-      "preyIdx": 9,
-      "loneWolfIdxs": [6, 10]
+      "terrains": [
+        "tundra", "rocky", "desert",
+        "forest", "water", "grass",
+        "rocky", "tundra", "forest", "desert",
+        "grass", "tundra", "rocky",
+        "forest", "desert", "grass"
+      ],
+      "waterIdx": 4,
+      "preyIdx": 11,
+      "loneWolfIdxs": [6, 9]
     },
     {
       "id": "R9",
       "name": "Bernsteinwald",
-      "terrains": ["water", "forest", "desert", "tundra", "grass", "forest", "rocky", "desert", "tundra", "rocky", "grass", "forest"],
-      "preyIdx": 8,
-      "loneWolfIdxs": [4, 11]
+      "terrains": [
+        "forest", "desert", "rocky",
+        "tundra", "water", "grass",
+        "desert", "forest", "rocky", "tundra",
+        "grass", "forest", "desert",
+        "rocky", "tundra", "grass"
+      ],
+      "waterIdx": 4,
+      "preyIdx": 11,
+      "loneWolfIdxs": [6, 9]
     },
     {
       "id": "R10",
       "name": "Sturmheide",
-      "terrains": ["water", "grass", "tundra", "rocky", "desert", "forest", "grass", "tundra", "forest", "desert", "rocky", "grass"],
-      "preyIdx": 9,
-      "loneWolfIdxs": [5, 10]
+      "terrains": [
+        "grass", "tundra", "desert",
+        "rocky", "water", "forest",
+        "tundra", "grass", "desert", "rocky",
+        "forest", "grass", "tundra",
+        "desert", "rocky", "forest"
+      ],
+      "waterIdx": 4,
+      "preyIdx": 11,
+      "loneWolfIdxs": [6, 9]
     }
   ],
   "moonlight": {
