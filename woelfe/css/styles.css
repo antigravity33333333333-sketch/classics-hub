@@ -203,12 +203,30 @@ body {
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  background:
-    linear-gradient(rgba(8, 15, 24, 0.72), rgba(8, 15, 24, 0.86)),
-    url("../assets/art/wilderness-bg.jpg") center/cover no-repeat;
+  position: relative;
+  overflow: hidden;
+}
+
+.setup-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("../assets/art/wilderness-bg.jpg") center/cover no-repeat;
+  filter: brightness(1.55) saturate(1.18) contrast(1.04);
+  z-index: 0;
+}
+
+.setup-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 30%, rgba(18, 34, 52, 0.25), rgba(8, 15, 24, 0.56));
+  z-index: 0;
 }
 
 .setup-card {
+  position: relative;
+  z-index: 1;
   width: min(760px, 100%);
   background: var(--bg-panel);
   border: 1px solid var(--border-gold);
@@ -405,14 +423,37 @@ body {
   position: relative;
   border-radius: 18px;
   overflow: hidden;
-  border: 1.5px solid rgba(250, 204, 21, 0.35);
-  background:
-    radial-gradient(circle at 50% 50%, rgba(12, 22, 34, 0.25), rgba(6, 12, 20, 0.72)),
-    url("../assets/art/wilderness-bg.jpg") center/cover no-repeat;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  border: 1.5px solid rgba(250, 204, 21, 0.45);
+  background: #1a2d42;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
   min-height: 520px;
   display: flex;
   flex-direction: column;
+}
+
+.map-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("../assets/art/wilderness-bg.jpg") center/cover no-repeat;
+  filter: brightness(1.65) saturate(1.22) contrast(1.04);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.map-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 250, 230, 0.08), rgba(10, 20, 34, 0.28));
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hex-map-svg,
+.map-legend {
+  position: relative;
+  z-index: 1;
 }
 
 .hex-map-svg {
@@ -690,49 +731,72 @@ body {
 }
 
 .terrain-tile-card {
-  width: 78px;
-  height: 76px;
-  border-radius: 12px;
-  border: 2px solid rgba(255, 255, 255, 0.28);
+  width: 82px;
+  height: 80px;
+  border-radius: 13px;
+  border: 2px solid rgba(255, 255, 255, 0.36);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
   position: relative;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
-  transition: transform 0.15s ease, border-color 0.15s ease;
+  box-shadow:
+    inset 0 2px 6px rgba(255, 255, 255, 0.28),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.45),
+    0 6px 14px rgba(0, 0, 0, 0.48);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  overflow: hidden;
+}
+
+.terrain-tile-card::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  pointer-events: none;
+}
+
+.terrain-tile-card:hover {
+  transform: translateY(-2px);
 }
 
 .terrain-tile-card.is-faction {
   border-color: var(--accent);
+  box-shadow:
+    inset 0 2px 6px rgba(254, 240, 138, 0.35),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.45),
+    0 0 12px rgba(250, 204, 21, 0.32);
 }
 
 .terrain-tile-card .tile-label {
-  font-size: 0.68rem;
+  font-size: 0.69rem;
   font-weight: 800;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  letter-spacing: 0.02em;
 }
 
 .terrain-tile-card .tile-back-corner {
   position: absolute;
-  bottom: 3px;
-  right: 3px;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
+  bottom: 4px;
+  right: 4px;
+  width: 23px;
+  height: 23px;
+  border-radius: 7px;
   background: rgba(8, 15, 24, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 1.2px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.tile-bg-forest { background: linear-gradient(145deg, #275e24, #173816); }
-.tile-bg-grass { background: linear-gradient(145deg, #8b8220, #4d480e); }
-.tile-bg-desert { background: linear-gradient(145deg, #9a4c1d, #59290c); }
-.tile-bg-rocky { background: linear-gradient(145deg, #564a66, #2d2638); }
-.tile-bg-tundra { background: linear-gradient(145deg, #2c6d8c, #173d52); }
+.tile-bg-forest { background: radial-gradient(circle at 30% 22%, #4da13f, #265c23 62%, #133012 100%); }
+.tile-bg-grass { background: radial-gradient(circle at 30% 22%, #c9c240, #8a8320 60%, #4d480e 100%); }
+.tile-bg-desert { background: radial-gradient(circle at 30% 22%, #de8643, #a34f1e 62%, #5c280b 100%); }
+.tile-bg-rocky { background: radial-gradient(circle at 30% 22%, #867999, #524763 62%, #2b2436 100%); }
+.tile-bg-tundra { background: radial-gradient(circle at 30% 22%, #9be0f7, #488eb0 62%, #1e4b63 100%); }
 
 .pb-tracks-grid {
   display: grid;

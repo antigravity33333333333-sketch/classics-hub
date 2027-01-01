@@ -512,6 +512,133 @@ function onHexClick(hexId) {
   }
 }
 
+// ---------- SVG Terrain Artwork & Depth Helpers ----------
+function buildTerrainDefs() {
+  return `<defs>
+    <filter id="piece-shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="2.2" stdDeviation="2" flood-color="#000" flood-opacity="0.78"/>
+    </filter>
+    <filter id="hex-drop" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.2" flood-color="#040911" flood-opacity="0.58"/>
+    </filter>
+    <radialGradient id="grad-forest" cx="35%" cy="28%" r="78%">
+      <stop offset="0%" stop-color="#4d9c3d"/>
+      <stop offset="52%" stop-color="#2c6927"/>
+      <stop offset="100%" stop-color="#173d16"/>
+    </radialGradient>
+    <radialGradient id="grad-grass" cx="36%" cy="26%" r="78%">
+      <stop offset="0%" stop-color="#dcd555"/>
+      <stop offset="55%" stop-color="#9e992b"/>
+      <stop offset="100%" stop-color="#615f14"/>
+    </radialGradient>
+    <radialGradient id="grad-desert" cx="34%" cy="25%" r="78%">
+      <stop offset="0%" stop-color="#eca05b"/>
+      <stop offset="54%" stop-color="#c46c31"/>
+      <stop offset="100%" stop-color="#7c3c16"/>
+    </radialGradient>
+    <radialGradient id="grad-rocky" cx="35%" cy="25%" r="78%">
+      <stop offset="0%" stop-color="#9689a8"/>
+      <stop offset="55%" stop-color="#645975"/>
+      <stop offset="100%" stop-color="#383045"/>
+    </radialGradient>
+    <radialGradient id="grad-tundra" cx="35%" cy="25%" r="80%">
+      <stop offset="0%" stop-color="#e3f7ff"/>
+      <stop offset="52%" stop-color="#95cee6"/>
+      <stop offset="100%" stop-color="#4d89a8"/>
+    </radialGradient>
+    <radialGradient id="grad-water" cx="40%" cy="32%" r="75%">
+      <stop offset="0%" stop-color="#4ec6f2"/>
+      <stop offset="52%" stop-color="#1c78a8"/>
+      <stop offset="100%" stop-color="#0d3f61"/>
+    </radialGradient>
+    <radialGradient id="grad-chasm" cx="50%" cy="50%" r="72%">
+      <stop offset="0%" stop-color="#070a10"/>
+      <stop offset="60%" stop-color="#18202c"/>
+      <stop offset="100%" stop-color="#3d4959"/>
+    </radialGradient>
+    <linearGradient id="hex-bevel" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.34)"/>
+      <stop offset="45%" stop-color="rgba(255,255,255,0.02)"/>
+      <stop offset="100%" stop-color="rgba(0,0,0,0.42)"/>
+    </linearGradient>
+  </defs>`;
+}
+
+/**
+ * Zeichnet detaillierte, illustrierte Gelände-Motive innerhalb eines Hexfeldes (wie im Original).
+ */
+function renderHexTerrainDetail(terrain, x, y, seedHash) {
+  const flip = seedHash % 2 === 0 ? 1 : -1;
+  const ox = ((seedHash % 5) - 2) * 1.4;
+  const oy = (((seedHash >> 2) % 5) - 2) * 1.2;
+
+  switch (terrain) {
+    case "forest":
+      return `
+        <g pointer-events="none" opacity="0.88">
+          <ellipse cx="${(x + ox).toFixed(1)}" cy="${(y + 11).toFixed(1)}" rx="20" ry="7" fill="#133312" opacity="0.55"/>
+          <path d="M${(x - 16).toFixed(1)},${(y + 6).toFixed(1)} l7,-16 l7,16 z" fill="#1c4a19" stroke="#0d260b" stroke-width="0.9"/>
+          <path d="M${(x - 14).toFixed(1)},${(y - 2).toFixed(1)} l5,-11 l5,11 z" fill="#3b8532"/>
+          <path d="M${(x + 2).toFixed(1)},${(y + 8).toFixed(1)} l8,-19 l8,19 z" fill="#1f541c" stroke="#0d260b" stroke-width="0.9"/>
+          <path d="M${(x + 4.5).toFixed(1)},${(y - 1).toFixed(1)} l5.5,-12 l5.5,12 z" fill="#4ea840"/>
+          <path d="M${(x - 6).toFixed(1)},${(y + 13).toFixed(1)} l6.5,-15 l6.5,15 z" fill="#2c6e26" stroke="#0e290c" stroke-width="0.9"/>
+          <path d="M${(x - 4).toFixed(1)},${(y + 6).toFixed(1)} l4.5,-10 l4.5,10 z" fill="#63bd51" opacity="0.85"/>
+        </g>`;
+    case "grass":
+      return `
+        <g pointer-events="none" opacity="0.85">
+          <path d="M${(x - 24).toFixed(1)},${(y + 10).toFixed(1)} Q${(x - 4).toFixed(1)},${(y - 4 + oy).toFixed(1)} ${(x + 24).toFixed(1)},${(y + 9).toFixed(1)} L${(x + 17).toFixed(1)},${(y + 22).toFixed(1)} L${(x - 17).toFixed(1)},${(y + 22).toFixed(1)} Z" fill="#7c7d1a" opacity="0.52"/>
+          <path d="M${(x - 20).toFixed(1)},${(y + 16).toFixed(1)} Q${(x + 3).toFixed(1)},${(y + 4).toFixed(1)} ${(x + 21).toFixed(1)},${(y + 15).toFixed(1)}" fill="none" stroke="#e8e26d" stroke-width="1.4" opacity="0.7"/>
+          <path d="M${(x - 12).toFixed(1)},${(y + 5).toFixed(1)} l-2,-8 M${(x - 10).toFixed(1)},${(y + 5).toFixed(1)} l1,-9 M${(x - 8).toFixed(1)},${(y + 5).toFixed(1)} l3,-7" stroke="#f0eb82" stroke-width="1.3" stroke-linecap="round"/>
+          <path d="M${(x + 9).toFixed(1)},${(y - 2).toFixed(1)} l-1.5,-7 M${(x + 11).toFixed(1)},${(y - 2).toFixed(1)} l1,-8 M${(x + 13).toFixed(1)},${(y - 2).toFixed(1)} l2.5,-6" stroke="#f0eb82" stroke-width="1.3" stroke-linecap="round"/>
+          <circle cx="${(x - 3).toFixed(1)}" cy="${(y - 11).toFixed(1)}" r="1.7" fill="#fef9c3" opacity="0.85"/>
+          <circle cx="${(x + 14).toFixed(1)}" cy="${(y + 10).toFixed(1)}" r="1.5" fill="#fef08a" opacity="0.8"/>
+        </g>`;
+    case "desert":
+      return `
+        <g pointer-events="none" opacity="0.88">
+          <path d="M${(x - 22).toFixed(1)},${(y + 9).toFixed(1)} L${(x - 13).toFixed(1)},${(y - 8).toFixed(1)} L${(x - 3).toFixed(1)},${(y - 8).toFixed(1)} L${(x + 3).toFixed(1)},${(y + 9).toFixed(1)} Z" fill="#9c4519" stroke="#5e2409" stroke-width="1"/>
+          <path d="M${(x - 13).toFixed(1)},${(y - 8).toFixed(1)} L${(x - 3).toFixed(1)},${(y - 8).toFixed(1)} L${(x - 6).toFixed(1)},${(y - 2).toFixed(1)} L${(x - 16).toFixed(1)},${(y - 2).toFixed(1)} Z" fill="#f2b272" opacity="0.55"/>
+          <path d="M${(x + 2).toFixed(1)},${(y + 11).toFixed(1)} L${(x + 9).toFixed(1)},${(y - 3).toFixed(1)} L${(x + 17).toFixed(1)},${(y - 3).toFixed(1)} L${(x + 23).toFixed(1)},${(y + 11).toFixed(1)} Z" fill="#8c3b13" stroke="#522007" stroke-width="0.9"/>
+          <path d="M${(x - 20).toFixed(1)},${(y + 15).toFixed(1)} Q${(x).toFixed(1)},${(y + 8).toFixed(1)} ${(x + 20).toFixed(1)},${(y + 16).toFixed(1)}" fill="none" stroke="#f7ca8c" stroke-width="1.5" opacity="0.7"/>
+          <path d="M${(x + 14 * flip).toFixed(1)},${(y - 12).toFixed(1)} v-6 m-2.5,3 h2.5 m0,-1 h2.5 v-2" stroke="#4f7a2d" stroke-width="1.4" stroke-linecap="round" fill="none" opacity="0.85"/>
+        </g>`;
+    case "rocky":
+      return `
+        <g pointer-events="none" opacity="0.9">
+          <polygon points="${(x - 18).toFixed(1)},${(y + 11).toFixed(1)} ${(x - 7).toFixed(1)},${(y - 13).toFixed(1)} ${(x + 5).toFixed(1)},${(y + 11).toFixed(1)}" fill="#4b4259" stroke="#221d2b" stroke-width="1"/>
+          <polygon points="${(x - 7).toFixed(1)},${(y - 13).toFixed(1)} ${(x - 2).toFixed(1)},${(y - 1).toFixed(1)} ${(x - 12).toFixed(1)},${(y + 2).toFixed(1)}" fill="#b6aac7" opacity="0.6"/>
+          <polygon points="${(x - 1).toFixed(1)},${(y + 13).toFixed(1)} ${(x + 10).toFixed(1)},${(y - 9).toFixed(1)} ${(x + 21).toFixed(1)},${(y + 13).toFixed(1)}" fill="#5a4f6b" stroke="#221d2b" stroke-width="1"/>
+          <polygon points="${(x + 10).toFixed(1)},${(y - 9).toFixed(1)} ${(x + 14).toFixed(1)},${(y + 2).toFixed(1)} ${(x + 5).toFixed(1)},${(y + 4).toFixed(1)}" fill="#c8bfd6" opacity="0.55"/>
+          <ellipse cx="${(x - 10).toFixed(1)}" cy="${(y + 15).toFixed(1)}" rx="6" ry="3" fill="#3a3247" opacity="0.7"/>
+          <ellipse cx="${(x + 8).toFixed(1)}" cy="${(y + 16).toFixed(1)}" rx="7" ry="3" fill="#322b3d" opacity="0.7"/>
+        </g>`;
+    case "tundra":
+      return `
+        <g pointer-events="none" opacity="0.88">
+          <path d="M${(x - 22).toFixed(1)},${(y + 12).toFixed(1)} Q${(x - 6).toFixed(1)},${(y - 2).toFixed(1)} ${(x + 14).toFixed(1)},${(y + 10).toFixed(1)} T${(x + 24).toFixed(1)},${(y + 14).toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.75"/>
+          <polygon points="${(x - 15).toFixed(1)},${(y + 4).toFixed(1)} ${(x - 7).toFixed(1)},${(y - 12).toFixed(1)} ${(x + 2).toFixed(1)},${(y + 4).toFixed(1)}" fill="#c7ecfa" stroke="#5391b0" stroke-width="0.9"/>
+          <polygon points="${(x - 7).toFixed(1)},${(y - 12).toFixed(1)} ${(x - 3).toFixed(1)},${(y - 2).toFixed(1)} ${(x - 11).toFixed(1)},${(y - 1).toFixed(1)}" fill="#ffffff" opacity="0.85"/>
+          <polygon points="${(x + 4).toFixed(1)},${(y + 7).toFixed(1)} ${(x + 12).toFixed(1)},${(y - 7).toFixed(1)} ${(x + 19).toFixed(1)},${(y + 7).toFixed(1)}" fill="#b3e2f5" stroke="#5391b0" stroke-width="0.9"/>
+          <path d="M${(x - 12).toFixed(1)},${(y + 15).toFixed(1)} l8,-2 l5,3" fill="none" stroke="#3c7a99" stroke-width="1" opacity="0.6"/>
+        </g>`;
+    case "water":
+      return `
+        <g pointer-events="none" opacity="0.75">
+          <ellipse cx="${x.toFixed(1)}" cy="${(y + 2).toFixed(1)}" rx="24" ry="18" fill="none" stroke="#7dd3fc" stroke-width="1.2" stroke-dasharray="6,4" opacity="0.55"/>
+          <path d="M${(x - 16).toFixed(1)},${(y + 14).toFixed(1)} Q${x.toFixed(1)},${(y + 18).toFixed(1)} ${(x + 16).toFixed(1)},${(y + 14).toFixed(1)}" fill="none" stroke="#bae6fd" stroke-width="1.3" opacity="0.7"/>
+        </g>`;
+    case "chasm":
+      return `
+        <g pointer-events="none">
+          <polygon points="${(x - 22).toFixed(1)},${(y - 6).toFixed(1)} ${(x - 8).toFixed(1)},${(y - 20).toFixed(1)} ${(x + 14).toFixed(1)},${(y - 15).toFixed(1)} ${(x + 21).toFixed(1)},${(y + 4).toFixed(1)} ${(x + 7).toFixed(1)},${(y + 19).toFixed(1)} ${(x - 16).toFixed(1)},${(y + 14).toFixed(1)}" fill="#070a10" stroke="#475569" stroke-width="1.4"/>
+          <path d="M${(x - 12).toFixed(1)},${(y - 8).toFixed(1)} L${(x - 2).toFixed(1)},${(y + 1).toFixed(1)} L${(x - 7).toFixed(1)},${(y + 12).toFixed(1)} M${(x + 10).toFixed(1)},${(y - 10).toFixed(1)} L${(x + 3).toFixed(1)},${(y + 2).toFixed(1)} L${(x + 9).toFixed(1)},${(y + 11).toFixed(1)}" stroke="#334155" stroke-width="1.3" fill="none"/>
+        </g>`;
+    default:
+      return "";
+  }
+}
+
 // ---------- SVG Hex Map Rendering ----------
 function renderHexMap() {
   const svg = el("hex-map-svg");
@@ -537,20 +664,20 @@ function renderHexMap() {
   // Region lookup
   const regionById = Object.fromEntries(preview.regions.map((r) => [r.id, r]));
 
-  let html = `<defs>
-    <filter id="piece-shadow" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="2" stdDeviation="1.8" flood-color="#000" flood-opacity="0.72"/>
-    </filter>
-  </defs>`;
+  let html = buildTerrainDefs();
 
-  // 1. Hex Polygons & Terrain Motifs
+  // 1. Hex Polygons & Rich Illustrated Terrain Details
   for (const h of hexList) {
     const { x, y } = coords.get(h.id);
-    const pts = hexCorners(x, y, HEX_SIZE - 1.2)
+    const pts = hexCorners(x, y, HEX_SIZE - 1.0)
       .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
       .join(" ");
-    const fill = TERRAIN_FILLS[h.terrain] || "#334155";
+    const innerPts = hexCorners(x, y, HEX_SIZE - 3.6)
+      .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+      .join(" ");
+    const gradFill = `url(#grad-${h.terrain})`;
     const stroke = TERRAIN_STROKES[h.terrain] || "#64748b";
+    const seedHash = Math.abs(h.q * 31 + h.r * 17 + 7);
 
     // Tooltip text
     const tName = catalog.factions.terrainNamesDe[h.terrain] || h.terrain;
@@ -586,13 +713,16 @@ function renderHexMap() {
     const tipBody = parts.join(" · ") || "Freies Geländefeld";
 
     html += `<g class="hex-cell" data-hex="${h.id}" data-tip-title="${escapeAttr(tipTitle)}" data-tip-sub="${escapeAttr(tipSub)}" data-tip-body="${escapeAttr(tipBody)}">`;
-    html += `<polygon class="hex-poly" points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="1.4" opacity="0.93"/>`;
+    // Base textured gradient polygon with subtle drop shadow
+    html += `<polygon class="hex-poly" points="${pts}" fill="${gradFill}" stroke="${stroke}" stroke-width="1.5" filter="url(#hex-drop)"/>`;
+    // 3D Bevel sheen + crisp inner rim
+    html += `<polygon points="${innerPts}" fill="url(#hex-bevel)" stroke="rgba(255,255,255,0.2)" stroke-width="0.9" pointer-events="none"/>`;
+    // Detailed painterly terrain motif
+    html += renderHexTerrainDetail(h.terrain, x, y, seedHash);
 
-    // Subtle terrain watermark icon in background when empty or always small in top corner
+    // Subtle terrain badge in top-center for instant readability even under pieces
     if (h.terrain !== "water" && h.terrain !== "chasm") {
-      html += `<g transform="translate(${(x - 9).toFixed(1)}, ${(y - 25).toFixed(1)})" opacity="0.55">${svgTerrain(h.terrain, 18)}</g>`;
-    } else if (h.terrain === "chasm") {
-      html += `<g transform="translate(${(x - 13).toFixed(1)}, ${(y - 13).toFixed(1)})">${svgTerrain("chasm", 26)}</g>`;
+      html += `<g transform="translate(${(x - 7.5).toFixed(1)}, ${(y - 29).toFixed(1)})" opacity="0.72" pointer-events="none">${svgTerrain(h.terrain, 15)}</g>`;
     }
 
     // Water Source: Region Scoring Token + Region Name
@@ -655,7 +785,8 @@ function renderHexMap() {
     [0, 1], // [0,1]
   ];
   const dirs = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
-  let borders = "";
+  let bordersDark = "";
+  let bordersGold = "";
   for (const h of hexList) {
     const { x, y } = coords.get(h.id);
     const corners = hexCorners(x, y, HEX_SIZE);
@@ -666,11 +797,13 @@ function renderHexMap() {
         const [c1, c2] = dirToEdge[d];
         const p1 = corners[c1];
         const p2 = corners[c2];
-        borders += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="rgba(250,204,21,0.58)" stroke-width="2.4" stroke-linecap="round" pointer-events="none"/>`;
+        const seg = `x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}"`;
+        bordersDark += `<line ${seg} stroke="rgba(8,14,22,0.85)" stroke-width="5.2" stroke-linecap="round" pointer-events="none"/>`;
+        bordersGold += `<line ${seg} stroke="rgba(250,214,72,0.85)" stroke-width="2.3" stroke-linecap="round" pointer-events="none"/>`;
       }
     }
   }
-  html += `<g class="region-borders">${borders}</g>`;
+  html += `<g class="region-borders">${bordersDark}${bordersGold}</g>`;
 
   // 3. Queued Move Arrows
   if (ui.mode === "move" && ui.queuedMoves.length > 0) {
