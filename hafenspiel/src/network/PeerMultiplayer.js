@@ -183,6 +183,7 @@ export function createMultiplayerManager(callbacks) {
   function addBot(botType) {
     if (role !== "host" || lobby.seats.length >= 4) return;
     const label =
+      botType === "bot_grandmaster" ? `Bot (Schwer V3) ${lobby.seats.length}` :
       botType === "bot_master" ? `Bot (Mittel V2) ${lobby.seats.length}` :
       botType === "bot_stier" ? `Bot (Leicht V1) ${lobby.seats.length}` :
       botType === "bot_heuristic" ? `Bot (Einsteiger) ${lobby.seats.length}` :

@@ -14,15 +14,19 @@ import {
 } from "../engine/engine.js";
 import { chooseSTierBotAction } from "../ai/sTierBot.js";
 import { chooseMasterBotAction } from "../ai/masterBot.js";
+import { chooseGrandmasterBotAction } from "../ai/grandmasterBot.js";
 
 /**
  * Wählt die nächste legale Aktion für den Bot.
  * @param {any} state
  * @param {any} catalog
  * @param {number} playerIdx
- * @param {"bot_master" | "bot_stier" | "bot_heuristic" | "bot_random"} [mode]
+ * @param {"bot_grandmaster" | "bot_master" | "bot_stier" | "bot_heuristic" | "bot_random"} [mode]
  */
-export function chooseBotAction(state, catalog, playerIdx, mode = "bot_master") {
+export function chooseBotAction(state, catalog, playerIdx, mode = "bot_grandmaster") {
+  if (mode === "bot_grandmaster") {
+    return chooseGrandmasterBotAction(state, catalog, playerIdx);
+  }
   if (mode === "bot_master") {
     return chooseMasterBotAction(state, catalog, playerIdx);
   }

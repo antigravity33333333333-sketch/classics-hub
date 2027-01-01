@@ -221,12 +221,13 @@ function renderLocalSeats() {
     const row = document.createElement("div");
     row.className = "seat-row";
     const defName = i === 0 ? "Du" : `Bot ${i}`;
-    const defType = i === 0 ? "human" : "bot_master";
+    const defType = i === 0 ? "human" : "bot_grandmaster";
     row.innerHTML = `
       <span class="color-dot" style="background:${PLAYER_COLORS[i].hex}"></span>
       <input id="seat-name-${i}" type="text" value="${defName}" maxlength="20" />
       <select id="seat-type-${i}">
         <option value="human" ${defType === "human" ? "selected" : ""}>Mensch (Lokal)</option>
+        <option value="bot_grandmaster" ${defType === "bot_grandmaster" ? "selected" : ""}>Bot: Schwer (V3 Hybrid+MLP)</option>
         <option value="bot_master" ${defType === "bot_master" ? "selected" : ""}>Bot: Mittel (V2)</option>
         <option value="bot_stier" ${defType === "bot_stier" ? "selected" : ""}>Bot: Leicht (V1)</option>
         <option value="bot_heuristic" ${defType === "bot_heuristic" ? "selected" : ""}>Bot: Einsteiger</option>
@@ -253,6 +254,7 @@ function setupMultiplayer() {
             : "";
           const typeLabel =
             s.type === "human" ? "Spieler" :
+            s.type === "bot_grandmaster" ? "Bot: Schwer (V3)" :
             s.type === "bot_master" ? "Bot: Mittel (V2)" :
             s.type === "bot_stier" ? "Bot: Leicht (V1)" :
             s.type === "bot_heuristic" ? "Bot: Einsteiger" :
@@ -317,9 +319,9 @@ function setupMultiplayer() {
     $("mp-entry").hidden = false;
   });
 
+  $("btn-mp-add-grandmaster").addEventListener("click", () => app.mp.addBot("bot_grandmaster"));
   $("btn-mp-add-master").addEventListener("click", () => app.mp.addBot("bot_master"));
   $("btn-mp-add-stier").addEventListener("click", () => app.mp.addBot("bot_stier"));
-  $("btn-mp-add-heur").addEventListener("click", () => app.mp.addBot("bot_heuristic"));
   $("btn-mp-start").addEventListener("click", () => {
     const lobby = app.mp.getLobby();
     if (lobby.seats.length < 2) return;
