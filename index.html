@@ -251,6 +251,13 @@
                     Jage Beute, rekrutiere Einzelwölfe, baue Lager und kämpfe über drei Mondphasen gegen Bots oder online.</p>
                 <span class="version-pill">v1.0 · Passwortgeschützt</span>
             </a>
+            <a href="puerto-rico/" id="card-puerto-rico" class="game-card">
+                <span class="game-icon" aria-hidden="true">⛵</span>
+                <div class="game-title">Puerto Rico 1897 🔒</div>
+                <p class="game-desc">Der Rollenwahl- &amp; Aufbau-Klassiker für 2 bis 5 Spieler auf Deutsch.
+                    Baue Plantagen und Gebäude, verschiffe Waren und tritt gegen KI-Bots (V1–V3) an.</p>
+                <span class="version-pill">v1.0 · Passwortgeschützt</span>
+            </a>
             <!-- Hier können später weitere Klassiker hinzugefügt werden -->
         </div>
 
@@ -280,6 +287,7 @@
                 document.getElementById("card-eichental"),
                 document.getElementById("card-hafenspiel"),
                 document.getElementById("card-woelfe"),
+                document.getElementById("card-puerto-rico"),
             ].filter(Boolean);
             const overlay = document.getElementById("pw-overlay");
             const form = document.getElementById("pw-form");
@@ -304,7 +312,9 @@
                             ? "🔒 Hafenspiel entsperren"
                             : pendingHref.includes("woelfe")
                                 ? "🔒 Wolfsrudel entsperren"
-                                : "🔒 Eichental entsperren";
+                                : pendingHref.includes("puerto-rico")
+                                    ? "🔒 Puerto Rico 1897 entsperren"
+                                    : "🔒 Eichental entsperren";
                     }
                     errorEl.textContent = "";
                     input.value = "";

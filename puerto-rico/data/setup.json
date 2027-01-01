@@ -1,0 +1,31 @@
+{
+  "_quelle": "Puerto Rico 1897 Special Edition – Regelbuch (EN), S. 3–8, 13, 22 (Grundspiel 3–5, klassisches 2-Personen-Spiel).",
+  "goods": [
+    { "id": "corn",    "name": "Mais",   "price": 0, "crates": 10 },
+    { "id": "fruit",   "name": "Obst",   "price": 1, "crates": 11 },
+    { "id": "sugar",   "name": "Zucker", "price": 2, "crates": 11 },
+    { "id": "tobacco", "name": "Tabak",  "price": 3, "crates": 9 },
+    { "id": "coffee",  "name": "Kaffee", "price": 4, "crates": 9 }
+  ],
+  "estates": { "corn": 10, "fruit": 12, "sugar": 11, "tobacco": 9, "coffee": 8 },
+  "quarries": 8,
+  "roles": [
+    { "id": "planter",    "name": "Pflanzer",   "en": "Planter",    "action": "Nimm 1 offene Plantage.",                             "advantage": "Du darfst stattdessen einen Steinbruch nehmen." },
+    { "id": "recruiter",  "name": "Anwerber",   "en": "Recruiter",  "action": "Arbeiter aus dem Arbeitsamt reihum verteilen, dann einsetzen.", "advantage": "+1 Arbeiter aus dem Vorrat." },
+    { "id": "builder",    "name": "Baumeister", "en": "Builder",    "action": "Baue 1 Gebäude.",                                      "advantage": "Zahle 1 Münze weniger." },
+    { "id": "craftsman",  "name": "Handwerker", "en": "Craftsman",  "action": "Produziere Waren.",                                    "advantage": "+1 Kiste einer produzierten Ware." },
+    { "id": "trader",     "name": "Händler",    "en": "Trader",     "action": "Verkaufe 1 Kiste an das Handelshaus.",                 "advantage": "+1 Münze beim Verkauf." },
+    { "id": "captain",    "name": "Kapitän",    "en": "Captain",    "action": "Reihum Waren auf Frachtschiffe laden (Pflicht).",       "advantage": "+1 SP, wenn du etwas lädst." },
+    { "id": "adventurer", "name": "Abenteurer", "en": "Adventurer", "action": "Keine Aktion für die anderen.",                        "advantage": "+1 Münze." }
+  ],
+  "players": {
+    "2": { "vp": 65,  "workers": 42,  "coins": 3, "ships": [4, 6],    "roles": ["planter","recruiter","builder","craftsman","trader","captain","adventurer"], "startEstates": ["fruit","corn"], "removeEstatesEach": 3, "removeQuarries": 3, "removeCratesEach": 2, "commercialCopies": 1, "productionCopies": 2, "rolesPerPlayer": 3 },
+    "3": { "vp": 75,  "workers": 58,  "coins": 2, "ships": [4, 5, 6], "roles": ["planter","recruiter","builder","craftsman","trader","captain"], "startEstates": ["fruit","fruit","corn"] },
+    "4": { "vp": 100, "workers": 79,  "coins": 3, "ships": [5, 6, 7], "roles": ["planter","recruiter","builder","craftsman","trader","captain","adventurer"], "startEstates": ["fruit","fruit","corn","corn"] },
+    "5": { "vp": 126, "workers": 100, "coins": 4, "ships": [6, 7, 8], "roles": ["planter","recruiter","builder","craftsman","trader","captain","adventurer","adventurer"], "startEstates": ["fruit","fruit","fruit","corn","corn"] }
+  },
+  "quarryCap": { "1": 1, "2": 2, "3": 3, "4": 4 },
+  "countrysideSlots": 12,
+  "buildingSlots": 12,
+  "tradingHouseSlots": 4
+}

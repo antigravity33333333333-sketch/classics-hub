@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Puerto Rico 1897 — Klassiker-Hub</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- Passwort-Gate (identisch mit Eichental/Hafenspiel) -->
+  <div id="gate-overlay" style="position:fixed;inset:0;z-index:200;background:#16110b;display:none;align-items:center;justify-content:center;padding:20px;" hidden>
+    <form id="gate-form" style="width:min(360px,100%);background:#261d14;border:1.5px solid rgba(250,204,21,0.5);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px;color:#f7f1e3;font-family:system-ui,sans-serif;">
+      <h2 style="margin:0;color:#facc15;font-size:1.2rem;">🔒 Puerto Rico 1897 — Passwort</h2>
+      <p style="margin:0;font-size:0.86rem;color:#c7b89c;">Dieses Spiel nutzt das Klassiker-Hub-Passwort.</p>
+      <input id="gate-input" type="password" placeholder="Passwort" autocomplete="off" required style="padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.35);color:#fff;font-size:0.96rem;" />
+      <div id="gate-err" style="font-size:0.82rem;color:#f87171;min-height:1.1em;"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <a href="../" style="color:#c7b89c;font-size:0.85rem;text-decoration:none;">← Zurück zum Hub</a>
+        <button type="submit" style="background:#facc15;color:#1c1502;border:none;border-radius:10px;padding:8px 16px;font-weight:800;cursor:pointer;">Entsperren</button>
+      </div>
+    </form>
+  </div>
+  <script>
+    (function () {
+      const KEY = "eichental_unlocked";
+      const HASH = "f7d4d9582ce050c38143a8ca32faba24247f426db0063c0472e90e5b7f0a2438";
+      const overlay = document.getElementById("gate-overlay");
+      if (sessionStorage.getItem(KEY) === "1") {
+        overlay.hidden = true;
+        overlay.style.display = "none";
+        return;
+      }
+      const form = document.getElementById("gate-form");
+      const input = document.getElementById("gate-input");
+      const err = document.getElementById("gate-err");
+      overlay.hidden = false;
+      overlay.style.display = "flex";
+      setTimeout(() => input.focus(), 30);
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input.value));
+        const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+        if (hex === HASH) {
+          sessionStorage.setItem(KEY, "1");
+          overlay.hidden = true;
+          overlay.style.display = "none";
+        } else {
+          err.textContent = "Falsches Passwort.";
+          input.select();
+        }
+      });
+    })();
+  </script>
+
+  <div id="app" class="app">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <a class="hub-link" href="../" title="Zurück zum Klassiker-Hub">← Hub</a>
+        <h1 class="brand-title">PUERTO RICO <span class="year-tag">1897</span></h1>
+      </div>
+
+      <div id="hud-info" class="hud-info" hidden>
+        <span id="hud-round" class="badge badge-accent">Runde 1</span>
+        <span id="hud-role" class="badge">Rollenwahl</span>
+        <span id="hud-vp" class="badge">SP-Vorrat: –</span>
+        <span id="hud-workers" class="badge">Arbeiter: –</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-show-result" type="button" class="btn btn-accent btn-sm" hidden>🏆 Ergebnis</button>
+        <button id="btn-icon-glossary" type="button" class="btn btn-ghost btn-sm">🔎 Icon-Glossar</button>
+        <button id="btn-toggle-sound" type="button" class="btn btn-ghost btn-sm" aria-label="Sound umschalten">🔊</button>
+        <button id="btn-toggle-log" type="button" class="btn btn-ghost btn-sm" hidden>Verlauf</button>
+        <button id="btn-new-game" type="button" class="btn btn-ghost btn-sm" hidden>Neues Spiel</button>
+      </div>
+    </header>
+
+    <!-- Setup / Lobby -->
+    <section id="setup-screen" class="setup-screen">
+      <div class="setup-card">
+        <div class="setup-hero">
+          <div class="setup-hero-overlay">
+            <h2>Puerto Rico 1897</h2>
+            <p>Karibisches Rollenwahl- &amp; Aufbau-Klassikerspiel für 2 bis 5 Spieler — auf Deutsch, mit Everdell-Kartenlayout &amp; mehrstufiger KI.</p>
+          </div>
+        </div>
+        <div class="setup-body">
+          <div class="setup-row">
+            <label for="player-count">Spieleranzahl:</label>
+            <select id="player-count" class="select">
+              <option value="2">2 Spieler (klassisches Duell)</option>
+              <option value="3" selected>3 Spieler</option>
+              <option value="4">4 Spieler</option>
+              <option value="5">5 Spieler</option>
+            </select>
+          </div>
+          <div id="player-config-list" class="player-config-list"></div>
+          <button id="btn-start-game" type="button" class="btn btn-primary btn-lg">Partie starten</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Screen -->
+    <main id="game-screen" class="game-screen" hidden>
+      <!-- End-of-game Banner -->
+      <div id="end-banner" class="end-banner" hidden>
+        <span id="end-banner-text">Partie beendet!</span>
+        <button id="btn-banner-result" type="button" class="btn btn-accent btn-sm">🏆 Ergebnis</button>
+      </div>
+
+      <!-- Inline Action Panel -->
+      <section id="action-panel" class="action-panel">
+        <div class="action-main">
+          <div id="action-prompt" class="action-prompt">Warte auf Zug …</div>
+          <div id="action-controls" class="action-controls"></div>
+        </div>
+        <div class="action-footer">
+          <button id="btn-undo-turn" type="button" class="btn btn-ghost btn-sm" hidden>↩️ Zug abbrechen</button>
+          <button id="btn-end-action" type="button" class="btn btn-primary btn-sm" hidden>✓ Aktion beenden</button>
+        </div>
+      </section>
+
+      <!-- Main Board -->
+      <section class="main-board">
+        <div class="board-col board-roles">
+          <div class="section-head">Rollen</div>
+          <div id="roles-grid" class="roles-grid"></div>
+        </div>
+
+        <div class="board-col board-center">
+          <div class="board-sub">
+            <div class="section-head">Offene Plantagen &amp; Steinbruch</div>
+            <div id="estates-market" class="estates-market"></div>
+          </div>
+          <div class="board-sub">
+            <div class="section-head">Handelshaus <span class="muted">(Mais 0 · Obst 1 · Zucker 2 · Tabak 3 · Kaffee 4)</span></div>
+            <div id="trading-house" class="trading-house"></div>
+          </div>
+          <div class="board-sub">
+            <div class="section-head">Arbeitsamt &amp; Vorrat</div>
+            <div id="supply-bar" class="supply-bar"></div>
+          </div>
+        </div>
+
+        <div class="board-col board-ships">
+          <div class="section-head">Frachtschiffe</div>
+          <div id="ships-list" class="ships-list"></div>
+        </div>
+      </section>
+
+      <!-- Player Boards -->
+      <section id="players-section" class="players-section"></section>
+
+      <!-- Building Market (Everdell-style cards) -->
+      <section class="buildings-market-section">
+        <div class="section-head">Gebäude-Auslage</div>
+        <div id="buildings-market" class="buildings-market"></div>
+      </section>
+    </main>
+
+    <!-- Log Drawer -->
+    <aside id="log-drawer" class="log-drawer" hidden>
+      <div class="drawer-head">
+        <strong>Spielverlauf</strong>
+        <button id="btn-close-log" type="button" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <div id="log-list" class="log-list"></div>
+    </aside>
+
+    <!-- Icon Glossary Modal -->
+    <div id="glossary-modal" class="modal-backdrop" hidden>
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>🔎 Icon- &amp; Rollen-Glossar</h3>
+          <button id="btn-close-glossary" type="button" class="btn btn-ghost btn-sm">✕</button>
+        </div>
+        <div id="glossary-grid" class="glossary-grid"></div>
+      </div>
+    </div>
+
+    <!-- End Game Result Modal -->
+    <div id="result-modal" class="modal-backdrop" hidden>
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>🏆 Endwertung — Puerto Rico 1897</h3>
+          <button id="btn-close-result" type="button" class="btn btn-ghost btn-sm">✕</button>
+        </div>
+        <div id="result-body" class="result-body"></div>
+        <div class="modal-actions">
+          <button id="btn-inspect-board" type="button" class="btn btn-ghost">Brett inspizieren</button>
+          <button id="btn-result-new" type="button" class="btn btn-primary">Neue Partie</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Hover Tooltip (Eichental-Stil) -->
+  <div id="ev-hover-tooltip" class="ev-hover-tooltip" hidden></div>
+
+  <script type="module" src="./js/game.js"></script>
+</body>
+</html>
