@@ -13,15 +13,19 @@ import {
   RESOURCE_KEYS,
 } from "../engine/engine.js";
 import { chooseSTierBotAction } from "../ai/sTierBot.js";
+import { chooseMasterBotAction } from "../ai/masterBot.js";
 
 /**
  * Wählt die nächste legale Aktion für den Bot.
  * @param {any} state
  * @param {any} catalog
  * @param {number} playerIdx
- * @param {"bot_stier" | "bot_heuristic" | "bot_random"} [mode]
+ * @param {"bot_master" | "bot_stier" | "bot_heuristic" | "bot_random"} [mode]
  */
-export function chooseBotAction(state, catalog, playerIdx, mode = "bot_stier") {
+export function chooseBotAction(state, catalog, playerIdx, mode = "bot_master") {
+  if (mode === "bot_master") {
+    return chooseMasterBotAction(state, catalog, playerIdx);
+  }
   if (mode === "bot_stier") {
     return chooseSTierBotAction(state, catalog, playerIdx);
   }

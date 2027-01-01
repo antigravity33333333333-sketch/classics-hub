@@ -221,14 +221,15 @@ function renderLocalSeats() {
     const row = document.createElement("div");
     row.className = "seat-row";
     const defName = i === 0 ? "Du" : `Bot ${i}`;
-    const defType = i === 0 ? "human" : "bot_stier";
+    const defType = i === 0 ? "human" : "bot_master";
     row.innerHTML = `
       <span class="color-dot" style="background:${PLAYER_COLORS[i].hex}"></span>
       <input id="seat-name-${i}" type="text" value="${defName}" maxlength="20" />
       <select id="seat-type-${i}">
         <option value="human" ${defType === "human" ? "selected" : ""}>Mensch (Lokal)</option>
-        <option value="bot_stier" ${defType === "bot_stier" ? "selected" : ""}>Bot: S-Tier (3-Zug-KI)</option>
-        <option value="bot_heuristic" ${defType === "bot_heuristic" ? "selected" : ""}>Bot: Mittel</option>
+        <option value="bot_master" ${defType === "bot_master" ? "selected" : ""}>Bot: Mittel (V2)</option>
+        <option value="bot_stier" ${defType === "bot_stier" ? "selected" : ""}>Bot: Leicht (V1)</option>
+        <option value="bot_heuristic" ${defType === "bot_heuristic" ? "selected" : ""}>Bot: Einsteiger</option>
         <option value="bot_random" ${defType === "bot_random" ? "selected" : ""}>Bot: Zufall</option>
       </select>
     `;
@@ -250,7 +251,13 @@ function setupMultiplayer() {
           const kickBtn = isHost && idx > 0
             ? `<button type="button" class="btn btn-ghost btn-sm" data-kick="${idx}">✕</button>`
             : "";
-          return `<li><span><span class="color-dot" style="background:${PLAYER_COLORS[idx].hex}"></span> <strong>${escapeHtml(s.name)}</strong> <span class="muted small">(${s.type === "human" ? "Spieler" : s.type === "bot_stier" ? "Bot: S-Tier" : s.type === "bot_heuristic" ? "Bot: Mittel" : "Bot: Zufall"})</span></span>${kickBtn}</li>`;
+          const typeLabel =
+            s.type === "human" ? "Spieler" :
+            s.type === "bot_master" ? "Bot: Mittel (V2)" :
+            s.type === "bot_stier" ? "Bot: Leicht (V1)" :
+            s.type === "bot_heuristic" ? "Bot: Einsteiger" :
+            "Bot: Zufall";
+          return `<li><span><span class="color-dot" style="background:${PLAYER_COLORS[idx].hex}"></span> <strong>${escapeHtml(s.name)}</strong> <span class="muted small">(${typeLabel})</span></span>${kickBtn}</li>`;
         })
         .join("");
       list.querySelectorAll("[data-kick]").forEach((btn) => {
@@ -310,9 +317,9 @@ function setupMultiplayer() {
     $("mp-entry").hidden = false;
   });
 
+  $("btn-mp-add-master").addEventListener("click", () => app.mp.addBot("bot_master"));
   $("btn-mp-add-stier").addEventListener("click", () => app.mp.addBot("bot_stier"));
   $("btn-mp-add-heur").addEventListener("click", () => app.mp.addBot("bot_heuristic"));
-  $("btn-mp-add-rand").addEventListener("click", () => app.mp.addBot("bot_random"));
   $("btn-mp-start").addEventListener("click", () => {
     const lobby = app.mp.getLobby();
     if (lobby.seats.length < 2) return;
