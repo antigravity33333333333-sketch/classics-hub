@@ -63,6 +63,7 @@ export function scoreMoonPhase(state, catalog, phase) {
         winners: [],
         second: null,
         tiedFirst: false,
+        standings: [],
       });
       continue;
     }
@@ -87,6 +88,7 @@ export function scoreMoonPhase(state, catalog, phase) {
         vpAwarded: tokenDef.second,
         second: null,
         tiedFirst: true,
+        standings,
       });
     } else {
       // Clear 1st place
@@ -117,6 +119,7 @@ export function scoreMoonPhase(state, catalog, phase) {
         second: secondOwner,
         secondVp: secondOwner !== null ? tokenDef.second : 0,
         tiedFirst: false,
+        standings,
       });
     }
   }

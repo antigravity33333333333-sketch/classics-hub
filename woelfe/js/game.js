@@ -55,6 +55,7 @@ let sound = createSoundManager();
 let mp = null;
 let botTimer = null;
 let resultShownForGame = false;
+let lastShownScoringId = null;
 
 /**
  * UI-Interaktionszustand für direkte Klicks auf dem Hex-Plan
@@ -230,6 +231,7 @@ function startLocalGame() {
     seed: seedRaw || undefined,
   });
   resultShownForGame = false;
+  lastShownScoringId = null;
   resetUiSelection();
   resetBotTurnCache();
   captureTurnSnapshotIfNeeded();
@@ -318,6 +320,12 @@ function dispatchAction(action) {
     }
 
     renderAll();
+
+    if (state.lastScoringEvent && state.lastScoringEvent.id !== lastShownScoringId) {
+      lastShownScoringId = state.lastScoringEvent.id;
+      openScoringModal(state.lastScoringEvent);
+      return;
+    }
 
     if (state.phase === "gameover" && !resultShownForGame) {
       resultShownForGame = true;
@@ -1404,6 +1412,67 @@ function renderIconGlossary() {
   ).join("");
 }
 
+function openScoringModal(ev) {
+  if (!ev) return;
+  el("scoring-modal-title").innerHTML = `${svgMoon(ev.phase, 22)} ${ev.phaseLabel}-Wertung (Runde ${ev.turn})`;
+  const tDef = catalog.board.scoringTokens[ev.phase];
+  const playerLabel = (ownerIdx) => {
+    if (ownerIdx < 0) return `<span class="seat-swatch" style="display:inline-block;width:10px;height:10px;vertical-align:middle;margin-right:4px;background:${catalog.factionsById[state.neutralFactionId]?.color || "#94a3b8"}"></span>3. KI-Rudel`;
+    const pl = state.players[ownerIdx];
+    return `<span class="seat-swatch" style="display:inline-block;width:10px;height:10px;vertical-align:middle;margin-right:4px;background:${pl.color}"></span>${escapeHtml(pl.name)}`;
+  };
+
+  const rows = ev.results
+    .map((r) => {
+      const ctrlText = (r.standings || [])
+        .map((s) => `${playerLabel(s.owner)}: <strong>${s.control}</strong>${s.alphas ? ` (${s.alphas}α)` : ""}`)
+        .join(" · ") || "<span class='muted'>Keine Figuren</span>";
+      let awardHtml = "<span class='muted'>Keine Punkte</span>";
+      if (r.winners && r.winners.length > 0) {
+        if (r.tiedFirst) {
+          awardHtml = `<strong>Gleichstand 1. Platz:</strong> ${r.winners.map(playerLabel).join(" &amp; ")} → je <strong>+${r.vpAwarded} SP</strong>`;
+        } else {
+          awardHtml = `🥇 ${playerLabel(r.winners[0])} <strong>+${r.vpAwarded} SP</strong>`;
+          if (r.second !== null && r.second !== undefined) {
+            awardHtml += `<br/>🥈 ${playerLabel(r.second)} <strong>+${r.secondVp} SP</strong>`;
+          }
+        }
+      }
+      return `
+        <tr>
+          <td><strong>${escapeHtml(r.regionName)}</strong><div class="muted small">${tDef.first} / ${tDef.second} SP</div></td>
+          <td style="text-align:left;">${ctrlText}</td>
+          <td style="text-align:left;">${awardHtml}</td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  el("scoring-modal-body").innerHTML = `
+    <table class="result-table">
+      <thead>
+        <tr>
+          <th>Region</th>
+          <th style="text-align:left;">Kontrolle (Alphas)</th>
+          <th style="text-align:left;">Vergebene Punkte</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+  el("modal-scoring").hidden = false;
+}
+
+function closeScoringModal() {
+  el("modal-scoring").hidden = true;
+  if (state?.phase === "gameover" && !resultShownForGame) {
+    resultShownForGame = true;
+    openResultModal();
+  } else {
+    scheduleBotIfNeeded();
+  }
+}
+
 function openResultModal() {
   if (!state?.finalStandings) return;
   const rows = state.finalStandings
@@ -1574,6 +1643,7 @@ async function init() {
   el("btn-new-game").addEventListener("click", showSetupScreen);
   el("btn-result-new-game").addEventListener("click", showSetupScreen);
   el("btn-inspect-board").addEventListener("click", () => (el("modal-result").hidden = true));
+  el("btn-scoring-continue").addEventListener("click", closeScoringModal);
 
   el("btn-toggle-log").addEventListener("click", () => {
     el("log-drawer").hidden = !el("log-drawer").hidden;
@@ -1620,10 +1690,16 @@ async function init() {
 
   document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
     backdrop.addEventListener("click", (e) => {
-      if (e.target === backdrop) backdrop.hidden = true;
+      if (e.target === backdrop) {
+        if (backdrop.id === "modal-scoring") closeScoringModal();
+        else backdrop.hidden = true;
+      }
     });
     backdrop.querySelectorAll(".modal-close").forEach((btn) => {
-      btn.addEventListener("click", () => (backdrop.hidden = true));
+      btn.addEventListener("click", () => {
+        if (backdrop.id === "modal-scoring") closeScoringModal();
+        else backdrop.hidden = true;
+      });
     });
   });
 }

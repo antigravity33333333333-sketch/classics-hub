@@ -252,6 +252,7 @@ export function createInitialState(catalog, options = {}) {
     log: [
       `Neue Partie Wolfsrudel (${playerCount} Spieler) gestartet. Startaufstellung (Snake Draft) beginnt!`,
     ],
+    lastScoringEvent: null,
     finalStandings: null,
   };
 }
@@ -355,6 +356,7 @@ export function fastCloneState(state) {
     regions,
     players,
     log: state.log.slice(-40),
+    lastScoringEvent: state.lastScoringEvent,
     finalStandings: state.finalStandings,
   };
 }
@@ -804,6 +806,13 @@ function finishTurn(state, catalog) {
     state.scoredPhases[phase] = true;
     const phaseName = catalog.board.scoringTokens[phase].label;
     const results = scoreMoonPhase(state, catalog, phase);
+    state.lastScoringEvent = {
+      id: `${state.turn}-${phase}-${state.moonlightDate}`,
+      phase,
+      phaseLabel: phaseName,
+      turn: state.turn,
+      results,
+    };
     const summary = results
       .map((r) => {
         if (r.winners.length === 0) return `${r.regionName}: niemand`;
