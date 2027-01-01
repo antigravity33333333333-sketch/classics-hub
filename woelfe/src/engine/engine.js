@@ -250,7 +250,7 @@ export function createInitialState(catalog, options = {}) {
     regions,
     players,
     log: [
-      `Neue Partie Die Wölfe (${playerCount} Spieler) gestartet. Startaufstellung (Snake Draft) beginnt!`,
+      `Neue Partie Wolfsrudel (${playerCount} Spieler) gestartet. Startaufstellung (Snake Draft) beginnt!`,
     ],
     finalStandings: null,
   };
