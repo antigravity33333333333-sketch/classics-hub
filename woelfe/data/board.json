@@ -1,0 +1,193 @@
+{
+  "lattice": {
+    "v1": [4, -2],
+    "v2": [2, 2],
+    "tileOffsets": [
+      [0, 0],
+      [0, -1],
+      [1, -1],
+      [1, 0],
+      [0, 1],
+      [-1, 1],
+      [-1, 0],
+      [-1, -1],
+      [0, -2],
+      [1, -2],
+      [2, -2],
+      [2, -1]
+    ]
+  },
+  "layouts": {
+    "2": {
+      "hasStartBoard": false,
+      "regionCoords": [
+        [0, 0],
+        [1, 0],
+        [0, 1],
+        [-1, 1],
+        [1, -1]
+      ]
+    },
+    "3": {
+      "hasStartBoard": true,
+      "startCoord": [0, 0],
+      "regionCoords": [
+        [1, 0],
+        [0, 1],
+        [-1, 1],
+        [-1, 0],
+        [0, -1],
+        [1, -1]
+      ]
+    },
+    "4": {
+      "hasStartBoard": true,
+      "startCoord": [0, 0],
+      "regionCoords": [
+        [1, 0],
+        [0, 1],
+        [-1, 1],
+        [-1, 0],
+        [0, -1],
+        [1, -1],
+        [1, 1],
+        [-1, -1]
+      ]
+    },
+    "5": {
+      "hasStartBoard": true,
+      "startCoord": [0, 0],
+      "regionCoords": [
+        [1, 0],
+        [0, 1],
+        [-1, 1],
+        [-1, 0],
+        [0, -1],
+        [1, -1],
+        [1, 1],
+        [-1, -1],
+        [2, -1],
+        [-2, 1]
+      ]
+    }
+  },
+  "startBoard": {
+    "id": "start",
+    "name": "Zentrale Schlucht",
+    "hexes": [
+      { "offsetIdx": 0, "terrain": "chasm" },
+      { "offsetIdx": 1, "terrain": "forest", "startRing": true, "ringIdx": 0 },
+      { "offsetIdx": 2, "terrain": "grass", "startRing": true, "ringIdx": 1 },
+      { "offsetIdx": 3, "terrain": "desert", "startRing": true, "ringIdx": 2 },
+      { "offsetIdx": 4, "terrain": "rocky", "startRing": true, "ringIdx": 3 },
+      { "offsetIdx": 5, "terrain": "tundra", "startRing": true, "ringIdx": 4 },
+      { "offsetIdx": 6, "terrain": "forest", "startRing": true, "ringIdx": 5 },
+      { "offsetIdx": 7, "terrain": "tundra", "startOuter": true },
+      { "offsetIdx": 8, "terrain": "grass", "startOuter": true },
+      { "offsetIdx": 9, "terrain": "rocky", "startOuter": true },
+      { "offsetIdx": 10, "terrain": "desert", "startOuter": true },
+      { "offsetIdx": 11, "terrain": "grass", "startOuter": true }
+    ]
+  },
+  "regionTemplates": [
+    {
+      "id": "R1",
+      "name": "Nebelforst",
+      "terrains": ["water", "forest", "forest", "grass", "rocky", "tundra", "desert", "forest", "grass", "rocky", "desert", "tundra"],
+      "preyIdx": 8,
+      "loneWolfIdxs": [5, 10]
+    },
+    {
+      "id": "R2",
+      "name": "Goldene Steppe",
+      "terrains": ["water", "grass", "grass", "desert", "forest", "rocky", "tundra", "grass", "desert", "forest", "tundra", "rocky"],
+      "preyIdx": 9,
+      "loneWolfIdxs": [6, 11]
+    },
+    {
+      "id": "R3",
+      "name": "Rote Schluchten",
+      "terrains": ["water", "desert", "desert", "rocky", "grass", "forest", "tundra", "desert", "rocky", "grass", "forest", "tundra"],
+      "preyIdx": 8,
+      "loneWolfIdxs": [4, 10]
+    },
+    {
+      "id": "R4",
+      "name": "Graue Gipfel",
+      "terrains": ["water", "rocky", "rocky", "tundra", "desert", "forest", "grass", "rocky", "tundra", "desert", "grass", "forest"],
+      "preyIdx": 9,
+      "loneWolfIdxs": [5, 11]
+    },
+    {
+      "id": "R5",
+      "name": "Frostweide",
+      "terrains": ["water", "tundra", "tundra", "forest", "grass", "rocky", "desert", "tundra", "forest", "grass", "desert", "rocky"],
+      "preyIdx": 8,
+      "loneWolfIdxs": [6, 10]
+    },
+    {
+      "id": "R6",
+      "name": "Moostal",
+      "terrains": ["water", "forest", "grass", "grass", "tundra", "desert", "rocky", "forest", "rocky", "tundra", "grass", "desert"],
+      "preyIdx": 9,
+      "loneWolfIdxs": [4, 10]
+    },
+    {
+      "id": "R7",
+      "name": "Sonnenkamm",
+      "terrains": ["water", "desert", "grass", "forest", "rocky", "rocky", "tundra", "grass", "desert", "tundra", "forest", "rocky"],
+      "preyIdx": 8,
+      "loneWolfIdxs": [5, 11]
+    },
+    {
+      "id": "R8",
+      "name": "Eisgrat",
+      "terrains": ["water", "tundra", "rocky", "desert", "forest", "grass", "tundra", "rocky", "grass", "forest", "desert", "tundra"],
+      "preyIdx": 9,
+      "loneWolfIdxs": [6, 10]
+    },
+    {
+      "id": "R9",
+      "name": "Bernsteinwald",
+      "terrains": ["water", "forest", "desert", "tundra", "grass", "forest", "rocky", "desert", "tundra", "rocky", "grass", "forest"],
+      "preyIdx": 8,
+      "loneWolfIdxs": [4, 11]
+    },
+    {
+      "id": "R10",
+      "name": "Sturmheide",
+      "terrains": ["water", "grass", "tundra", "rocky", "desert", "forest", "grass", "tundra", "forest", "desert", "rocky", "grass"],
+      "preyIdx": 9,
+      "loneWolfIdxs": [5, 10]
+    }
+  ],
+  "moonlight": {
+    "2": { "crescent": 7, "quarter": 13, "full": 18, "maxDate": 22 },
+    "3": { "crescent": 9, "quarter": 17, "full": 22, "maxDate": 24 },
+    "4": { "crescent": 10, "quarter": 19, "full": 26, "maxDate": 28 },
+    "5": { "crescent": 11, "quarter": 21, "full": 28, "maxDate": 30 }
+  },
+  "scoringTokens": {
+    "crescent": { "phase": "crescent", "label": "Sichelmond", "first": 4, "second": 2 },
+    "quarter": { "phase": "quarter", "label": "Halbmond", "first": 6, "second": 3 },
+    "full": { "phase": "full", "label": "Vollmond", "first": 8, "second": 4 }
+  },
+  "regionTokenPools": {
+    "3": ["crescent", "crescent", "quarter", "quarter", "full", "full"],
+    "4": ["crescent", "crescent", "quarter", "quarter", "quarter", "full", "full", "full"],
+    "5": ["crescent", "crescent", "crescent", "quarter", "quarter", "quarter", "quarter", "full", "full", "full"]
+  },
+  "twoPlayerTokenStacks": [
+    { "tokens": ["crescent"], "aiPack": { "pack": 2, "alpha": 0, "lair": 0 } },
+    { "tokens": ["crescent", "quarter"], "aiPack": { "pack": 0, "alpha": 0, "lair": 1 } },
+    { "tokens": ["full"], "aiPack": { "pack": 0, "alpha": 1, "lair": 1 } },
+    { "tokens": ["full"], "aiPack": { "pack": 0, "alpha": 1, "lair": 1 } },
+    { "tokens": ["quarter", "full"], "aiPack": { "pack": 0, "alpha": 2, "lair": 1 } }
+  ],
+  "preyPools": {
+    "2": ["moose", "deer", "boar", "raccoon", "rabbit"],
+    "3": ["moose", "deer", "boar", "raccoon", "rabbit", "rabbit"],
+    "4": ["moose", "deer", "boar", "boar", "raccoon", "raccoon", "rabbit", "rabbit"],
+    "5": ["moose", "moose", "deer", "deer", "boar", "boar", "raccoon", "raccoon", "rabbit", "rabbit"]
+  }
+}

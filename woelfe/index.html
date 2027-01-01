@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Die Wölfe — Klassiker-Hub</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <!-- Passwort-Gate (identisch mit Eichental & Hafenspiel) -->
+  <div id="gate-overlay" style="position:fixed;inset:0;z-index:200;background:#081018;display:none;align-items:center;justify-content:center;padding:20px;" hidden>
+    <form id="gate-form" style="width:min(360px,100%);background:#101d2b;border:1.5px solid rgba(250,204,21,0.5);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px;color:#f3f7f4;font-family:system-ui,sans-serif;">
+      <h2 style="margin:0;color:#facc15;font-size:1.2rem;">🔒 Die Wölfe — Passwort</h2>
+      <p style="margin:0;font-size:0.86rem;color:#9eb5c0;">Dieses Spiel nutzt das Eichental-Passwort.</p>
+      <input id="gate-input" type="password" placeholder="Passwort" autocomplete="off" required style="padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.35);color:#fff;font-size:0.96rem;" />
+      <div id="gate-err" style="font-size:0.82rem;color:#f87171;min-height:1.1em;"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <a href="../" style="color:#9eb5c0;font-size:0.85rem;text-decoration:none;">← Zurück zum Hub</a>
+        <button type="submit" style="background:#facc15;color:#1c1502;border:none;border-radius:10px;padding:8px 16px;font-weight:800;cursor:pointer;">Entsperren</button>
+      </div>
+    </form>
+  </div>
+  <script>
+    (function () {
+      const KEY = "eichental_unlocked";
+      const HASH = "f7d4d9582ce050c38143a8ca32faba24247f426db0063c0472e90e5b7f0a2438";
+      const overlay = document.getElementById("gate-overlay");
+      if (sessionStorage.getItem(KEY) === "1") {
+        overlay.hidden = true;
+        overlay.style.display = "none";
+        return;
+      }
+      const form = document.getElementById("gate-form");
+      const input = document.getElementById("gate-input");
+      const err = document.getElementById("gate-err");
+      overlay.hidden = false;
+      overlay.style.display = "flex";
+      setTimeout(() => input.focus(), 30);
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input.value));
+        const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+        if (hex === HASH) {
+          sessionStorage.setItem(KEY, "1");
+          overlay.hidden = true;
+          overlay.style.display = "none";
+        } else {
+          err.textContent = "Falsches Passwort.";
+          input.select();
+        }
+      });
+    })();
+  </script>
+
+  <div id="app" class="app">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <a class="hub-link" href="../" data-tip-title="Klassiker-Hub" data-tip-body="Zurück zur Spieleübersicht">← Hub</a>
+        <h1 class="brand-title"><span id="brand-icon"></span> DIE WÖLFE</h1>
+      </div>
+
+      <div id="hud-info" class="hud-info" hidden>
+        <span id="hud-turn" class="badge badge-accent">Runde 1</span>
+        <span id="hud-moon" class="badge">Mondlicht: 0 / 22</span>
+        <span id="hud-next-phase" class="badge">Nächste Wertung: Sichelmond</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-icon-glossary" type="button" class="btn btn-ghost btn-sm">🔎 Icon-Glossar</button>
+        <button id="btn-rules" type="button" class="btn btn-ghost btn-sm">📖 Regeln</button>
+        <button id="btn-toggle-sound" type="button" class="btn btn-ghost btn-sm">🔊</button>
+        <button id="btn-toggle-log" type="button" class="btn btn-ghost btn-sm" hidden>Verlauf</button>
+        <button id="btn-show-result" type="button" class="btn btn-primary btn-sm" hidden>🏆 Ergebnis</button>
+        <button id="btn-new-game" type="button" class="btn btn-ghost btn-sm" hidden>Neues Spiel</button>
+      </div>
+    </header>
+
+    <!-- Setup / Lobby -->
+    <section id="setup-screen" class="setup-screen">
+      <div class="setup-card">
+        <div class="setup-hero">
+          <div class="hero-badges" aria-hidden="true">
+            <span class="pill pill-forest">Wald</span>
+            <span class="pill pill-grass">Grasland</span>
+            <span class="pill pill-desert">Wüste</span>
+            <span class="pill pill-rocky">Felsland</span>
+            <span class="pill pill-tundra">Tundra</span>
+          </div>
+          <h2>Die Wölfe — Kampf um die Wildnis</h2>
+          <p class="setup-subtitle">
+            Taktisches Gebietskontroll- &amp; Aktionsplättchen-Spiel für 2 bis 5 Spieler.
+            Jage Beute, rekrutiere Einzelwölfe, errichte Baue und Lager und sichere dir die Dominanz über drei Mondphasen.
+          </p>
+        </div>
+
+        <div class="setup-tabs" role="tablist">
+          <button id="tab-local" type="button" class="btn btn-mode active" role="tab">Solo / Lokal</button>
+          <button id="tab-mp" type="button" class="btn btn-mode" role="tab">Online-Multiplayer (Raum)</button>
+        </div>
+
+        <div id="setup-local-panel" class="setup-panel">
+          <div class="setup-controls">
+            <label class="field">
+              <span>Spieleranzahl</span>
+              <select id="setup-player-count">
+                <option value="2">2 Spieler (+ 3. KI-Rudel)</option>
+                <option value="3" selected>3 Spieler</option>
+                <option value="4">4 Spieler</option>
+                <option value="5">5 Spieler</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Seed (optional)</span>
+              <input id="setup-seed" type="text" placeholder="Zufällig" autocomplete="off" />
+            </label>
+          </div>
+
+          <div id="setup-seats" class="setup-seats"></div>
+
+          <button id="btn-start-game" type="button" class="btn btn-primary btn-lg">
+            Partie starten
+          </button>
+        </div>
+
+        <div id="setup-mp-panel" class="setup-panel" hidden>
+          <div id="mp-entry" class="mp-entry">
+            <div class="setup-controls">
+              <label class="field">
+                <span>Dein Name</span>
+                <input id="mp-name" type="text" value="Du" maxlength="20" />
+              </label>
+            </div>
+            <div class="mp-grid">
+              <div class="mp-box">
+                <h3>Raum hosten</h3>
+                <p class="muted">Erstellt eine Online-Lobby über PeerJS (2–5 Spieler, ohne Server).</p>
+                <button id="btn-mp-host" type="button" class="btn btn-primary">Raum erstellen</button>
+              </div>
+              <div class="mp-box">
+                <h3>Raum beitreten</h3>
+                <input id="mp-room-input" type="text" placeholder="z. B. WLF-4821" />
+                <button id="btn-mp-join" type="button" class="btn">Beitreten</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="mp-lobby" class="mp-lobby" hidden>
+            <div class="mp-lobby-head">
+              <div>
+                <span class="muted small">Raumcode</span>
+                <strong id="mp-room-code" class="room-code">WLF-0000</strong>
+              </div>
+              <div class="row-gap">
+                <button id="btn-mp-copy" type="button" class="btn btn-ghost btn-sm">Kopieren</button>
+                <button id="btn-mp-leave" type="button" class="btn btn-ghost btn-sm">Verlassen</button>
+              </div>
+            </div>
+            <ul id="mp-seat-list" class="seat-list"></ul>
+            <div id="mp-host-controls" class="mp-host-controls" hidden>
+              <div class="row-gap">
+                <button id="btn-mp-add-v3" type="button" class="btn btn-sm">+ Bot: Schwer (V3)</button>
+                <button id="btn-mp-add-v2" type="button" class="btn btn-sm">+ Bot: Mittel (V2)</button>
+                <button id="btn-mp-add-v1" type="button" class="btn btn-sm">+ Bot: Leicht (V1)</button>
+              </div>
+              <button id="btn-mp-start" type="button" class="btn btn-primary btn-lg">Partie starten</button>
+            </div>
+            <p id="mp-client-wait" class="muted" hidden>Warte darauf, dass der Host startet…</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Spieltisch -->
+    <main id="game-screen" class="game-screen" hidden>
+      <div id="turn-banner" class="turn-banner">Bereit…</div>
+
+      <section class="main-stage">
+        <!-- Illustrierter Hex-Spielplan -->
+        <div class="map-wrap">
+          <svg id="hex-map-svg" class="hex-map-svg" aria-label="Wildnis-Hexkarte"></svg>
+          <div id="map-legend" class="map-legend"></div>
+        </div>
+
+        <!-- Rechte Seitenleiste: Aktionen, Mondlicht-Plan, Gegner -->
+        <aside class="side-column">
+          <section id="action-panel" class="panel action-panel">
+            <div class="panel-head">
+              <h3>Aktionen</h3>
+              <span id="actions-left-pill" class="badge badge-accent">2 übrig</span>
+            </div>
+            <div id="action-buttons" class="action-buttons"></div>
+            <div id="action-subpanel" class="action-subpanel" hidden></div>
+            <div id="action-footer" class="action-footer">
+              <button id="btn-undo-turn" type="button" class="btn btn-ghost btn-sm" hidden>↩️ Zug abbrechen</button>
+              <button id="btn-bonus-action" type="button" class="btn btn-sm btn-bonus" hidden>⚡ Bonus-Aktion</button>
+              <button id="btn-end-turn" type="button" class="btn btn-primary btn-sm" hidden>✓ Zug beenden</button>
+            </div>
+          </section>
+
+          <section class="panel moonlight-panel">
+            <div class="panel-head">
+              <h3>Mondlicht-Plan</h3>
+              <span id="moonlight-summary" class="muted small">0 / 22</span>
+            </div>
+            <div id="moonlight-grid" class="moonlight-grid"></div>
+          </section>
+
+          <section class="panel opponents-panel">
+            <div class="panel-head">
+              <h3>Rudel im Überblick</h3>
+            </div>
+            <div id="opponents-list" class="opponents-list"></div>
+          </section>
+        </aside>
+      </section>
+
+      <!-- Eigenes Spielertableau (Everdell-Stil) -->
+      <section id="player-board" class="player-board"></section>
+    </main>
+
+    <!-- Verlauf-Drawer -->
+    <aside id="log-drawer" class="log-drawer" hidden>
+      <div class="panel-head">
+        <h3>Spielverlauf</h3>
+        <button id="btn-close-log" type="button" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <ul id="log-list" class="log-list"></ul>
+    </aside>
+
+    <!-- Icon-Glossar Modal -->
+    <div id="modal-icon-glossary" class="modal-backdrop" hidden>
+      <div class="modal-box modal-wide">
+        <div class="modal-head">
+          <h2>🔎 Icon-Glossar</h2>
+          <button type="button" class="btn btn-ghost btn-sm modal-close">✕</button>
+        </div>
+        <div id="icon-glossary-body" class="glossary-body"></div>
+      </div>
+    </div>
+
+    <!-- Regeln Modal -->
+    <div id="modal-rules" class="modal-backdrop" hidden>
+      <div class="modal-box modal-wide">
+        <div class="modal-head">
+          <h2>📖 Spielregeln — Die Wölfe</h2>
+          <button type="button" class="btn btn-ghost btn-sm modal-close">✕</button>
+        </div>
+        <div class="rules-body">
+          <h4>Spielziel &amp; Zugablauf</h4>
+          <p>Führe dein Wolfsrudel über 3 Mondphasen (Sichelmond, Halbmond, Vollmond). In jedem Zug führst du <strong>2 beliebige Aktionen</strong> aus (plus optionale Bonus-Aktionen). Jede Aktion kostet <strong>1, 2 oder 3 Geländeplättchen</strong> passend zum Zielfeld — benutzte Plättchen werden auf ihre Rückseite gedreht! Bonus-Geländemarker dienen als Joker.</p>
+          <h4>Die 5 Aktionen</h4>
+          <ul>
+            <li><strong>Bewegen (1 Plättchen):</strong> Bewege bis zu <em>Rudelbreite</em> Wölfe jeweils bis zu <em>Geschwindigkeit</em> Felder weit. Nur das Zielfeld muss zum Plättchen passen. Alphas können alleinstehende gegnerische Rudelwölfe verdrängen; auf alleinstehenden fremden Bauen darf man stehen bleiben.</li>
+            <li><strong>Bau errichten (2 Plättchen):</strong> Auf oder neben einem eigenen Alpha-Wolf. Nimm den nächsten Bau von einer deiner 3 Attribut-Leisten (schaltet Upgrades, Boni &amp; SP frei).</li>
+            <li><strong>Lager ausbauen (2 Plättchen):</strong> Werte einen eigenen Bau neben einer Wasserquelle (und bei/neben einem Alpha) zum Lager auf (max. 1 pro Region). Der Bau wandert auf den Mondlicht-Plan; du erhältst sofort 1 Bonus-Geländemarker und 3 Kontrolle!</li>
+            <li><strong>Heulen (2 Plättchen):</strong> Rekrutiere einen Einzelwolf innerhalb der <em>Heulreichweite</em> eines Alphas. Der Einzelwolf wandert auf den Mondlicht-Plan und wird durch deinen nächsten Rudel- oder Alpha-Wolf (Platz 3 &amp; 6) ersetzt.</li>
+            <li><strong>Dominieren (3 Plättchen):</strong> Ersetze einen alleinstehenden gegnerischen Rudelwolf oder Bau in <em>Heulreichweite</em> eines Alphas durch dein eigenes Stück. Das entfernte Stück wandert auf den Mondlicht-Plan.</li>
+          </ul>
+          <h4>Automatische Jagd &amp; Mondlicht-Wertung</h4>
+          <p>Hast du nach einer Aktion Wölfe auf <strong>3 verschiedenen Nachbarfeldern</strong> einer Beute, die du noch nicht gejagt hast, erbeutest du sie automatisch (im 3–5P-Spiel +1 Bonus-Aktion). Immer wenn entfernte Stücke ein Mondphasen-Datum auf dem Mondlicht-Plan erreichen, werden am Zugende alle passenden Regionen nach Kontrolle gewertet (Wolf/Bau = 1, Lager = 3; Alphas brechen Gleichstände). Nach dem Vollmond endet das Spiel sofort.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ergebnis Modal -->
+    <div id="modal-result" class="modal-backdrop" hidden>
+      <div class="modal-box modal-wide">
+        <div class="modal-head">
+          <h2>🏆 Endwertung — Die Wölfe</h2>
+          <button type="button" class="btn btn-ghost btn-sm modal-close">✕</button>
+        </div>
+        <div id="result-body" class="result-body"></div>
+        <div class="modal-foot">
+          <button id="btn-inspect-board" type="button" class="btn btn-ghost">Brett inspizieren</button>
+          <button id="btn-result-new-game" type="button" class="btn btn-primary">Neues Spiel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Einheitlicher schwebender Eichental-Hover-Tooltip -->
+    <div id="ev-hover-tooltip" class="ev-hover-tooltip" hidden>
+      <div class="ev-tip-title"></div>
+      <div class="ev-tip-sub"></div>
+      <div class="ev-tip-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/game.js"></script>
+</body>
+</html>

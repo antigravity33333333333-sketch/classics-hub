@@ -1,0 +1,184 @@
+{
+  "terrains": ["forest", "grass", "desert", "rocky", "tundra"],
+  "terrainNamesDe": {
+    "forest": "Wald",
+    "grass": "Grasland",
+    "desert": "Wüste",
+    "rocky": "Felsland",
+    "tundra": "Tundra",
+    "water": "Wasserquelle",
+    "chasm": "Schlucht"
+  },
+  "factions": [
+    {
+      "id": "forest",
+      "letter": "A",
+      "name": "Waldwölfe",
+      "habitat": "forest",
+      "color": "#4f9a38",
+      "colorLight": "#82cc64",
+      "colorDark": "#244e18",
+      "stroke": "#d8f7c8"
+    },
+    {
+      "id": "grass",
+      "letter": "B",
+      "name": "Graswölfe",
+      "habitat": "grass",
+      "color": "#d4b232",
+      "colorLight": "#f3d86b",
+      "colorDark": "#6e5a0e",
+      "stroke": "#fef3b8"
+    },
+    {
+      "id": "desert",
+      "letter": "C",
+      "name": "Wüstenwölfe",
+      "habitat": "desert",
+      "color": "#cc6e2e",
+      "colorLight": "#eb985b",
+      "colorDark": "#6b330c",
+      "stroke": "#ffe0c2"
+    },
+    {
+      "id": "rocky",
+      "letter": "D",
+      "name": "Felsenwölfe",
+      "habitat": "rocky",
+      "color": "#895cb0",
+      "colorLight": "#b78ce0",
+      "colorDark": "#442661",
+      "stroke": "#ebd9ff"
+    },
+    {
+      "id": "tundra",
+      "letter": "E",
+      "name": "Tundrawölfe",
+      "habitat": "tundra",
+      "color": "#3d9bc4",
+      "colorLight": "#78ccf0",
+      "colorDark": "#164f69",
+      "stroke": "#d6f3ff"
+    }
+  ],
+  "doubleSidedTiles": [
+    ["forest", "grass"],
+    ["grass", "tundra"],
+    ["tundra", "rocky"],
+    ["rocky", "desert"],
+    ["desert", "forest"]
+  ],
+  "preyTypes": [
+    { "id": "moose", "name": "Elch" },
+    { "id": "deer", "name": "Hirsch" },
+    { "id": "boar", "name": "Wildschwein" },
+    { "id": "raccoon", "name": "Waschbär" },
+    { "id": "rabbit", "name": "Hase" }
+  ],
+  "playerBoards": {
+    "standard": {
+      "packSpread": {
+        "start": 2,
+        "slots": [
+          { "value": 3, "vp": 0, "bonus": null },
+          { "value": 3, "vp": 0, "bonus": "action" },
+          { "value": 4, "vp": 4, "bonus": null },
+          { "value": 4, "vp": 7, "bonus": "terrain" }
+        ]
+      },
+      "wolfSpeed": {
+        "start": 3,
+        "slots": [
+          { "value": 4, "vp": 0, "bonus": null },
+          { "value": 4, "vp": 0, "bonus": "terrain" },
+          { "value": 5, "vp": 3, "bonus": null },
+          { "value": 5, "vp": 6, "bonus": "action" }
+        ]
+      },
+      "howlRange": {
+        "start": 2,
+        "slots": [
+          { "value": 3, "vp": 0, "bonus": null },
+          { "value": 3, "vp": 0, "bonus": "terrain" },
+          { "value": 4, "vp": 4, "bonus": null },
+          { "value": 4, "vp": 7, "bonus": "action" }
+        ]
+      },
+      "lairs": [
+        { "vp": 5, "bonus": "terrain" },
+        { "vp": 10, "bonus": "terrain" },
+        { "vp": 15, "bonus": "terrain" },
+        { "vp": 20, "bonus": "terrain" }
+      ],
+      "prey": [
+        { "vp": 2, "bonus": "action" },
+        { "vp": 5, "bonus": "action" },
+        { "vp": 9, "bonus": "action" },
+        { "vp": 14, "bonus": "action" },
+        { "vp": 20, "bonus": "action" }
+      ],
+      "packWolves": [
+        { "piece": "pack", "vp": 1 },
+        { "piece": "pack", "vp": 2 },
+        { "piece": "alpha", "vp": 4 },
+        { "piece": "pack", "vp": 5 },
+        { "piece": "pack", "vp": 7 },
+        { "piece": "alpha", "vp": 9 },
+        { "piece": "pack", "vp": 11 },
+        { "piece": "pack", "vp": 13 }
+      ]
+    },
+    "twoPlayer": {
+      "packSpread": {
+        "start": 2,
+        "slots": [
+          { "value": 3, "vp": 0, "bonus": null },
+          { "value": 3, "vp": 0, "bonus": "action" },
+          { "value": 4, "vp": 3, "bonus": null },
+          { "value": 4, "vp": 6, "bonus": "terrain" }
+        ]
+      },
+      "wolfSpeed": {
+        "start": 3,
+        "slots": [
+          { "value": 4, "vp": 0, "bonus": null },
+          { "value": 4, "vp": 0, "bonus": "terrain" },
+          { "value": 5, "vp": 2, "bonus": null },
+          { "value": 5, "vp": 5, "bonus": "action" }
+        ]
+      },
+      "howlRange": {
+        "start": 2,
+        "slots": [
+          { "value": 3, "vp": 0, "bonus": null },
+          { "value": 3, "vp": 0, "bonus": "terrain" },
+          { "value": 4, "vp": 3, "bonus": null },
+          { "value": 4, "vp": 6, "bonus": "action" }
+        ]
+      },
+      "lairs": [
+        { "vp": 4, "bonus": "terrain" },
+        { "vp": 8, "bonus": "terrain" },
+        { "vp": 12, "bonus": "terrain" },
+        { "vp": 16, "bonus": "terrain" }
+      ],
+      "prey": [
+        { "vp": 3, "bonus": null },
+        { "vp": 7, "bonus": null },
+        { "vp": 12, "bonus": null },
+        { "vp": 18, "bonus": null },
+        { "vp": 25, "bonus": null }
+      ],
+      "packWolves": [
+        { "piece": "pack", "vp": 1 },
+        { "piece": "pack", "vp": 2 },
+        { "piece": "alpha", "vp": 4 },
+        { "piece": "pack", "vp": 5 },
+        { "piece": "pack", "vp": 7 },
+        { "piece": "alpha", "vp": 9 },
+        { "piece": "pack", "vp": 11 },
+        { "piece": "pack", "vp": 13 }
+      ]
+    }
+  }
+}

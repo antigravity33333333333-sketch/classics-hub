@@ -244,6 +244,13 @@
                     in Ostia, erkunde das Mittelmeer und spiele gegen Bots oder online per Raumcode.</p>
                 <span class="version-pill">v1.0 · Passwortgeschützt</span>
             </a>
+            <a href="woelfe/" id="card-woelfe" class="game-card">
+                <span class="game-icon" aria-hidden="true">🐺</span>
+                <div class="game-title">Die Wölfe 🔒</div>
+                <p class="game-desc">Das taktische Gebietskontroll- &amp; Aktionsplättchen-Spiel für 2 bis 5 Spieler.
+                    Jage Beute, rekrutiere Einzelwölfe, baue Lager und kämpfe über drei Mondphasen gegen Bots oder online.</p>
+                <span class="version-pill">v1.0 · Passwortgeschützt</span>
+            </a>
             <!-- Hier können später weitere Klassiker hinzugefügt werden -->
         </div>
 
@@ -272,6 +279,7 @@
             const protectedCards = [
                 document.getElementById("card-eichental"),
                 document.getElementById("card-hafenspiel"),
+                document.getElementById("card-woelfe"),
             ].filter(Boolean);
             const overlay = document.getElementById("pw-overlay");
             const form = document.getElementById("pw-form");
@@ -294,7 +302,9 @@
                     if (titleEl) {
                         titleEl.textContent = pendingHref.includes("hafenspiel")
                             ? "🔒 Hafenspiel entsperren"
-                            : "🔒 Eichental entsperren";
+                            : pendingHref.includes("woelfe")
+                                ? "🔒 Die Wölfe entsperren"
+                                : "🔒 Eichental entsperren";
                     }
                     errorEl.textContent = "";
                     input.value = "";
