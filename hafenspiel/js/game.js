@@ -1387,7 +1387,7 @@ function renderOrderRow(viewIdx, localTurn) {
         <div class="ord-art-frame">
           <div class="ord-art"></div>
           <div class="ord-cost-strip">
-            <span class="ord-cost-pill" title="Pflichtkosten: ${wCost} Weizen">${renderIconHtml("wheat")}<strong>${wCost}</strong></span>
+            <span class="ord-cost-pill${disc ? " has-discount" : ""}" title="${disc ? `Originalkosten: ${o.wheatCost} Weizen (-1 durch Kornspeicher = ${wCost})` : `Pflichtkosten: ${o.wheatCost} Weizen`}">${renderIconHtml("wheat")}${disc ? `<s class="ord-cost-orig">${o.wheatCost}</s><strong class="ord-cost-disc">${wCost}</strong>` : `<strong>${o.wheatCost}</strong>`}</span>
             ${extraEntry
               ? `<span class="ord-cost-pill is-bonus" title="Optionale Zusatzkosten für +${o.bonusAmphora} Amphore">+${renderIconHtml(extraEntry[0])}<strong>${extraEntry[1]}</strong></span>`
               : ""}
