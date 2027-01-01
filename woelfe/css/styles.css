@@ -1,13 +1,13 @@
 :root {
-  --bg-deep: #091119;
-  --bg-panel: rgba(14, 24, 36, 0.92);
-  --bg-card: rgba(20, 34, 49, 0.95);
-  --border: rgba(186, 212, 238, 0.16);
-  --border-gold: rgba(250, 204, 21, 0.48);
+  --bg-deep: #091610;
+  --bg-panel: rgba(12, 28, 20, 0.93);
+  --bg-card: rgba(16, 38, 27, 0.95);
+  --border: rgba(176, 224, 194, 0.18);
+  --border-gold: rgba(250, 204, 21, 0.5);
   --accent: #facc15;
   --accent-soft: rgba(250, 204, 21, 0.16);
-  --text: #f1f5f9;
-  --muted: #94a3b8;
+  --text: #f1f7f3;
+  --muted: #9cb8a8;
   --danger: #f87171;
   --success: #4ade80;
 }
@@ -24,7 +24,7 @@
 
 body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: radial-gradient(circle at 50% 10%, #152538, var(--bg-deep) 75%);
+  background: radial-gradient(circle at 50% 10%, #153624, var(--bg-deep) 75%);
   color: var(--text);
   min-height: 100vh;
   overflow-x: hidden;
@@ -49,7 +49,7 @@ body {
   justify-content: space-between;
   gap: 12px;
   padding: 10px 18px;
-  background: rgba(8, 15, 24, 0.95);
+  background: rgba(8, 20, 14, 0.96);
   border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
@@ -212,7 +212,7 @@ body {
   position: absolute;
   inset: 0;
   background: url("../assets/art/wilderness-bg.jpg") center/cover no-repeat;
-  filter: brightness(2.35) contrast(0.92) saturate(1.32) sepia(0.12);
+  filter: none;
   z-index: 0;
 }
 
@@ -220,7 +220,7 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 30%, rgba(255, 250, 228, 0.34), rgba(28, 52, 68, 0.28));
+  background: radial-gradient(circle at 50% 35%, rgba(12, 28, 20, 0.16), rgba(9, 22, 16, 0.42));
   z-index: 0;
 }
 
@@ -394,7 +394,7 @@ body {
 .turn-banner {
   padding: 9px 16px;
   border-radius: 12px;
-  background: linear-gradient(90deg, rgba(250, 204, 21, 0.14), rgba(14, 24, 36, 0.92));
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.15), rgba(12, 28, 20, 0.93));
   border: 1px solid var(--border-gold);
   font-weight: 700;
   font-size: 0.94rem;
@@ -424,7 +424,7 @@ body {
   border-radius: 18px;
   overflow: hidden;
   border: 1.5px solid rgba(250, 204, 21, 0.5);
-  background: #7da2b5;
+  background: #c8d9b8;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
   min-height: 630px;
   display: flex;
@@ -436,7 +436,7 @@ body {
   position: absolute;
   inset: 0;
   background: url("../assets/art/wilderness-bg.jpg") center/cover no-repeat;
-  filter: brightness(2.65) contrast(0.9) saturate(1.38) sepia(0.15);
+  filter: none;
   pointer-events: none;
   z-index: 0;
 }
@@ -445,7 +445,7 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 35%, rgba(255, 251, 228, 0.46), rgba(196, 232, 248, 0.22) 65%, rgba(135, 182, 204, 0.14) 100%);
+  background: none;
   pointer-events: none;
   z-index: 0;
 }
@@ -500,7 +500,7 @@ body {
   justify-content: center;
   gap: 14px;
   padding: 6px 12px;
-  background: rgba(8, 15, 24, 0.82);
+  background: rgba(8, 22, 15, 0.86);
   border-top: 1px solid var(--border);
   font-size: 0.76rem;
   color: var(--muted);
@@ -618,8 +618,8 @@ body {
 .moon-cell {
   aspect-ratio: 1;
   border-radius: 6px;
-  background: rgba(30, 41, 59, 0.85);
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(18, 42, 30, 0.88);
+  border: 1px solid rgba(176, 224, 194, 0.18);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -699,7 +699,7 @@ body {
 
 /* Player Board (Bottom, Everdell-inspired) */
 .player-board {
-  background: linear-gradient(180deg, rgba(16, 28, 42, 0.96), rgba(10, 18, 28, 0.98));
+  background: linear-gradient(180deg, rgba(15, 36, 25, 0.96), rgba(9, 22, 15, 0.98));
   border: 1.5px solid var(--border-gold);
   border-radius: 16px;
   padding: 14px 16px;
@@ -874,7 +874,7 @@ body {
   right: 14px;
   bottom: 14px;
   width: min(360px, 92vw);
-  background: rgba(10, 18, 28, 0.97);
+  background: rgba(10, 24, 17, 0.97);
   border: 1px solid var(--border-gold);
   border-radius: 14px;
   padding: 14px;
@@ -919,7 +919,7 @@ body {
   width: min(560px, 100%);
   max-height: 88vh;
   overflow-y: auto;
-  background: #0f1b29;
+  background: #0e2218;
   border: 1.5px solid var(--border-gold);
   border-radius: 18px;
   padding: 20px;
@@ -1025,7 +1025,7 @@ body {
   z-index: 300;
   pointer-events: none;
   max-width: 280px;
-  background: rgba(9, 17, 27, 0.96);
+  background: rgba(9, 22, 16, 0.96);
   border: 1px solid var(--border-gold);
   border-radius: 11px;
   padding: 9px 11px;
